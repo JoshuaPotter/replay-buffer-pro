@@ -23,6 +23,7 @@ extern "C" {
 #include <libavutil/dict.h>
 #include <libavutil/error.h>
 #include <libavutil/mathematics.h>
+#include <libavutil/mastering_display_metadata.h>
 #include <libavutil/mem.h>
 #include <libavutil/pixdesc.h>
 }
@@ -39,6 +40,40 @@ extern "C" {
 namespace ReplayBufferPro {
 
 namespace {
+
+// Match OBS ffmpeg-mux's P3-D65 mastering display and content light levels.
+bool addHdrMetadata(AVCodecParameters *par, int peak) {
+    auto attach = [par](AVPacketSideDataType type, void *data, size_t size) {
+        if (av_packet_side_data_add(&par->coded_side_data, &par->nb_coded_side_data,
+                                    type, static_cast<uint8_t *>(data), size, 0))
+            return true;
+        av_free(data);
+        return false;
+    };
+    size_t size = 0;
+    auto *light = av_content_light_metadata_alloc(&size);
+    if (!light)
+        return false;
+    light->MaxCLL = light->MaxFALL = static_cast<unsigned>(peak);
+    if (!attach(AV_PKT_DATA_CONTENT_LIGHT_LEVEL, light, size))
+        return false;
+
+    auto *display = av_mastering_display_metadata_alloc_size(&size);
+    if (!display)
+        return false;
+    display->display_primaries[0][0] = {17, 25};
+    display->display_primaries[0][1] = {8, 25};
+    display->display_primaries[1][0] = {53, 200};
+    display->display_primaries[1][1] = {69, 100};
+    display->display_primaries[2][0] = {3, 20};
+    display->display_primaries[2][1] = {3, 50};
+    display->white_point[0] = {3127, 10000};
+    display->white_point[1] = {329, 1000};
+    display->min_luminance = {0, 1};
+    display->max_luminance = {peak, 1};
+    display->has_primaries = display->has_luminance = 1;
+    return attach(AV_PKT_DATA_MASTERING_DISPLAY_METADATA, display, size);
+}
 
 ClipWriteResult failure(ClipWriteResult result, std::string reason, std::string detail = {}) {
     result.success = false;
@@ -201,9 +236,17 @@ bool ClipWriter::describeStreams(obs_output_t *output, ClipStreams *streams, std
         video.transfer = AVCOL_TRC_IEC61966_2_1;
         video.colorspace = AVCOL_SPC_BT709;
         break;
+    case VIDEO_CS_2100_PQ:
+    case VIDEO_CS_2100_HLG: {
+        const bool pq = info->colorspace == VIDEO_CS_2100_PQ;
+        video.primaries = AVCOL_PRI_BT2020;
+        video.transfer = pq ? AVCOL_TRC_SMPTE2084 : AVCOL_TRC_ARIB_STD_B67;
+        video.colorspace = AVCOL_SPC_BT2020_NCL;
+        video.maxLuminance = pq ? static_cast<int>(obs_get_video_hdr_nominal_peak_level()) : 1000;
+        break;
+    }
     default:
-        // HDR (PQ, HLG) also carries mastering metadata that is not ported yet
-        *unsupported = "hdr";
+        *unsupported = "colorspace";
         return false;
     }
 
@@ -355,6 +398,10 @@ ClipWriteResult ClipWriter::write(const std::string &path, const ClipStreams &st
         par->color_space = streams.video.colorspace;
         par->color_range = streams.video.range;
         par->chroma_location = streams.video.chromaLocation;
+        if (streams.video.maxLuminance > 0 && !addHdrMetadata(par, streams.video.maxLuminance)) {
+            closeOutput(&outputCtx);
+            return failure(result, "hdr-metadata-failed");
+        }
         par->extradata = copyExtraData(streams.video.extradata);
         par->extradata_size = par->extradata ? static_cast<int>(streams.video.extradata.size()) : 0;
         videoStream->time_base = videoCodecTimeBase;
