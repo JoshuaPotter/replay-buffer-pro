@@ -41,6 +41,8 @@ namespace ReplayBufferPro
 
     bool getInMemoryClips() const;
     void setInMemoryClips(bool enabled);
+    const std::string &getFilenameTemplate() const;
+    void setFilenameTemplate(const std::string &value);
 
     /**
      * @brief Size the user last gave the Properties window (0 when never resized)
@@ -61,6 +63,7 @@ namespace ReplayBufferPro
   private:
     std::vector<SaveButton> buttons;
     bool inMemoryClips = false;
+    std::string filenameTemplate = "%TITLE %CCYY-%MM-%DD %hh-%mm-%ss";
     int windowWidth = 0;
     int windowHeight = 0;
 

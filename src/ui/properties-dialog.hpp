@@ -75,7 +75,7 @@ namespace ReplayBufferPro
      */
     PropertiesDialog(const std::vector<SaveButton> &buttons,
                    const std::vector<obs_key_combination_t> &hotkeys,
-                   bool inMemoryClips, Page page, QWidget *parent = nullptr);
+                   bool inMemoryClips, const std::string &filenameTemplate, Page page, QWidget *parent = nullptr);
     ~PropertiesDialog() override;
 
     /**
@@ -83,6 +83,7 @@ namespace ReplayBufferPro
      */
     std::vector<SaveButton> buttons() const;
     bool inMemoryClips() const;
+    std::string filenameTemplate() const;
 
     /**
      * @brief Hotkeys the user picked or cleared since the last Apply, for buttons in use
@@ -127,13 +128,14 @@ namespace ReplayBufferPro
     std::vector<ButtonRow> buttonRows;
     std::vector<HotkeyEdit *> hotkeyInputs; ///< One per slot, then Save Replay Buffer
     QCheckBox *inMemoryClipsCheckBox;
+    QLineEdit *filenameTemplateInput;
     QPushButton *checkUpdatesButton;
     QLabel *updateStatusLabel;
     UpdateChecker *updateChecker;
 
     QWidget *createSaveButtonsPage(const std::vector<SaveButton> &buttons,
                                    const std::vector<obs_key_combination_t> &hotkeys);
-    QWidget *createExperimentalPage(bool inMemoryClips);
+    QWidget *createExperimentalPage(bool inMemoryClips, const std::string &filenameTemplate);
     QWidget *createAboutPage();
     void showButtonRows(int count);
     void checkForUpdates();

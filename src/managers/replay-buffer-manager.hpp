@@ -128,6 +128,7 @@ namespace ReplayBufferPro
      * last packet; clips already captured are still written.
      */
     void setInMemoryClips(bool enabled);
+    void setFilenameTemplate(const std::string &value);
 
     /**
      * @brief Disconnects from OBS and abandons any live request
@@ -170,6 +171,9 @@ namespace ReplayBufferPro
       std::string sourcePath;
       int duration;
       double endOffsetSeconds; ///< How far before the file's end the clip should end
+      std::string title;
+      std::string executable;
+      std::string filenameTemplate;
     };
 
     /**
@@ -195,6 +199,9 @@ namespace ReplayBufferPro
       double clipSeconds = 0.0;     ///< Video span of the captured packets
       double bufferedSeconds = 0.0; ///< Video span of the ring when it was taken
       uint64_t generation = 0;
+      std::string title;
+      std::string executable;
+      std::string filenameTemplate;
     };
 
     using Job = std::variant<TrimJob, ClipJob>;
@@ -384,6 +391,7 @@ namespace ReplayBufferPro
      * @param job Packets and destination
      */
     void processClipJob(const ClipJob &job);
+    std::pair<std::string, std::string> activeProgramInfo() const;
 
     /**
      * @brief Checks a freshly written trim is plausibly the requested length
@@ -463,6 +471,7 @@ namespace ReplayBufferPro
     // reassigned while savedSignal is connected (see ensureSubscribed).
     OBSOutputAutoRelease subscribedOutput;  ///< Strong ref to the output we listen to
     OBSSignal savedSignal;                  ///< Connection to its "saved" signal
+    OBSSignal sourceCreateSignal;            ///< Tracks new window/game capture sources
 
     // Completions counted on the mux thread vs. handled on the main thread.
     // seen > handled means a file is finished but not yet processed.
@@ -473,6 +482,7 @@ namespace ReplayBufferPro
 
     // In-memory clips, Qt main thread only
     bool inMemoryClips = false;
+    std::string filenameTemplate;
     std::vector<PendingCapture> captures;   ///< Waiting for their last packet
     PacketRing ring;                        ///< Attached only while inMemoryClips is on
 

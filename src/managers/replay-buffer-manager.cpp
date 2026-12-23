@@ -22,11 +22,81 @@
 // STL includes
 #include <algorithm>
 #include <chrono>
+#include <cstring>
+#include <ctime>
 
 namespace ReplayBufferPro
 {
   namespace
   {
+    std::mutex hookInfoMutex;
+    std::string hookedTitle;
+    std::string hookedExecutable;
+
+    void onCaptureHooked(void *, calldata_t *data)
+    {
+      std::lock_guard<std::mutex> lock(hookInfoMutex);
+      hookedTitle = calldata_string(data, "title");
+      hookedExecutable = calldata_string(data, "executable");
+    }
+
+    void attachHookSignal(obs_source_t *source)
+    {
+      const char *id = obs_source_get_unversioned_id(source);
+      if (id && (!strcmp(id, "game_capture") || !strcmp(id, "window_capture")))
+        signal_handler_connect(obs_source_get_signal_handler(source), "hooked", onCaptureHooked, nullptr);
+    }
+
+    bool attachExistingSource(void *, obs_source_t *source)
+    {
+      attachHookSignal(source);
+      return true;
+    }
+
+    void onSourceCreated(void *, calldata_t *data)
+    {
+      attachHookSignal(static_cast<obs_source_t *>(calldata_ptr(data, "source")));
+    }
+
+    void splitExtension(const std::string &path, std::string *stem, std::string *extension);
+    std::string renamedPath(const std::string &path, const std::string &title, const std::string &executable, const std::string &format)
+    {
+      if (format.empty()) return path;
+      std::string stem, extension;
+      splitExtension(path, &stem, &extension);
+      const size_t slash = stem.find_last_of("/\\");
+      const std::string directory = slash == std::string::npos ? std::string() : stem.substr(0, slash + 1);
+      std::time_t now = std::time(nullptr);
+      std::tm local{};
+#ifdef _WIN32
+      localtime_s(&local, &now);
+#else
+      localtime_r(&now, &local);
+#endif
+      char date[64]{};
+      std::strftime(date, sizeof(date), "%Y-%m-%d %H-%M-%S", &local);
+      std::string name = format;
+      auto replace = [&name](const std::string &key, const std::string &value) {
+        size_t at = 0; while ((at = name.find(key, at)) != std::string::npos) { name.replace(at, key.size(), value); at += value.size(); }
+      };
+      replace("%TITLE", title.empty() ? "Unknown" : title);
+      replace("%EXECUTABLE", executable.empty() ? "Unknown" : executable);
+      replace("%CCYY", date[0] ? std::string(date, 4) : "");
+      replace("%MM", date[5] ? std::string(date + 5, 2) : "");
+      replace("%DD", date[8] ? std::string(date + 8, 2) : "");
+      replace("%hh", date[11] ? std::string(date + 11, 2) : "");
+      replace("%mm", date[14] ? std::string(date + 14, 2) : "");
+      replace("%ss", date[17] ? std::string(date + 17, 2) : "");
+      for (char &c : name) if (std::string("<>:\"/\\|?*").find(c) != std::string::npos || static_cast<unsigned char>(c) < 32) c = '_';
+      while (!name.empty() && (name.back() == '.' || name.back() == ' ')) name.pop_back();
+      if (name.empty()) return path;
+      return directory + name + extension;
+    }
+    std::pair<std::string, std::string> captureProgramInfo()
+    {
+      std::lock_guard<std::mutex> lock(hookInfoMutex);
+      return {hookedTitle, hookedExecutable};
+    }
     /**
      * @brief Splits a path into everything before the extension and the extension
      *
@@ -84,6 +154,8 @@ namespace ReplayBufferPro
               this, [this, captureId]() { completeCapture(captureId); }, Qt::QueuedConnection);
         })
   {
+    obs_enum_sources(attachExistingSource, nullptr);
+    sourceCreateSignal.Connect(obs_get_signal_handler(), "source_create", onSourceCreated, nullptr);
     // Not subscribed here: the manager is built in obs_module_post_load, before
     // OBS creates its output handler. REPLAY_BUFFER_STARTED and every save
     // request subscribe instead, once the buffer is active.
@@ -211,6 +283,8 @@ namespace ReplayBufferPro
       ring.attach(nullptr);
     }
   }
+
+  void ReplayBufferManager::setFilenameTemplate(const std::string &value) { filenameTemplate = value; }
 
   void ReplayBufferManager::shutdown()
   {
@@ -805,7 +879,11 @@ namespace ReplayBufferPro
     ClipJob job;
     job.packets = std::move(capture.packets);
     job.streams = std::move(pending.streams);
-    job.finalPath = reserveUniquePath(getTrimmedOutputPath(path));
+    auto program = captureProgramInfo();
+    job.title = program.first; job.executable = program.second;
+    if (job.title.empty()) { std::string stem, ext; splitExtension(path, &stem, &ext); const auto slash = stem.find_last_of("/\\"); job.title = stem.substr(slash == std::string::npos ? 0 : slash + 1); }
+    job.filenameTemplate = filenameTemplate;
+    job.finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(path), job.title, job.executable, job.filenameTemplate));
     job.duration = pending.duration;
     job.clipSeconds = capture.clipSeconds;
     job.bufferedSeconds = capture.bufferedSeconds;
@@ -927,7 +1005,10 @@ namespace ReplayBufferPro
     // shutDown is set, and stopping is only set after that, on this thread.
     {
       std::lock_guard<std::mutex> lock(jobMutex);
-      jobQueue.emplace_back(TrimJob{savedPath, request.duration, endOffsetSeconds});
+      auto program = captureProgramInfo();
+      std::string title = program.first;
+      if (title.empty()) { std::string stem, ext; splitExtension(savedPath, &stem, &ext); const auto slash = stem.find_last_of("/\\"); title = stem.substr(slash == std::string::npos ? 0 : slash + 1); }
+      jobQueue.emplace_back(TrimJob{savedPath, request.duration, endOffsetSeconds, title, program.second, filenameTemplate});
     }
     jobCv.notify_one();
   }
@@ -980,7 +1061,7 @@ namespace ReplayBufferPro
     const std::string partialPath = getPartialOutputPath(job.sourcePath);
     // Reserved like a clip from memory, so a trim never replaces one, or a
     // clip from memory written the same second, that took this name first
-    const std::string finalPath = reserveUniquePath(getTrimmedOutputPath(job.sourcePath));
+    const std::string finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(job.sourcePath), job.title, job.executable, job.filenameTemplate));
     const ScopeExit release{[this, &finalPath]() { releasePath(finalPath); }};
     const std::string requested = std::to_string(job.duration) + "s";
 

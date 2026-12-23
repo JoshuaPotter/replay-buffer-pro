@@ -28,6 +28,7 @@ namespace ReplayBufferPro
     constexpr const char *kLabelKey = "label";
     constexpr const char *kVersionKey = "version";
     constexpr const char *kInMemoryClipsKey = "in_memory_clips";
+    constexpr const char *kFilenameTemplateKey = "filename_template";
     constexpr const char *kWindowWidthKey = "properties_window_width";
     constexpr const char *kWindowHeightKey = "properties_window_height";
     // 2 added labels and a variable button count; version 1 files (six
@@ -73,6 +74,9 @@ namespace ReplayBufferPro
     inMemoryClips = enabled;
   }
 
+  const std::string &PluginProperties::getFilenameTemplate() const { return filenameTemplate; }
+  void PluginProperties::setFilenameTemplate(const std::string &value) { filenameTemplate = value; }
+
   int PluginProperties::getWindowWidth() const
   {
     return windowWidth;
@@ -93,6 +97,7 @@ namespace ReplayBufferPro
   {
     buttons = getDefaultButtons();
     inMemoryClips = false;
+    filenameTemplate = "%TITLE %CCYY-%MM-%DD %hh-%mm-%ss";
     windowWidth = 0;
     windowHeight = 0;
 
@@ -125,6 +130,8 @@ namespace ReplayBufferPro
   void PluginProperties::loadFrom(obs_data_t *data)
   {
     inMemoryClips = obs_data_get_bool(data, kInMemoryClipsKey);
+    const char *format = obs_data_get_string(data, kFilenameTemplateKey);
+    if (format && *format) filenameTemplate = format;
     setWindowSize(static_cast<int>(obs_data_get_int(data, kWindowWidthKey)),
                   static_cast<int>(obs_data_get_int(data, kWindowHeightKey)));
 
@@ -165,6 +172,7 @@ namespace ReplayBufferPro
 
     obs_data_set_int(data.get(), kVersionKey, kPropertiesVersion);
     obs_data_set_bool(data.get(), kInMemoryClipsKey, inMemoryClips);
+    obs_data_set_string(data.get(), kFilenameTemplateKey, filenameTemplate.c_str());
     if (windowWidth > 0 && windowHeight > 0)
     {
       obs_data_set_int(data.get(), kWindowWidthKey, windowWidth);

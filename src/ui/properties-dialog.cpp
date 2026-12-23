@@ -99,7 +99,7 @@ namespace ReplayBufferPro
 
   PropertiesDialog::PropertiesDialog(const std::vector<SaveButton> &buttons,
                                  const std::vector<obs_key_combination_t> &hotkeys,
-                                 bool inMemoryClips, Page page, QWidget *parent)
+                                 bool inMemoryClips, const std::string &filenameTemplate, Page page, QWidget *parent)
       : QDialog(parent)
   {
     setWindowTitle(obs_module_text("PropertiesTitle"));
@@ -116,7 +116,7 @@ namespace ReplayBufferPro
 
     pages = new QStackedWidget(this);
     addPage(createSaveButtonsPage(buttons, hotkeys));
-    addPage(createExperimentalPage(inMemoryClips));
+    addPage(createExperimentalPage(inMemoryClips, filenameTemplate));
     addPage(createAboutPage());
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
@@ -317,7 +317,7 @@ namespace ReplayBufferPro
     }
   }
 
-  QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips)
+  QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips, const std::string &filenameTemplate)
   {
     auto *page = new QWidget(this);
 
@@ -328,6 +328,9 @@ namespace ReplayBufferPro
     auto *layout = new QVBoxLayout(page);
     layout->addLayout(createSettingRow(obs_module_text("InMemoryClips"), obs_module_text("InMemoryClipsTooltip"),
                                        inMemoryClipsCheckBox, page));
+    filenameTemplateInput = new QLineEdit(QString::fromStdString(filenameTemplate), page);
+    layout->addLayout(createSettingRow(obs_module_text("FilenameFormat"), obs_module_text("FilenameFormatTooltip"),
+                                       filenameTemplateInput, page));
     layout->addStretch();
     return page;
   }
@@ -421,6 +424,8 @@ namespace ReplayBufferPro
   {
     return inMemoryClipsCheckBox->isChecked();
   }
+
+  std::string PropertiesDialog::filenameTemplate() const { return filenameTemplateInput->text().toStdString(); }
 
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {
