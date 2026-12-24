@@ -36,6 +36,7 @@ struct ClipVideoInfo {
     int height = 0;
     int fpsNum = 0;
     int fpsDen = 0;
+    int maxLuminance = 0; ///< OBS nominal HDR peak in nits, zero for SDR
     AVColorPrimaries primaries = AVCOL_PRI_UNSPECIFIED;
     AVColorTransferCharacteristic transfer = AVCOL_TRC_UNSPECIFIED;
     AVColorSpace colorspace = AVCOL_SPC_UNSPECIFIED;
@@ -84,7 +85,7 @@ public:
      *
      * Only formats whose output has been checked against OBS's are accepted:
      * MKV, MP4 and MOV (fragmented included), H.264, HEVC or AV1 video, AAC or
-     * Opus audio, SDR. Anything else is reported so the caller can save
+     * Opus audio, SDR or Rec. 2100 PQ/HLG. Anything else is reported so the caller can save
      * through OBS instead.
      *
      * Main thread only: it reads encoder settings and extra data.
