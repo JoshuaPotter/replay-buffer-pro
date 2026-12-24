@@ -48,6 +48,8 @@ namespace ReplayBufferPro
     void setCustomFilenames(bool enabled);
     const std::string &getFilenameTemplate() const;
     void setFilenameTemplate(const std::string &value);
+    const std::string &getTitleFallback() const;
+    void setTitleFallback(const std::string &value);
 
     /**
      * @brief Size the user last gave the Properties window (0 when never resized)
@@ -70,6 +72,7 @@ namespace ReplayBufferPro
     bool inMemoryClips = false;
     bool customFilenames = false;
     std::string filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
+    std::string titleFallback;
     int windowWidth = 0;
     int windowHeight = 0;
 

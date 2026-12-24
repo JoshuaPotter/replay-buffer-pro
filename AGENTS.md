@@ -51,9 +51,9 @@ User-facing description of the interfaces below lives in `site/src/content/pages
 5. `ClipWriter` mirrors OBS 32.2's `obs-ffmpeg-mux.c` and `ffmpeg-mux.c` (unchanged in 33.0.1 for what it ports); diff it against them when `buildspec.json` moves OBS. Details in `docs/architecture/replay-buffer-flow.md`.
 
 ### Custom filenames (off by default)
-1. With "Custom filenames" on (Experimental page, `custom_filenames` and `filename_template` in `properties.json`), `renamedPath(...)` replaces `<name>_trimmed` in the final path of both save paths. `Plugin` passes `ReplayBufferManager` an empty format while the option is off.
+1. With "Custom filenames" on (Experimental page, `custom_filenames`, `filename_template` and `title_fallback` in `properties.json`), `renamedPath(...)` replaces `<name>_trimmed` in the final path of both save paths. `Plugin` passes `ReplayBufferManager` an empty format while the option is off.
 2. `expandFilenameFormat(...)` in `src/utils/filename-format.*` expands the tokens and shortens the title when the name is too long. It is pure C++ with unit tests in `tests/`; keep the usage page's token table in step with it.
-3. `capturedProgram()` asks the active Windows capture sources for the title and executable at the press (`get_hooked`), and the frontend for the active scene (every platform), and the result travels with the `SaveRequest` or `PendingCapture`, so nothing is tracked between saves. The title and executable can be null.
+3. `capturedProgram()` asks the active Windows capture sources for the title and executable at the press (`get_hooked`), and the frontend for the active scene (every platform), and the result travels with the `SaveRequest` or `PendingCapture`, so nothing is tracked between saves. The title and executable can be null. With no title, `renamedPath(...)` uses the expanded `title_fallback`, or OBS's name for the replay when that is empty.
 4. A custom name equal to the one OBS would generate at that moment falls back to the `_trimmed` name, because OBS overwrites files that have its names.
 
 ### Save clip over obs-websocket
@@ -95,7 +95,7 @@ User-facing description of the interfaces below lives in `site/src/content/pages
 - Buffer length config key: `RecRBTime`.
 - Config section is `AdvOut` for Advanced mode, otherwise `SimpleOutput`.
 - Save button hotkey bindings are stored in `hotkey_bindings.json` under the module config path, written on exit and when the properties window applies a hotkey change. OBS's Save Replay hotkey, which the properties window's Save Replay Buffer row edits, stays in the profile config, per profile (`[Hotkeys] OBSBasic.SaveReplayBuffer` on OBS 33, `[Hotkeys] ReplayBuffer` on OBS 32).
-- `PluginProperties` stores everything the properties window edits in `properties.json` under the module config path: save buttons (1 to 12, each `{seconds, label}`, schema version 2), the `in_memory_clips` and `custom_filenames` toggles, the `filename_template`, and the window size the user last left it at (`properties_window_width`/`height`, absent while it is the 820×600 default). When `properties.json` doesn't exist, it reads the old `save_button_settings.json` and leaves that file in place. Slot limits and starting durations are `Config::MAX_SAVE_BUTTON_COUNT`, `DEFAULT_SAVE_BUTTON_COUNT` and `SAVE_BUTTON_DEFAULTS`.
+- `PluginProperties` stores everything the properties window edits in `properties.json` under the module config path: save buttons (1 to 12, each `{seconds, label}`, schema version 2), the `in_memory_clips` and `custom_filenames` toggles, the `filename_template` and `title_fallback`, and the window size the user last left it at (`properties_window_width`/`height`, absent while it is the 820×600 default). When `properties.json` doesn't exist, it reads the old `save_button_settings.json` and leaves that file in place. Slot limits and starting durations are `Config::MAX_SAVE_BUTTON_COUNT`, `DEFAULT_SAVE_BUTTON_COUNT` and `SAVE_BUTTON_DEFAULTS`.
 - The About page's version is the `PLUGIN_VERSION` compile definition, set in `CMakeLists.txt` from `buildspec.json`.
 
 ## Build and localization

@@ -55,6 +55,8 @@ namespace ReplayBufferPro
   {
     std::string format;    ///< Empty when custom filenames are off
     ProgramInfo program;
+    std::string titleFallback; ///< Format for the title when the program has none
+    std::string obsName;       ///< OBS's name for the replay, the title when titleFallback gives nothing
     std::string obsFormat; ///< The replay buffer output's own format, to stay clear of its names
     bool obsSpaces = true; ///< Whether that output allows spaces in names
   };
@@ -153,8 +155,9 @@ namespace ReplayBufferPro
     /**
      * @brief Sets the filename format of clips saved from now on
      * @param value Format, or empty to keep the _trimmed names
+     * @param fallback Title for clips without a window title, may hold tokens; empty for OBS's name
      */
-    void setFilenameTemplate(const std::string &value);
+    void setFilenameTemplate(const std::string &value, const std::string &fallback);
 
     /**
      * @brief Disconnects from OBS and abandons any live request
@@ -504,6 +507,7 @@ namespace ReplayBufferPro
     // In-memory clips, Qt main thread only
     bool inMemoryClips = false;
     std::string filenameTemplate;
+    std::string titleFallback;
     std::vector<PendingCapture> captures;   ///< Waiting for their last packet
     PacketRing ring;                        ///< Attached only while inMemoryClips is on
 

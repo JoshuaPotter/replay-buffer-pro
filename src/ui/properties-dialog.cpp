@@ -100,7 +100,7 @@ namespace ReplayBufferPro
   PropertiesDialog::PropertiesDialog(const std::vector<SaveButton> &buttons,
                                  const std::vector<obs_key_combination_t> &hotkeys,
                                  bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
-                                 Page page, QWidget *parent)
+                                 const std::string &titleFallback, Page page, QWidget *parent)
       : QDialog(parent)
   {
     setWindowTitle(obs_module_text("PropertiesTitle"));
@@ -117,7 +117,7 @@ namespace ReplayBufferPro
 
     pages = new QStackedWidget(this);
     addPage(createSaveButtonsPage(buttons, hotkeys));
-    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate));
+    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate, titleFallback));
     addPage(createAboutPage());
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
@@ -319,8 +319,12 @@ namespace ReplayBufferPro
   }
 
   QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips, bool customFilenames,
-                                                    const std::string &filenameTemplate)
+                                                    const std::string &filenameTemplate,
+                                                    const std::string &titleFallback)
   {
+    // Shows the whole default format
+    constexpr int kFilenameInputWidth = 290;
+
     auto *page = new QWidget(this);
 
     // The setting row's name is the checkbox's label, so the box itself has no text
@@ -337,10 +341,19 @@ namespace ReplayBufferPro
                                        customFilenamesCheckBox, page));
 
     filenameTemplateInput = new QLineEdit(QString::fromStdString(filenameTemplate), page);
+    filenameTemplateInput->setMinimumWidth(kFilenameInputWidth);
     filenameTemplateInput->setEnabled(customFilenames);
     connect(customFilenamesCheckBox, &QCheckBox::toggled, filenameTemplateInput, &QLineEdit::setEnabled);
     layout->addLayout(createSettingRow(obs_module_text("FilenameFormat"), obs_module_text("FilenameFormatTooltip"),
                                        filenameTemplateInput, page));
+
+    titleFallbackInput = new QLineEdit(QString::fromStdString(titleFallback), page);
+    titleFallbackInput->setMinimumWidth(kFilenameInputWidth);
+    titleFallbackInput->setPlaceholderText(obs_module_text("TitleFallbackPlaceholder"));
+    titleFallbackInput->setEnabled(customFilenames);
+    connect(customFilenamesCheckBox, &QCheckBox::toggled, titleFallbackInput, &QLineEdit::setEnabled);
+    layout->addLayout(createSettingRow(obs_module_text("TitleFallback"), obs_module_text("TitleFallbackTooltip"),
+                                       titleFallbackInput, page));
     layout->addStretch();
     return page;
   }
@@ -441,6 +454,7 @@ namespace ReplayBufferPro
   }
 
   std::string PropertiesDialog::filenameTemplate() const { return filenameTemplateInput->text().toStdString(); }
+  std::string PropertiesDialog::titleFallback() const { return titleFallbackInput->text().toStdString(); }
 
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {

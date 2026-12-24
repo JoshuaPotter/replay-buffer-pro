@@ -37,7 +37,7 @@ This document describes how replay buffer length settings are stored, how save b
 - When `properties.json` doesn't exist, `load()` reads `save_button_settings.json`, the file's earlier name. Saves only write `properties.json` and leave the old file in place, so an older version still finds its settings.
 - `properties_window_width` and `properties_window_height` hold the size the user last left the window at; they are absent while it is the default size.
 - Schema version 2 stores a version, a `save_buttons` array of `{seconds, label}` (its length is the button count), and the `in_memory_clips` boolean (the properties window's "Write clips straight from memory" checkbox, off when missing). Version 1 files (six buttons, no labels) load unchanged.
-- `custom_filenames` (off when missing) and `filename_template` hold the custom clip names. The format is kept while the toggle is off; `Plugin` then gives `ReplayBufferManager` an empty format, which means the `_trimmed` names. A missing or empty format loads as `Config::DEFAULT_FILENAME_TEMPLATE`.
+- `custom_filenames` (off when missing), `filename_template` and `title_fallback` (the title when there is none, empty for OBS's name) hold the custom clip names. The format is kept while the toggle is off; `Plugin` then gives `ReplayBufferManager` an empty format, which means the `_trimmed` names. A missing or empty format loads as `Config::DEFAULT_FILENAME_TEMPLATE`.
 - Invalid or missing data falls back to default durations.
 
 ## Hotkeys

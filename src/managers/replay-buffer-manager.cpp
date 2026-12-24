@@ -111,6 +111,14 @@ namespace ReplayBufferPro
 #else
       localtime_r(&now, &tokens.time);
 #endif
+      if (tokens.title.empty())
+      {
+        tokens.title = expandFilenameFormat(custom.titleFallback, tokens, Config::MAX_FILENAME_LENGTH);
+      }
+      if (tokens.title.empty())
+      {
+        tokens.title = custom.obsName;
+      }
 
       // The clip is numbered and written as a partial file under this name, so
       // leave room for both. Windows counts a path in UTF-16 units, never more
@@ -136,12 +144,13 @@ namespace ReplayBufferPro
     /**
      * @brief Collects what a clip's custom name is made from
      * @param format Filename format, empty when custom filenames are off
+     * @param titleFallback Title for clips without a window title, may be empty
      * @param program Program on screen at the press
-     * @param originalPath OBS's name for the replay, the title when there is none
+     * @param originalPath Path OBS gives the replay
      * @param output Replay buffer output, may be null
      */
-    CustomName customName(const std::string &format, const ProgramInfo &program,
-                          const std::string &originalPath, obs_output_t *output)
+    CustomName customName(const std::string &format, const std::string &titleFallback,
+                          const ProgramInfo &program, const std::string &originalPath, obs_output_t *output)
     {
       CustomName custom;
       if (format.empty())
@@ -151,10 +160,8 @@ namespace ReplayBufferPro
 
       custom.format = format;
       custom.program = program;
-      if (custom.program.title.empty())
-      {
-        custom.program.title = fileStem(originalPath);
-      }
+      custom.titleFallback = titleFallback;
+      custom.obsName = fileStem(originalPath);
       if (output)
       {
         OBSDataAutoRelease settings = obs_output_get_settings(output);
@@ -383,7 +390,11 @@ namespace ReplayBufferPro
     }
   }
 
-  void ReplayBufferManager::setFilenameTemplate(const std::string &value) { filenameTemplate = value; }
+  void ReplayBufferManager::setFilenameTemplate(const std::string &value, const std::string &fallback)
+  {
+    filenameTemplate = value;
+    titleFallback = fallback;
+  }
 
   void ReplayBufferManager::shutdown()
   {
@@ -988,7 +999,7 @@ namespace ReplayBufferPro
     job.packets = std::move(capture.packets);
     job.streams = std::move(pending.streams);
     job.finalPath = reserveUniquePath(renamedPath(
-        getTrimmedOutputPath(path), customName(filenameTemplate, pending.program, path, output)));
+        getTrimmedOutputPath(path), customName(filenameTemplate, titleFallback, pending.program, path, output)));
     job.duration = pending.duration;
     job.clipSeconds = capture.clipSeconds;
     job.bufferedSeconds = capture.bufferedSeconds;
@@ -1107,7 +1118,7 @@ namespace ReplayBufferPro
     const double endOffsetSeconds = static_cast<double>(request.heldNs) / 1e9;
 
     TrimJob job{savedPath, request.duration, endOffsetSeconds,
-                customName(filenameTemplate, request.program, savedPath, subscribedOutput)};
+                customName(filenameTemplate, titleFallback, request.program, savedPath, subscribedOutput)};
 
     // Shutdown cannot interleave here: handleSaveCompleted returns once
     // shutDown is set, and stopping is only set after that, on this thread.
