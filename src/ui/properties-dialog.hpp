@@ -72,7 +72,7 @@ namespace ReplayBufferPro
      * @param inMemoryClips Whether in-memory clips are on
      * @param customFilenames Whether custom filenames are on
      * @param filenameTemplate Filename format, kept while custom filenames are off
-     * @param titleFallback Title for clips without a window title, empty for "Unknown"
+     * @param titleFallback Title for clips without a window title
      * @param page Page to open on
      * @param parent Parent widget
      */

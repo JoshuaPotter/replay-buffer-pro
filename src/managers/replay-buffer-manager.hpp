@@ -153,7 +153,7 @@ namespace ReplayBufferPro
     /**
      * @brief Sets the filename format of clips saved from now on
      * @param value Format, or empty to keep the _trimmed names
-     * @param fallback Title for clips without a window title, may hold tokens; empty for "Unknown"
+     * @param fallback Title for clips without a window title, may hold tokens
      */
     void setFilenameTemplate(const std::string &value, const std::string &fallback);
 

@@ -149,8 +149,8 @@ namespace ReplayBufferPro
     customFilenames = obs_data_get_bool(data, kCustomFilenamesKey);
     const char *format = obs_data_get_string(data, kFilenameTemplateKey);
     if (format && *format) filenameTemplate = format;
-    // Empty is a choice here, so only a missing key keeps the default
-    if (obs_data_has_user_value(data, kTitleFallbackKey)) titleFallback = obs_data_get_string(data, kTitleFallbackKey);
+    const char *fallback = obs_data_get_string(data, kTitleFallbackKey);
+    if (fallback && *fallback) titleFallback = fallback;
     setWindowSize(static_cast<int>(obs_data_get_int(data, kWindowWidthKey)),
                   static_cast<int>(obs_data_get_int(data, kWindowHeightKey)));
 

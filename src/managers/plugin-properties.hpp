@@ -72,7 +72,7 @@ namespace ReplayBufferPro
     bool inMemoryClips = false;
     bool customFilenames = false;
     std::string filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
-    std::string titleFallback;
+    std::string titleFallback = Config::DEFAULT_TITLE_FALLBACK;
     int windowWidth = 0;
     int windowHeight = 0;
 

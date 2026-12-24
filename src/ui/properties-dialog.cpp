@@ -359,7 +359,6 @@ namespace ReplayBufferPro
 
     titleFallbackInput = new QLineEdit(QString::fromStdString(titleFallback), page);
     titleFallbackInput->setCursorPosition(0); // Long text starts at its beginning
-    titleFallbackInput->setPlaceholderText(obs_module_text("TitleFallbackPlaceholder"));
     titleFallbackInput->setEnabled(customFilenames);
     connect(customFilenamesCheckBox, &QCheckBox::toggled, titleFallbackInput, &QLineEdit::setEnabled);
     layout->addLayout(createWideSetting(obs_module_text("TitleFallback"), obs_module_text("TitleFallbackTooltip"),
@@ -488,10 +487,14 @@ namespace ReplayBufferPro
 
   void PropertiesDialog::apply()
   {
-    // An empty format goes back to the default, and the field shows it
+    // An empty field goes back to its default, and shows it
     if (filenameTemplateInput->text().trimmed().isEmpty())
     {
       filenameTemplateInput->setText(Config::DEFAULT_FILENAME_TEMPLATE);
+    }
+    if (titleFallbackInput->text().trimmed().isEmpty())
+    {
+      titleFallbackInput->setText(Config::DEFAULT_TITLE_FALLBACK);
     }
 
     // Only the hotkeys just applied; an edit on a hidden row stays pending

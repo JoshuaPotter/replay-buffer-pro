@@ -148,11 +148,11 @@ Sources that are switched off, or in a scene that isn't live, don't count. Other
 
 `%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` need a game or window on Windows, because OBS doesn't report them for display captures, or on macOS and Linux.
 
-Without a window title, `%TITLE` becomes the text in **Fallback title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. You can put your own words there, or `%SCENE` to name clips after the scene. Any token with nothing to show becomes `Unknown`, and so does `%TITLE` if the fallback is empty.
+Without a window title, `%TITLE` becomes the text in **Title when there's no window title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. You can put your own words there, or `%SCENE` to name clips after the scene. Any token with nothing to show becomes `Unknown`.
 
 `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 
-Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty format goes back to the default. The date and time are when you press save.
+Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty field goes back to its default. The date and time are when you press save.
 
 You can use the same format as OBS. The clip then takes the place of the full-length replay, with nothing added to its name. Keep the time in a format you share with OBS, because OBS overwrites files that have the name it picks for a replay.
 
