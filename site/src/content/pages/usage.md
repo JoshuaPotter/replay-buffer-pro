@@ -121,16 +121,25 @@ The official Stream Deck OBS Studio plugin's Save Replay Buffer action saves the
 
 Each trimmed clip is saved as `<name>_trimmed.<ext>` next to the replay OBS wrote, in your Replay Buffer save directory. It is written to a `.rbp-partial.<ext>` file first and renamed into place, so the `_trimmed` file is complete the moment it exists. Then the original full-length file is deleted. If that name is already taken, for example by two clips saved in the same second, the new one is numbered `_trimmed_2`, `_trimmed_3` and so on.
 
-A failed trim keeps the original. Replays saved outside the plugin, and Save Replay Buffer clicks, stay full length with no `_trimmed` file. Every save writes one `TRIM VERDICT` line to the OBS log that says what happened. The [troubleshooting section](https://joshuapotter.github.io/replay-buffer-pro/#troubleshooting) lists the reasons.
+A failed trim keeps the original. With [clips written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) there is no original to keep. Replays saved outside the plugin, and Save Replay Buffer clicks, stay full length with no `_trimmed` file. Every save writes one `TRIM VERDICT` line to the OBS log that says what happened. The [troubleshooting section](https://joshuapotter.github.io/replay-buffer-pro/#troubleshooting) lists the reasons.
 
 ## Can I skip writing the whole buffer to disk? {#in-memory-clips}
 
 Yes, as an experiment, with Replay Buffer Pro 1.10.0 or later. Turn on **Write clips straight from memory (experimental)** on the **Experimental** page of **Replay Buffer Pro Properties** (the gear button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**). Each clip is then written straight from the replay buffer's memory, so only the clip reaches the disk instead of the whole buffer followed by a trimmed copy. The file name is the same `<name>_trimmed.<ext>`.
 
-It works with MKV, MP4 and MOV recordings using H.264, HEVC or AV1 video and AAC or Opus audio, in SDR. Other formats, and **Save Replay Buffer**, still save through OBS as usual. A save right after the buffer starts also goes through OBS until the buffer has filled once.
+It works with MKV, MP4 and MOV recordings using H.264, HEVC or AV1 video and AAC or Opus audio, in SDR. Other formats, and **Save Replay Buffer**, still save through OBS as usual. A save also goes through OBS when memory does not hold the full clip length yet, which happens right after you start the buffer or turn the option on. A 30-second clip needs about 30 seconds of footage first.
 
-OBS does not see these saves, so tools that react to OBS's own replay-saved event, and OBS's automatic remux to MP4, skip them. If a clip from memory fails, there is no full-length file to fall back on. The `TRIM VERDICT` line for these clips starts with `mode=memory`.
+The option is off by default because it has tradeoffs:
+
+- **No fallback file.** If a clip from memory fails, there is no full-length file to recover it from. A failed trim keeps one.
+- **Other tools may miss the clip.** OBS does not see these saves, so scripts and apps that react to OBS's replay-saved event are not told about them. That includes obs-websocket's `ReplayBufferSaved` event.
+- **No automatic remux.** OBS's **Automatically remux to mp4** setting skips these clips.
+- **A crash affects OBS.** OBS writes its own replays in a separate process, so a crash there loses only that save. A clip from memory is written inside OBS, so a crash while writing it closes OBS too.
+
+Leave it off if you can't afford to lose a clip, or if another tool moves or processes your replays when OBS reports a save. The `TRIM VERDICT` line for clips from memory has `mode=memory`.
 
 ## What happens if I press save twice?
 
 A save pressed while OBS is still writing an earlier clip waits for that write to finish, then is trimmed so it ends at the moment you pressed it. Time with recording paused does not count. If the buffer no longer holds anything from before your press, the trim fails with `window-not-in-buffer` and the full-length file is kept.
+
+Clips written from memory don't wait for each other. Each press saves its own clip, ending at the moment you pressed it.
