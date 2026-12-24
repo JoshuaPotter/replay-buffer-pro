@@ -127,7 +127,7 @@ A failed trim keeps the original. With [clips written from memory](https://joshu
 
 Yes, as an experiment, with Replay Buffer Pro 1.10.0 or later. Turn on **Write clips straight from memory (experimental)** on the **Experimental** page of **Replay Buffer Pro Properties** (the gear button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**). Each clip is then written straight from the replay buffer's memory, so only the clip reaches the disk instead of the whole buffer followed by a trimmed copy. The file name is the same `<name>_trimmed.<ext>`.
 
-It works with MKV, MP4 and MOV recordings using H.264, HEVC or AV1 video and AAC or Opus audio, in SDR. Other formats, and **Save Replay Buffer**, still save through OBS as usual. A save also goes through OBS when memory does not hold the full clip length yet, which happens right after you start the buffer or turn the option on. A 30-second clip needs about 30 seconds of footage first.
+It works with MKV, MP4 and MOV recordings using H.264, HEVC or AV1 video and AAC or Opus audio, in SDR or HDR (Rec. 2100 PQ and HLG). HDR needs a version newer than 1.11.0. Other formats, and **Save Replay Buffer**, still save through OBS as usual. A save also goes through OBS when memory does not hold the full clip length yet, which happens right after you start the buffer or turn the option on. A 30-second clip needs about 30 seconds of footage first.
 
 The option is off by default because it has tradeoffs:
 
