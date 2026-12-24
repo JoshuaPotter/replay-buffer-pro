@@ -24,7 +24,6 @@
 // STL includes
 #include <algorithm>
 #include <chrono>
-#include <ctime>
 #include <string_view>
 
 namespace ReplayBufferPro
@@ -80,6 +79,17 @@ namespace ReplayBufferPro
     }
 
     /**
+     * @brief Expands OBS's patterns and the plugin's tokens in a custom format
+     */
+    std::string expandCustomFormat(const std::string &format, const FilenameTokens &tokens, int maxBytes)
+    {
+      char *formatted = os_generate_formatted_filename(nullptr, true, escapeFilenameTokens(format).c_str());
+      const std::string name = expandFilenameFormat(formatted ? formatted : "", tokens, static_cast<size_t>(maxBytes));
+      bfree(formatted);
+      return name;
+    }
+
+    /**
      * @brief Applies the custom filename format to a clip's path
      * @param path Path the clip gets without a custom name
      * @param custom What the custom name is made from
@@ -105,15 +115,9 @@ namespace ReplayBufferPro
       tokens.title = custom.program.title;
       tokens.executable = custom.program.executable;
       tokens.scene = custom.program.scene;
-      std::time_t now = std::time(nullptr);
-#ifdef _WIN32
-      localtime_s(&tokens.time, &now);
-#else
-      localtime_r(&now, &tokens.time);
-#endif
       if (tokens.title.empty())
       {
-        tokens.title = expandFilenameFormat(custom.titleFallback, tokens, Config::MAX_FILENAME_LENGTH);
+        tokens.title = expandCustomFormat(custom.titleFallback, tokens, Config::MAX_FILENAME_LENGTH);
       }
       if (tokens.title.empty())
       {
@@ -130,7 +134,7 @@ namespace ReplayBufferPro
                        Config::FILENAME_NUMBER_RESERVE;
       const int normalLength = static_cast<int>(stem.size() - nameStart);
 
-      const std::string name = expandFilenameFormat(custom.format, tokens, static_cast<size_t>(std::max(room, normalLength)));
+      const std::string name = expandCustomFormat(custom.format, tokens, std::max(room, normalLength));
 
       // OBS overwrites whatever has the name it picks for a replay, so a clip
       // must not take one. Windows and macOS ignore case.

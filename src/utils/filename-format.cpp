@@ -5,6 +5,8 @@
 
 #include "utils/filename-format.hpp"
 
+#include <utility>
+
 namespace ReplayBufferPro
 {
   namespace
@@ -27,33 +29,44 @@ namespace ReplayBufferPro
       return text.substr(0, end);
     }
 
-    std::string expand(const std::string &format, const std::string &title, const FilenameTokens &tokens)
+    /**
+     * @brief The plugin's token at a position in the text
+     * @return Its length, or 0 when there is none
+     */
+    size_t tokenAt(const std::string &text, size_t at, std::string FilenameTokens::**value)
     {
-      char date[64]{};
-      std::strftime(date, sizeof(date), "%Y-%m-%d %H-%M-%S", &tokens.time);
-      const std::string now = date;
-
-      std::string name = format;
-      auto replace = [&name](const std::string &key, const std::string &value) {
-        size_t at = 0;
-        while ((at = name.find(key, at)) != std::string::npos)
-        {
-          name.replace(at, key.size(), value);
-          at += value.size();
-        }
+      static const std::pair<std::string, std::string FilenameTokens::*> TOKENS[] = {
+          {"%TITLE", &FilenameTokens::title},
+          {"%WINDOW_TITLE", &FilenameTokens::title},
+          {"%EXECUTABLE", &FilenameTokens::executable},
+          {"%SCENE", &FilenameTokens::scene},
       };
-      for (const char *key : {"%TITLE", "%WINDOW_TITLE"})
+      for (const auto &[key, member] : TOKENS)
       {
-        replace(key, title.empty() ? "Unknown" : title);
+        if (text.compare(at, key.size(), key) == 0)
+        {
+          *value = member;
+          return key.size();
+        }
       }
-      replace("%EXECUTABLE", tokens.executable.empty() ? "Unknown" : tokens.executable);
-      replace("%SCENE", tokens.scene.empty() ? "Unknown" : tokens.scene);
-      replace("%CCYY", now.substr(0, 4));
-      replace("%MM", now.substr(5, 2));
-      replace("%DD", now.substr(8, 2));
-      replace("%hh", now.substr(11, 2));
-      replace("%mm", now.substr(14, 2));
-      replace("%ss", now.substr(17, 2));
+      return 0;
+    }
+
+    std::string expand(const std::string &format, const FilenameTokens &tokens)
+    {
+      std::string name;
+      for (size_t at = 0; at < format.size();)
+      {
+        std::string FilenameTokens::*value = nullptr;
+        const size_t length = tokenAt(format, at, &value);
+        if (length == 0)
+        {
+          name += format[at++];
+          continue;
+        }
+        name += (tokens.*value).empty() ? "Unknown" : tokens.*value;
+        at += length;
+      }
 
       for (char &c : name)
       {
@@ -66,15 +79,32 @@ namespace ReplayBufferPro
     }
   } // namespace
 
+  std::string escapeFilenameTokens(const std::string &format)
+  {
+    std::string escaped;
+    for (size_t at = 0; at < format.size(); at++)
+    {
+      std::string FilenameTokens::*value = nullptr;
+      if (tokenAt(format, at, &value) > 0)
+      {
+        escaped += '%';
+      }
+      escaped += format[at];
+    }
+    return escaped;
+  }
+
   std::string expandFilenameFormat(const std::string &format, const FilenameTokens &tokens, size_t maxBytes)
   {
-    std::string name = expand(format, tokens.title, tokens);
+    std::string name = expand(format, tokens);
     if (name.size() > maxBytes)
     {
       const size_t excess = name.size() - maxBytes;
       if (tokens.title.size() > excess)
       {
-        name = expand(format, truncateUtf8(tokens.title, tokens.title.size() - excess), tokens);
+        FilenameTokens shorter = tokens;
+        shorter.title = truncateUtf8(tokens.title, tokens.title.size() - excess);
+        name = expand(format, shorter);
       }
       name = truncateUtf8(name, maxBytes);
     }

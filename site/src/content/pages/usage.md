@@ -135,6 +135,8 @@ Yes. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffe
 | `%CCYY` `%MM` `%DD` | Year, month and day |
 | `%hh` `%mm` `%ss` | Hour, minute and second |
 
+The other patterns from OBS's own **Filename Formatting** setting work too, such as `%A` for the weekday, `%CRES` for the canvas resolution and `%FPS`. Write `%%` for a percent sign.
+
 `%TITLE` and `%EXECUTABLE` work on Windows and read the Game Capture or Window Capture source that is on screen in OBS when you press save. If both are on screen, Game Capture is used. With nothing captured, and on macOS and Linux, `%EXECUTABLE` becomes `Unknown` and `%TITLE` becomes the text in **Fallback title**. That text can hold `%SCENE` and the date and time, so `%SCENE` there names clips after the scene. Leave it empty to use the name OBS gives the replay. `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 
 Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty format goes back to the default. If the format gives the same name OBS would use for a replay, the clip keeps its `_trimmed` name, because OBS overwrites files that have its names.
