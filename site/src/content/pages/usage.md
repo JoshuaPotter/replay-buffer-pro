@@ -125,7 +125,7 @@ A failed trim keeps the original. With [clips written from memory](https://joshu
 
 ## Can I choose how clips are named? {#custom-filenames}
 
-Yes. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties** and edit the **Filename format** below it. Clips are then named with the format, without the `_trimmed` suffix. The default format is `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss`, which gives names like `Hades II 2026-08-14 21-04-33.mkv`.
+Yes, with a version newer than 1.11.0. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties** and edit the **Filename format** below it. Clips are then named with the format, without the `_trimmed` suffix. The default format is `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss`, which gives names like `Hades II 2026-08-14 21-04-33.mkv`.
 
 | Token | Becomes |
 |---|---|
@@ -138,7 +138,16 @@ Yes. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffe
 
 The other patterns from OBS's own **Filename Formatting** setting work too, such as `%A` for the weekday, `%CRES` for the canvas resolution and `%FPS`. Write `%%` for a percent sign.
 
-`%TITLE`, `%EXECUTABLE` and `%CAPTURE_SOURCE` work on Windows and read the Game Capture or Window Capture source that is on screen in OBS when you press save. If both are on screen, Game Capture is used. If there are several of the same kind, the lowest one in the scene is used, so a chat window on top of your main window does not name the clip. Reorder the sources to change that. With nothing captured, and on macOS and Linux, `%EXECUTABLE` and `%CAPTURE_SOURCE` become `Unknown` and `%TITLE` becomes the text in **Fallback title**. That text can hold `%SCENE` and the date and time, so `%SCENE` there names clips after the scene. Leave it empty to use the name OBS gives the replay. `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
+`%TITLE`, `%EXECUTABLE` and `%CAPTURE_SOURCE` work on Windows. They come from what is on screen in OBS when you press save:
+
+1. If a Game Capture is capturing a game, it names the clip, wherever it is in the source list.
+2. If not, the lowest Window Capture in the source list does, so a chat window on top of your main window does not name the clip. Reorder the sources to change that.
+
+Sources that are switched off, or in a scene that isn't live, don't count. Other kinds, such as display captures and browser sources, are skipped because OBS doesn't report a window title for them.
+
+With nothing captured, and always on macOS and Linux, `%EXECUTABLE` and `%CAPTURE_SOURCE` become `Unknown`. `%TITLE` becomes the text in **Fallback title**, also when the captured window has no title. That text can hold `%SCENE` and the date and time, so `%SCENE` there names clips after the scene. Leave it empty to use the name OBS gives the replay.
+
+`%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 
 Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty format goes back to the default. If the format gives the same name OBS would use for a replay, the clip keeps its `_trimmed` name, because OBS overwrites files that have its names.
 
@@ -146,7 +155,7 @@ The option is off by default. Leave it off if you use a tool that looks for `_tr
 
 ## Can I skip writing the whole buffer to disk? {#in-memory-clips}
 
-Yes, as an experiment, with Replay Buffer Pro 1.10.0 or later. Turn on **Write clips straight from memory (experimental)** on the **Experimental** page of **Replay Buffer Pro Properties** (the gear button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**). Each clip is then written straight from the replay buffer's memory, so only the clip reaches the disk instead of the whole buffer followed by a trimmed copy. The file name is the same `<name>_trimmed.<ext>`.
+Yes, as an experiment, with Replay Buffer Pro 1.10.0 or later. Turn on **Write clips straight from memory (experimental)** on the **Experimental** page of **Replay Buffer Pro Properties** (the gear button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**). Each clip is then written straight from the replay buffer's memory, so only the clip reaches the disk instead of the whole buffer followed by a trimmed copy. The file name is the same as without the option.
 
 It works with MKV, MP4 and MOV recordings using H.264, HEVC or AV1 video and AAC or Opus audio, in SDR. Other formats, and **Save Replay Buffer**, still save through OBS as usual. A save also goes through OBS when memory does not hold the full clip length yet, which happens right after you start the buffer or turn the option on. A 30-second clip needs about 30 seconds of footage first.
 
