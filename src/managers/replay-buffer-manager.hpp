@@ -45,6 +45,7 @@ namespace ReplayBufferPro
   {
     std::string title;
     std::string executable;
+    std::string captureSource; ///< Name of the OBS source that captures the program
     std::string scene;
   };
 

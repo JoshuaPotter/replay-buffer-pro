@@ -12,6 +12,7 @@ namespace ReplayBufferPro
   {
     std::string title;      ///< %TITLE or %WINDOW_TITLE, "Unknown" when empty
     std::string executable; ///< %EXECUTABLE, "Unknown" when empty
+    std::string captureSource; ///< %CAPTURE_SOURCE, "Unknown" when empty
     std::string scene;      ///< %SCENE, "Unknown" when empty
   };
 

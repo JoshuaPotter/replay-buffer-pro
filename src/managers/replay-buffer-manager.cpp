@@ -114,6 +114,7 @@ namespace ReplayBufferPro
       FilenameTokens tokens;
       tokens.title = custom.program.title;
       tokens.executable = custom.program.executable;
+      tokens.captureSource = custom.program.captureSource;
       tokens.scene = custom.program.scene;
       if (tokens.title.empty())
       {
@@ -190,8 +191,10 @@ namespace ReplayBufferPro
         // Null when the window has no title
         const char *title = calldata_string(&data, "title");
         const char *executable = calldata_string(&data, "executable");
+        const char *sourceName = obs_source_get_name(source);
         program->title = title ? title : "";
         program->executable = executable ? executable : "";
+        program->captureSource = sourceName ? sourceName : "";
       }
       calldata_free(&data);
       return hooked;
@@ -204,7 +207,7 @@ namespace ReplayBufferPro
      * off-screen program is never reported. The lowest game capture wins, then
      * the lowest window capture: windows on top are often chat or other overlays.
      *
-     * @return Empty title and executable when nothing is being captured
+     * @return Empty title, executable and capture source when nothing is being captured
      */
     ProgramInfo capturedProgram()
     {

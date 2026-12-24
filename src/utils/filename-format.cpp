@@ -39,6 +39,7 @@ namespace ReplayBufferPro
           {"%TITLE", &FilenameTokens::title},
           {"%WINDOW_TITLE", &FilenameTokens::title},
           {"%EXECUTABLE", &FilenameTokens::executable},
+          {"%CAPTURE_SOURCE", &FilenameTokens::captureSource},
           {"%SCENE", &FilenameTokens::scene},
       };
       for (const auto &[key, member] : TOKENS)

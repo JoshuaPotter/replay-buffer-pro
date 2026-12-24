@@ -54,11 +54,14 @@ int main()
   FilenameTokens inScene = tokens("Hades II");
   inScene.scene = "Gameplay: 1";
   check("scene", expandFilenameFormat("%SCENE %TITLE", inScene, 200), "Gameplay_ 1 Hades II");
+  inScene.captureSource = "Game Capture";
+  check("capture source", expandFilenameFormat("%CAPTURE_SOURCE", inScene, 200), "Game Capture");
+  check("no capture source", expandFilenameFormat("%CAPTURE_SOURCE", tokens("a"), 200), "Unknown");
   check("no scene", expandFilenameFormat("%SCENE", tokens("a"), 200), "Unknown");
   check("tokens in a value stay", expandFilenameFormat("%TITLE %SCENE", tokens("50%SCENE %TITLE"), 200),
         "50%SCENE %TITLE Unknown");
-  check("escapes only the plugin's tokens", escapeFilenameTokens("%TITLE-%WINDOW_TITLE %SCENE %EXECUTABLE %CCYY %S 5%"),
-        "%%TITLE-%%WINDOW_TITLE %%SCENE %%EXECUTABLE %CCYY %S 5%");
+  check("escapes only the plugin's tokens", escapeFilenameTokens("%TITLE-%WINDOW_TITLE %SCENE %CAPTURE_SOURCE %EXECUTABLE %CCYY %S 5%"),
+        "%%TITLE-%%WINDOW_TITLE %%SCENE %%CAPTURE_SOURCE %%EXECUTABLE %CCYY %S 5%");
   check("no title", expandFilenameFormat("%TITLE", tokens(""), 200), "Unknown");
   check("no executable", expandFilenameFormat("%EXECUTABLE", tokens("a", ""), 200), "Unknown");
   check("forbidden characters", expandFilenameFormat("%TITLE", tokens("a/b\\c:d?e\nf"), 200), "a_b_c_d_e_f");
