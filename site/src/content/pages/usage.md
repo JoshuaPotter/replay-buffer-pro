@@ -149,7 +149,9 @@ With nothing captured, and always on macOS and Linux, `%EXECUTABLE` and `%CAPTUR
 
 `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 
-Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty format goes back to the default. If the format gives the same name OBS would use for a replay, the clip keeps its `_trimmed` name, because OBS overwrites files that have its names.
+Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty format goes back to the default. The date and time are when you press save.
+
+You can use the same format as OBS. The clip then takes the place of the full-length replay, with nothing added to its name. Keep the time in a format you share with OBS, because OBS overwrites files that have the name it picks for a replay.
 
 The option is off by default. Leave it off if you use a tool that looks for `_trimmed` files, such as Smart Replay Mover. Replays saved with **Save Replay Buffer** or outside the plugin keep the name OBS gives them.
 

@@ -14,7 +14,6 @@
 
 // OBS includes
 #include <util/config-file.h>
-#include <util/dstr.h>
 #include <util/platform.h>
 
 // Qt includes
@@ -67,26 +66,14 @@ namespace ReplayBufferPro
     }
 
     /**
-     * @brief Name OBS would give a replay saved right now, without its folder or extension
+     * @brief Fills in the date, time and OBS's other patterns, and leaves the plugin's tokens for later
      */
-    std::string obsReplayName(const CustomName &custom)
-    {
-      // Any extension will do; it keeps a dot in the format out of the way
-      char *name = os_generate_formatted_filename("mkv", custom.obsSpaces, custom.obsFormat.c_str());
-      const std::string stem = fileStem(name ? name : "");
-      bfree(name);
-      return stem;
-    }
-
-    /**
-     * @brief Expands OBS's patterns and the plugin's tokens in a custom format
-     */
-    std::string expandCustomFormat(const std::string &format, const FilenameTokens &tokens, int maxBytes)
+    std::string expandObsPatterns(const std::string &format)
     {
       char *formatted = os_generate_formatted_filename(nullptr, true, escapeFilenameTokens(format).c_str());
-      const std::string name = expandFilenameFormat(formatted ? formatted : "", tokens, static_cast<size_t>(maxBytes));
+      const std::string expanded = formatted ? formatted : "";
       bfree(formatted);
-      return name;
+      return expanded;
     }
 
     /**
@@ -94,8 +81,7 @@ namespace ReplayBufferPro
      * @param path Path the clip gets without a custom name
      * @param custom What the custom name is made from
      * @return Path in the same folder with the same extension; path itself when
-     *         custom filenames are off, or the format expands to nothing or to
-     *         the name OBS would use
+     *         custom filenames are off or the format expands to nothing
      */
     std::string renamedPath(const std::string &path, const CustomName &custom)
     {
@@ -118,7 +104,7 @@ namespace ReplayBufferPro
       tokens.scene = custom.program.scene;
       if (tokens.title.empty())
       {
-        tokens.title = expandCustomFormat(custom.titleFallback, tokens, Config::MAX_FILENAME_LENGTH);
+        tokens.title = expandFilenameFormat(custom.titleFallback, tokens, Config::MAX_FILENAME_LENGTH);
       }
       if (tokens.title.empty())
       {
@@ -135,45 +121,13 @@ namespace ReplayBufferPro
                        Config::FILENAME_NUMBER_RESERVE;
       const int normalLength = static_cast<int>(stem.size() - nameStart);
 
-      const std::string name = expandCustomFormat(custom.format, tokens, std::max(room, normalLength));
-
-      // OBS overwrites whatever has the name it picks for a replay, so a clip
-      // must not take one. Windows and macOS ignore case.
-      if (name.empty() || astrcmpi(name.c_str(), obsReplayName(custom).c_str()) == 0)
+      const std::string name =
+          expandFilenameFormat(custom.format, tokens, static_cast<size_t>(std::max(room, normalLength)));
+      if (name.empty())
       {
         return path;
       }
       return directory + name + extension;
-    }
-
-    /**
-     * @brief Collects what a clip's custom name is made from
-     * @param format Filename format, empty when custom filenames are off
-     * @param titleFallback Title for clips without a window title, may be empty
-     * @param program Program on screen at the press
-     * @param originalPath Path OBS gives the replay
-     * @param output Replay buffer output, may be null
-     */
-    CustomName customName(const std::string &format, const std::string &titleFallback,
-                          const ProgramInfo &program, const std::string &originalPath, obs_output_t *output)
-    {
-      CustomName custom;
-      if (format.empty())
-      {
-        return custom;
-      }
-
-      custom.format = format;
-      custom.program = program;
-      custom.titleFallback = titleFallback;
-      custom.obsName = fileStem(originalPath);
-      if (output)
-      {
-        OBSDataAutoRelease settings = obs_output_get_settings(output);
-        custom.obsFormat = obs_data_get_string(settings, "format");
-        custom.obsSpaces = obs_data_get_bool(settings, "allow_spaces");
-      }
-      return custom;
     }
 
     /**
@@ -244,6 +198,27 @@ namespace ReplayBufferPro
       const char *sceneName = obs_source_get_name(scene);
       program.scene = sceneName ? sceneName : "";
       return program;
+    }
+
+    /**
+     * @brief Records what a clip's custom name is made from, at the moment of the press
+     *
+     * OBS can take a long time to write the file, so the date and the program on
+     * screen are read now rather than when the clip gets its name.
+     *
+     * @param format Filename format, empty when custom filenames are off
+     * @param titleFallback Title for clips without a window title, may be empty
+     */
+    CustomName customNameAtPress(const std::string &format, const std::string &titleFallback)
+    {
+      CustomName custom;
+      if (!format.empty())
+      {
+        custom.format = expandObsPatterns(format);
+        custom.titleFallback = expandObsPatterns(titleFallback);
+        custom.program = capturedProgram();
+      }
+      return custom;
     }
 
     /**
@@ -488,7 +463,7 @@ namespace ReplayBufferPro
       outstanding->requestedAtNs = press.requestedAtNs;
       outstanding->pauseAtRequestNs = press.pauseAtRequestNs;
       outstanding->heldNs = 0;
-      outstanding->program = press.program;
+      outstanding->name = press.name;
       logState("folded", *outstanding, " previous=" + std::to_string(previous) + "s");
       return true;
     }
@@ -509,10 +484,7 @@ namespace ReplayBufferPro
     request.requestedAtNs = os_gettime_ns();
     request.pauseAtRequestNs = encoderPauseOffsetNs();
     request.generation = generation;
-    if (!filenameTemplate.empty())
-    {
-      request.program = capturedProgram();
-    }
+    request.name = customNameAtPress(filenameTemplate, titleFallback);
     return request;
   }
 
@@ -961,10 +933,7 @@ namespace ReplayBufferPro
 
     pending.duration = duration;
     pending.generation = nextGeneration++;
-    if (!filenameTemplate.empty())
-    {
-      pending.program = capturedProgram();
-    }
+    pending.name = customNameAtPress(filenameTemplate, titleFallback);
     pending.captureId = ring.beginCapture(static_cast<int64_t>(os_gettime_ns() / 1000));
 
     Logger::info("SAVE STATE: capturing gen=%llu duration=%ds",
@@ -1015,8 +984,8 @@ namespace ReplayBufferPro
     ClipJob job;
     job.packets = std::move(capture.packets);
     job.streams = std::move(pending.streams);
-    job.finalPath = reserveUniquePath(renamedPath(
-        getTrimmedOutputPath(path), customName(filenameTemplate, titleFallback, pending.program, path, output)));
+    pending.name.obsName = fileStem(path);
+    job.finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(path), pending.name));
     job.duration = pending.duration;
     job.clipSeconds = capture.clipSeconds;
     job.bufferedSeconds = capture.bufferedSeconds;
@@ -1134,8 +1103,8 @@ namespace ReplayBufferPro
     // A request issued at once has exactly 0 and keeps the last N seconds.
     const double endOffsetSeconds = static_cast<double>(request.heldNs) / 1e9;
 
-    TrimJob job{savedPath, request.duration, endOffsetSeconds,
-                customName(filenameTemplate, titleFallback, request.program, savedPath, subscribedOutput)};
+    TrimJob job{savedPath, request.duration, endOffsetSeconds, request.name};
+    job.name.obsName = fileStem(savedPath);
 
     // Shutdown cannot interleave here: handleSaveCompleted returns once
     // shutDown is set, and stopping is only set after that, on this thread.
@@ -1192,9 +1161,15 @@ namespace ReplayBufferPro
     const auto startedAt = std::chrono::steady_clock::now();
 
     const std::string partialPath = getPartialOutputPath(job.sourcePath);
-    // Reserved like a clip from memory, so a trim never replaces one, or a
-    // clip from memory written the same second, that took this name first
-    const std::string finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(job.sourcePath), job.name));
+    std::string finalPath = renamedPath(getTrimmedOutputPath(job.sourcePath), job.name);
+    // A custom name can be the original's own; the clip then replaces it.
+    // Any other name is reserved like a clip from memory, so a trim never
+    // replaces one, or a clip from memory written the same second, that took
+    // this name first
+    if (finalPath != job.sourcePath)
+    {
+      finalPath = reserveUniquePath(finalPath);
+    }
     const ScopeExit release{[this, &finalPath]() { releasePath(finalPath); }};
     const std::string requested = std::to_string(job.duration) + "s";
 
@@ -1255,7 +1230,17 @@ namespace ReplayBufferPro
 
     // Only now is the trim allowed to take the final name, so nothing watching
     // the recordings folder ever sees a half-written clip.
-    if (os_rename(partialPath.c_str(), finalPath.c_str()) != 0)
+    bool replacedOriginal = false;
+    if (finalPath == job.sourcePath)
+    {
+      replacedOriginal = replaceFileWithRetry(partialPath, finalPath);
+      if (!replacedOriginal)
+      {
+        // Something still has the original open; keep the clip under a number
+        finalPath = reserveUniquePath(finalPath);
+      }
+    }
+    if (!replacedOriginal && os_rename(partialPath.c_str(), finalPath.c_str()) != 0)
     {
       fail("rename-failed", "could not rename to " + finalPath);
       return;
@@ -1275,7 +1260,7 @@ namespace ReplayBufferPro
               " end_offset=" + QString::number(job.endOffsetSeconds, 'f', 1).toStdString() + "s";
     }
 
-    if (!removeFileWithRetry(job.sourcePath))
+    if (!replacedOriginal && !removeFileWithRetry(job.sourcePath))
     {
       // The clip is correct, but the untrimmed original is still sitting next to
       // it and the user will notice. Say so rather than reporting a clean success.
@@ -1450,6 +1435,27 @@ namespace ReplayBufferPro
     }
 
     return !os_file_exists(path.c_str());
+  }
+
+  bool ReplayBufferManager::replaceFileWithRetry(const std::string &from, const std::string &to)
+  {
+    int delayMs = Config::TRIM_UNLINK_RETRY_DELAY_MS;
+
+    for (int attempt = 1; attempt <= Config::TRIM_UNLINK_RETRY_COUNT; attempt++)
+    {
+      if (os_rename(from.c_str(), to.c_str()) == 0)
+      {
+        return true;
+      }
+
+      if (attempt < Config::TRIM_UNLINK_RETRY_COUNT)
+      {
+        os_sleep_ms(delayMs);
+        delayMs *= 2;
+      }
+    }
+
+    return false;
   }
 
   std::string ReplayBufferManager::reserveUniquePath(const std::string &path)

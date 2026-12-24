@@ -50,16 +50,15 @@ namespace ReplayBufferPro
   };
 
   /**
-   * @brief What a clip's custom name is made from
+   * @brief What a clip's custom name is made from, recorded at the press
    */
   struct CustomName
   {
-    std::string format;    ///< Empty when custom filenames are off
+    std::string format;        ///< Date and time already filled in; empty when custom filenames are off
+    std::string titleFallback; ///< Title when the program has none, date and time already filled in
     ProgramInfo program;
-    std::string titleFallback; ///< Format for the title when the program has none
-    std::string obsName;       ///< OBS's name for the replay, the title when titleFallback gives nothing
-    std::string obsFormat; ///< The replay buffer output's own format, to stay clear of its names
-    bool obsSpaces = true; ///< Whether that output allows spaces in names
+    std::string obsName;       ///< OBS's name for the replay, the title when titleFallback gives nothing;
+                               ///< set once OBS has named it
   };
 
   /**
@@ -189,7 +188,7 @@ namespace ReplayBufferPro
       uint64_t armedAtNs = 0;     ///< When save was issued to OBS (or the placeholder made)
       uint64_t graceStartNs = 0;  ///< Watchdog: start of the grace period, restarted by pauses
       uint64_t generation = 0;    ///< Monotonic id, only for log correlation
-      ProgramInfo program;        ///< On screen at the press; empty when custom filenames are off
+      CustomName name;            ///< Recorded at the press; empty when custom filenames are off
       bool foreign = false;       ///< Placeholder for a save this plugin did not issue
       bool stallWarned = false;   ///< Watchdog: long-write warning already logged
     };
@@ -214,7 +213,7 @@ namespace ReplayBufferPro
       int duration = 0;
       uint64_t generation = 0;
       ClipStreams streams; ///< Read at the press, while the encoders are known to be live
-      ProgramInfo program; ///< On screen at the press; empty when custom filenames are off
+      CustomName name;     ///< Recorded at the press; empty when custom filenames are off
     };
 
     /**
@@ -457,11 +456,20 @@ namespace ReplayBufferPro
     static bool removeFileWithRetry(const std::string &path);
 
     /**
+     * @brief Moves a file over another, retrying while another process still holds it
+     * @param from File to move
+     * @param to File to replace
+     * @return true if the file was replaced
+     */
+    static bool replaceFileWithRetry(const std::string &from, const std::string &to);
+
+    /**
      * @brief Picks a path no existing or queued clip uses, and reserves it
      *
      * OBS names files to the second, so presses in the same second would share
-     * a name. Both trims and clips from memory reserve their final name; the
-     * reservation lasts until releasePath().
+     * a name. Both trims and clips from memory reserve their final name, except
+     * a trim that replaces its own original; the reservation lasts until
+     * releasePath().
      *
      * @param path Preferred path
      * @return path, or path with _2, _3... before the extension
