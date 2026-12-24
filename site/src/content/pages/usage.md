@@ -119,9 +119,26 @@ The official Stream Deck OBS Studio plugin's Save Replay Buffer action saves the
 
 ## Where do the clips go?
 
-Each trimmed clip is saved as `<name>_trimmed.<ext>` next to the replay OBS wrote, in your Replay Buffer save directory. It is written to a `.rbp-partial.<ext>` file first and renamed into place, so the `_trimmed` file is complete the moment it exists. Then the original full-length file is deleted. If that name is already taken, for example by two clips saved in the same second, the new one is numbered `_trimmed_2`, `_trimmed_3` and so on.
+Each trimmed clip is saved as `<name>_trimmed.<ext>` next to the replay OBS wrote, in your Replay Buffer save directory. It is written to a `.rbp-partial.<ext>` file first and renamed into place, so the `_trimmed` file is complete the moment it exists. Then the original full-length file is deleted. If that name is already taken, for example by two clips saved in the same second, the new one is numbered `_trimmed_2`, `_trimmed_3` and so on. To use names of your own, turn on [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames).
 
 A failed trim keeps the original. With [clips written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) there is no original to keep. Replays saved outside the plugin, and Save Replay Buffer clicks, stay full length with no `_trimmed` file. Every save writes one `TRIM VERDICT` line to the OBS log that says what happened. The [troubleshooting section](https://joshuapotter.github.io/replay-buffer-pro/#troubleshooting) lists the reasons.
+
+## Can I choose how clips are named? {#custom-filenames}
+
+Yes. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties** and edit the **Filename format** below it. Clips are then named with the format, without the `_trimmed` suffix. The default format is `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss`, which gives names like `Hades II 2026-08-14 21-04-33.mkv`.
+
+| Token | Becomes |
+|---|---|
+| `%TITLE` | Window title of the game or window being captured |
+| `%EXECUTABLE` | Its program file, such as `game.exe` |
+| `%CCYY` `%MM` `%DD` | Year, month and day |
+| `%hh` `%mm` `%ss` | Hour, minute and second |
+
+`%TITLE` and `%EXECUTABLE` work on Windows and read the Game Capture or Window Capture source that is on screen in OBS when you press save. If both are on screen, Game Capture is used. With nothing captured, and on macOS and Linux, `%TITLE` becomes the name OBS gives the replay and `%EXECUTABLE` becomes `Unknown`.
+
+Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty format goes back to the default. If the format gives the same name OBS would use for a replay, the clip keeps its `_trimmed` name, because OBS overwrites files that have its names.
+
+The option is off by default. Leave it off if you use a tool that looks for `_trimmed` files, such as Smart Replay Mover. Replays saved with **Save Replay Buffer** or outside the plugin keep the name OBS gives them.
 
 ## Can I skip writing the whole buffer to disk? {#in-memory-clips}
 

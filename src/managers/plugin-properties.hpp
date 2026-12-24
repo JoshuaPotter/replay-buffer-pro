@@ -12,6 +12,9 @@
 #include <vector>
 #include <string>
 
+// Local includes
+#include "config/config.hpp"
+
 namespace ReplayBufferPro
 {
   /**
@@ -41,6 +44,8 @@ namespace ReplayBufferPro
 
     bool getInMemoryClips() const;
     void setInMemoryClips(bool enabled);
+    bool getCustomFilenames() const;
+    void setCustomFilenames(bool enabled);
     const std::string &getFilenameTemplate() const;
     void setFilenameTemplate(const std::string &value);
 
@@ -63,7 +68,8 @@ namespace ReplayBufferPro
   private:
     std::vector<SaveButton> buttons;
     bool inMemoryClips = false;
-    std::string filenameTemplate = "%TITLE %CCYY-%MM-%DD %hh-%mm-%ss";
+    bool customFilenames = false;
+    std::string filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
     int windowWidth = 0;
     int windowHeight = 0;
 

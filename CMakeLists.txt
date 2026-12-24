@@ -91,6 +91,8 @@ target_sources(
     src/utils/duration-format.hpp
     src/utils/duration-parse.cpp
     src/utils/duration-parse.hpp
+    src/utils/filename-format.cpp
+    src/utils/filename-format.hpp
     src/utils/video-trimmer.cpp
     src/utils/video-trimmer.hpp
     src/utils/clip-writer.cpp
@@ -135,6 +137,10 @@ if(ENABLE_TESTS)
   add_executable(duration-parse-test tests/duration-parse-test.cpp src/utils/duration-parse.cpp)
   target_include_directories(duration-parse-test PRIVATE src)
   add_test(NAME duration-parse COMMAND duration-parse-test)
+
+  add_executable(filename-format-test tests/filename-format-test.cpp src/utils/filename-format.cpp)
+  target_include_directories(filename-format-test PRIVATE src)
+  add_test(NAME filename-format COMMAND filename-format-test)
 
   add_executable(packet-window-test tests/packet-window-test.cpp)
   target_include_directories(packet-window-test PRIVATE src)

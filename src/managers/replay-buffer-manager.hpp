@@ -39,6 +39,26 @@
 namespace ReplayBufferPro
 {
   /**
+   * @brief Title and executable of the program on screen in OBS
+   */
+  struct ProgramInfo
+  {
+    std::string title;
+    std::string executable;
+  };
+
+  /**
+   * @brief What a clip's custom name is made from
+   */
+  struct CustomName
+  {
+    std::string format;    ///< Empty when custom filenames are off
+    ProgramInfo program;
+    std::string obsFormat; ///< The replay buffer output's own format, to stay clear of its names
+    bool obsSpaces = true; ///< Whether that output allows spaces in names
+  };
+
+  /**
    * @brief Manages replay buffer operations including saving and trimming
    *
    * OBS gives no way to tie a save request to the file it produces, and it does
@@ -128,6 +148,11 @@ namespace ReplayBufferPro
      * last packet; clips already captured are still written.
      */
     void setInMemoryClips(bool enabled);
+
+    /**
+     * @brief Sets the filename format of clips saved from now on
+     * @param value Format, or empty to keep the _trimmed names
+     */
     void setFilenameTemplate(const std::string &value);
 
     /**
@@ -159,6 +184,7 @@ namespace ReplayBufferPro
       uint64_t armedAtNs = 0;     ///< When save was issued to OBS (or the placeholder made)
       uint64_t graceStartNs = 0;  ///< Watchdog: start of the grace period, restarted by pauses
       uint64_t generation = 0;    ///< Monotonic id, only for log correlation
+      ProgramInfo program;        ///< On screen at the press; empty when custom filenames are off
       bool foreign = false;       ///< Placeholder for a save this plugin did not issue
       bool stallWarned = false;   ///< Watchdog: long-write warning already logged
     };
@@ -171,9 +197,7 @@ namespace ReplayBufferPro
       std::string sourcePath;
       int duration;
       double endOffsetSeconds; ///< How far before the file's end the clip should end
-      std::string title;
-      std::string executable;
-      std::string filenameTemplate;
+      CustomName name;
     };
 
     /**
@@ -185,6 +209,7 @@ namespace ReplayBufferPro
       int duration = 0;
       uint64_t generation = 0;
       ClipStreams streams; ///< Read at the press, while the encoders are known to be live
+      ProgramInfo program; ///< On screen at the press; empty when custom filenames are off
     };
 
     /**
@@ -199,9 +224,6 @@ namespace ReplayBufferPro
       double clipSeconds = 0.0;     ///< Video span of the captured packets
       double bufferedSeconds = 0.0; ///< Video span of the ring when it was taken
       uint64_t generation = 0;
-      std::string title;
-      std::string executable;
-      std::string filenameTemplate;
     };
 
     using Job = std::variant<TrimJob, ClipJob>;
@@ -219,7 +241,7 @@ namespace ReplayBufferPro
     /**
      * @brief Creates a request stamped with the current time as its press time
      */
-    static SaveRequest newRequest(int duration, uint64_t generation = 0);
+    SaveRequest newRequest(int duration, uint64_t generation = 0) const;
 
     /**
      * @brief Total time the replay buffer's video encoder has spent paused
@@ -471,7 +493,6 @@ namespace ReplayBufferPro
     // reassigned while savedSignal is connected (see ensureSubscribed).
     OBSOutputAutoRelease subscribedOutput;  ///< Strong ref to the output we listen to
     OBSSignal savedSignal;                  ///< Connection to its "saved" signal
-    OBSSignal sourceCreateSignal;            ///< Tracks new window/game capture sources
 
     // Completions counted on the mux thread vs. handled on the main thread.
     // seen > handled means a file is finished but not yet processed.

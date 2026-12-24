@@ -30,6 +30,8 @@ Saves made with OBS's own Save Replay hotkey or tray menu are not trimmed.
 
 An experimental option on the **Experimental** page of **Replay Buffer Pro Properties**, **Write clips straight from memory**, writes each clip straight from the buffer's memory so the full buffer never reaches the disk. It supports MKV, MP4 and MOV with H.264, HEVC or AV1 video and AAC or Opus audio; other formats save through OBS as before. It is off by default because it has tradeoffs: a clip that fails has no full-length file to fall back on, tools that react to OBS's replay-saved event don't see these clips, OBS's automatic remux to MP4 skips them, and a crash while writing one closes OBS. See the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).
 
+**Custom filenames**, on the same page and also off by default, names clips with a format such as `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss` instead of adding `_trimmed`. See the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames).
+
 ### Community integrations
 Other people have built tools that work with Replay Buffer Pro, including a Stream Deck plugin and the Smart Replay Mover OBS script. These are not necessarily endorsed or tested by this project. See the [community integrations page](https://joshuapotter.github.io/replay-buffer-pro/integrations/) for the list and how Stream Deck fits in.
 

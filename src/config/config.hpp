@@ -69,5 +69,11 @@ namespace ReplayBufferPro
     constexpr const char *BACKUP_FILE_SUFFIX = "bak";
     constexpr const char *TRIM_PARTIAL_SUFFIX = ".rbp-partial";
     constexpr const char *TRIM_OUTPUT_SUFFIX = "_trimmed";
+
+    // Custom filenames
+    constexpr const char *DEFAULT_FILENAME_TEMPLATE = "%TITLE %CCYY-%MM-%DD %hh-%mm-%ss";
+    constexpr int MAX_FILENAME_LENGTH = 255; // NTFS, APFS and ext4
+    constexpr int MAX_PATH_LENGTH = 259;     // Windows' MAX_PATH without its terminator
+    constexpr int FILENAME_NUMBER_RESERVE = 4; // Room for the _2, _3... of a taken name
   } // namespace Config
 } // namespace ReplayBufferPro

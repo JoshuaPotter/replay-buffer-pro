@@ -70,12 +70,15 @@ namespace ReplayBufferPro
      * @param hotkeys Current hotkey of every save button slot, then OBS's Save Replay hotkey
      *                (MAX_SAVE_BUTTON_COUNT + 1 entries; an empty combination if unbound)
      * @param inMemoryClips Whether in-memory clips are on
+     * @param customFilenames Whether custom filenames are on
+     * @param filenameTemplate Filename format, kept while custom filenames are off
      * @param page Page to open on
      * @param parent Parent widget
      */
     PropertiesDialog(const std::vector<SaveButton> &buttons,
                    const std::vector<obs_key_combination_t> &hotkeys,
-                   bool inMemoryClips, const std::string &filenameTemplate, Page page, QWidget *parent = nullptr);
+                   bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
+                   Page page, QWidget *parent = nullptr);
     ~PropertiesDialog() override;
 
     /**
@@ -83,6 +86,7 @@ namespace ReplayBufferPro
      */
     std::vector<SaveButton> buttons() const;
     bool inMemoryClips() const;
+    bool customFilenames() const;
     std::string filenameTemplate() const;
 
     /**
@@ -128,6 +132,7 @@ namespace ReplayBufferPro
     std::vector<ButtonRow> buttonRows;
     std::vector<HotkeyEdit *> hotkeyInputs; ///< One per slot, then Save Replay Buffer
     QCheckBox *inMemoryClipsCheckBox;
+    QCheckBox *customFilenamesCheckBox;
     QLineEdit *filenameTemplateInput;
     QPushButton *checkUpdatesButton;
     QLabel *updateStatusLabel;
@@ -135,7 +140,8 @@ namespace ReplayBufferPro
 
     QWidget *createSaveButtonsPage(const std::vector<SaveButton> &buttons,
                                    const std::vector<obs_key_combination_t> &hotkeys);
-    QWidget *createExperimentalPage(bool inMemoryClips, const std::string &filenameTemplate);
+    QWidget *createExperimentalPage(bool inMemoryClips, bool customFilenames,
+                                    const std::string &filenameTemplate);
     QWidget *createAboutPage();
     void showButtonRows(int count);
     void checkForUpdates();

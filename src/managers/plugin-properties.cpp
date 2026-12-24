@@ -28,6 +28,7 @@ namespace ReplayBufferPro
     constexpr const char *kLabelKey = "label";
     constexpr const char *kVersionKey = "version";
     constexpr const char *kInMemoryClipsKey = "in_memory_clips";
+    constexpr const char *kCustomFilenamesKey = "custom_filenames";
     constexpr const char *kFilenameTemplateKey = "filename_template";
     constexpr const char *kWindowWidthKey = "properties_window_width";
     constexpr const char *kWindowHeightKey = "properties_window_height";
@@ -74,6 +75,16 @@ namespace ReplayBufferPro
     inMemoryClips = enabled;
   }
 
+  bool PluginProperties::getCustomFilenames() const
+  {
+    return customFilenames;
+  }
+
+  void PluginProperties::setCustomFilenames(bool enabled)
+  {
+    customFilenames = enabled;
+  }
+
   const std::string &PluginProperties::getFilenameTemplate() const { return filenameTemplate; }
   void PluginProperties::setFilenameTemplate(const std::string &value) { filenameTemplate = value; }
 
@@ -97,7 +108,8 @@ namespace ReplayBufferPro
   {
     buttons = getDefaultButtons();
     inMemoryClips = false;
-    filenameTemplate = "%TITLE %CCYY-%MM-%DD %hh-%mm-%ss";
+    customFilenames = false;
+    filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
     windowWidth = 0;
     windowHeight = 0;
 
@@ -130,6 +142,7 @@ namespace ReplayBufferPro
   void PluginProperties::loadFrom(obs_data_t *data)
   {
     inMemoryClips = obs_data_get_bool(data, kInMemoryClipsKey);
+    customFilenames = obs_data_get_bool(data, kCustomFilenamesKey);
     const char *format = obs_data_get_string(data, kFilenameTemplateKey);
     if (format && *format) filenameTemplate = format;
     setWindowSize(static_cast<int>(obs_data_get_int(data, kWindowWidthKey)),
@@ -172,6 +185,7 @@ namespace ReplayBufferPro
 
     obs_data_set_int(data.get(), kVersionKey, kPropertiesVersion);
     obs_data_set_bool(data.get(), kInMemoryClipsKey, inMemoryClips);
+    obs_data_set_bool(data.get(), kCustomFilenamesKey, customFilenames);
     obs_data_set_string(data.get(), kFilenameTemplateKey, filenameTemplate.c_str());
     if (windowWidth > 0 && windowHeight > 0)
     {

@@ -42,6 +42,8 @@ Yes. Since version 1.8.0, any obs-websocket client can send a `SaveClip` request
 
 Each trimmed clip appears as `<name>_trimmed.<ext>` next to where OBS saved the replay. It is written to a `.rbp-partial.<ext>` scratch file first and renamed into place, so the `_trimmed` file is complete the moment it exists. After that, the original full-length file is deleted. Tools that move or rename replays should wait for the `_trimmed` file rather than acting on the original.
 
+With [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) on, clips have no `_trimmed` suffix. The option is off by default, and people who use a tool that looks for the suffix should leave it off.
+
 With the experimental [Write clips straight from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) option on, there is no original file and OBS does not report the save. Tools that wait for OBS's replay-saved event, including obs-websocket's `ReplayBufferSaved`, will not see those clips. Watch the folder for the `_trimmed` file instead, or leave the option off.
 
 If the `_trimmed` suffix, the original-file deletion, or the timing of the final file changes, the developer documentation asks contributors to open an issue at Smart Replay Mover so its author can update.

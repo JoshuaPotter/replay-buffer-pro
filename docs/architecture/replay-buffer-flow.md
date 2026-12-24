@@ -127,6 +127,14 @@ Trims run on a single worker thread owned by `ReplayBufferManager`, joined in it
 
 Any failure deletes the partial and leaves the original untouched.
 
+### Custom filenames
+With custom filenames on, `renamedPath(...)` replaces the `<name>_trimmed` part of the final path, for trims and clips from memory alike. The rest of the flow, including the numbering of taken names, is the same.
+
+- `expandFilenameFormat(...)` (`src/utils/filename-format.*`) expands the tokens. It is pure C++ with unit tests in `tests/filename-format-test.cpp`.
+- `capturedProgram()` supplies `%TITLE` and `%EXECUTABLE`. It runs at the press and the result travels with the `SaveRequest` or `PendingCapture`, because OBS can take a long time to write the file and the game may be closed by then. A folded press replaces it. It calls the `get_hooked` procedure of the `game_capture` and `window_capture` sources that are active (`obs_source_active`), so a closed or off-screen program is never reported. A game capture wins over a window capture. Only OBS's Windows sources report a title and executable.
+- A name is limited to 255 bytes and its path to Windows' 259 characters, minus room for the extension, `.rbp-partial` and a number. A longer name loses characters from the title first, so the date stays.
+- OBS overwrites any file that has the name it generates for a replay (`replay_buffer_save()` calls `generate_filename(..., true)`). When the custom name equals the name OBS would generate at that moment (`obsReplayName(...)`, from the output's `format` and `allow_spaces`), the clip keeps its `_trimmed` name.
+
 ### Cut point selection
 
 `VideoTrimmer::trimToWindow(...)` seeks backwards to the requested start, which lands on the closest keyframe at or before it, and takes the first key video packet from there as the cut point. Timestamps are compared as DTS, which is monotonic; comparing PTS lets a reordered B-frame end the search early and drag the cut back by a whole GOP.
@@ -186,6 +194,7 @@ Successes and failures also surface briefly in the OBS status bar via `StatusRep
 - [Smart Replay Mover](https://github.com/SlonickLab/Smart-Replay-Mover) (SlonickLab) is a third-party OBS Lua script that waits for this plugin to finish trimming, then moves the final `_trimmed` file into per-game folders. See [issue #23](https://github.com/JoshuaPotter/replay-buffer-pro/issues/23).
 - The `_trimmed` suffix and the deletion of the original are unchanged. Trims are now written to a `.rbp-partial.<ext>` scratch file and renamed into place, so the `_trimmed` file appears atomically and is complete the moment it exists — previously a watcher could observe it partially written.
 - A `_trimmed` name that is already taken is now numbered (`_trimmed_2`) instead of replaced.
+- With custom filenames on (off by default), clips have no `_trimmed` suffix, so tools that wait for that suffix do not find them.
 - In-memory clips also appear atomically as `_trimmed` files, but OBS fires no saved event for them and there is no original to delete. Watchers that wait for OBS's event will not see them.
 - If the `_trimmed` suffix, the original-file deletion, or the timing of when the final file appears changes, open an issue at https://github.com/SlonickLab/Smart-Replay-Mover so they can update their compatibility handling.
 
@@ -225,6 +234,8 @@ Successes and failures also surface briefly in the OBS status bar via `StatusRep
 - `src/managers/packet-ring.hpp`
 - `src/managers/packet-ring.cpp`
 - `src/utils/packet-window.hpp`
+- `src/utils/filename-format.hpp`
+- `src/utils/filename-format.cpp`
 - `src/utils/clip-writer.hpp`
 - `src/utils/clip-writer.cpp`
 - `src/utils/status-reporter.hpp`

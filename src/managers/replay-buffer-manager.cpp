@@ -7,12 +7,14 @@
 #include "managers/settings-manager.hpp"
 #include "config/config.hpp"
 #include "utils/duration-format.hpp"
+#include "utils/filename-format.hpp"
 #include "utils/logger.hpp"
 #include "utils/status-reporter.hpp"
 #include "utils/video-trimmer.hpp"
 
 // OBS includes
 #include <util/config-file.h>
+#include <util/dstr.h>
 #include <util/platform.h>
 
 // Qt includes
@@ -22,81 +24,13 @@
 // STL includes
 #include <algorithm>
 #include <chrono>
-#include <cstring>
 #include <ctime>
+#include <string_view>
 
 namespace ReplayBufferPro
 {
   namespace
   {
-    std::mutex hookInfoMutex;
-    std::string hookedTitle;
-    std::string hookedExecutable;
-
-    void onCaptureHooked(void *, calldata_t *data)
-    {
-      std::lock_guard<std::mutex> lock(hookInfoMutex);
-      hookedTitle = calldata_string(data, "title");
-      hookedExecutable = calldata_string(data, "executable");
-    }
-
-    void attachHookSignal(obs_source_t *source)
-    {
-      const char *id = obs_source_get_unversioned_id(source);
-      if (id && (!strcmp(id, "game_capture") || !strcmp(id, "window_capture")))
-        signal_handler_connect(obs_source_get_signal_handler(source), "hooked", onCaptureHooked, nullptr);
-    }
-
-    bool attachExistingSource(void *, obs_source_t *source)
-    {
-      attachHookSignal(source);
-      return true;
-    }
-
-    void onSourceCreated(void *, calldata_t *data)
-    {
-      attachHookSignal(static_cast<obs_source_t *>(calldata_ptr(data, "source")));
-    }
-
-    void splitExtension(const std::string &path, std::string *stem, std::string *extension);
-    std::string renamedPath(const std::string &path, const std::string &title, const std::string &executable, const std::string &format)
-    {
-      if (format.empty()) return path;
-      std::string stem, extension;
-      splitExtension(path, &stem, &extension);
-      const size_t slash = stem.find_last_of("/\\");
-      const std::string directory = slash == std::string::npos ? std::string() : stem.substr(0, slash + 1);
-      std::time_t now = std::time(nullptr);
-      std::tm local{};
-#ifdef _WIN32
-      localtime_s(&local, &now);
-#else
-      localtime_r(&now, &local);
-#endif
-      char date[64]{};
-      std::strftime(date, sizeof(date), "%Y-%m-%d %H-%M-%S", &local);
-      std::string name = format;
-      auto replace = [&name](const std::string &key, const std::string &value) {
-        size_t at = 0; while ((at = name.find(key, at)) != std::string::npos) { name.replace(at, key.size(), value); at += value.size(); }
-      };
-      replace("%TITLE", title.empty() ? "Unknown" : title);
-      replace("%EXECUTABLE", executable.empty() ? "Unknown" : executable);
-      replace("%CCYY", date[0] ? std::string(date, 4) : "");
-      replace("%MM", date[5] ? std::string(date + 5, 2) : "");
-      replace("%DD", date[8] ? std::string(date + 8, 2) : "");
-      replace("%hh", date[11] ? std::string(date + 11, 2) : "");
-      replace("%mm", date[14] ? std::string(date + 14, 2) : "");
-      replace("%ss", date[17] ? std::string(date + 17, 2) : "");
-      for (char &c : name) if (std::string("<>:\"/\\|?*").find(c) != std::string::npos || static_cast<unsigned char>(c) < 32) c = '_';
-      while (!name.empty() && (name.back() == '.' || name.back() == ' ')) name.pop_back();
-      if (name.empty()) return path;
-      return directory + name + extension;
-    }
-    std::pair<std::string, std::string> captureProgramInfo()
-    {
-      std::lock_guard<std::mutex> lock(hookInfoMutex);
-      return {hookedTitle, hookedExecutable};
-    }
     /**
      * @brief Splits a path into everything before the extension and the extension
      *
@@ -119,6 +53,165 @@ namespace ReplayBufferPro
         *stem = path;
         extension->clear();
       }
+    }
+
+    /**
+     * @brief File name of a path, without its folder or extension
+     */
+    std::string fileStem(const std::string &path)
+    {
+      std::string stem;
+      std::string extension;
+      splitExtension(path, &stem, &extension);
+      const size_t slash = stem.find_last_of("/\\");
+      return stem.substr(slash == std::string::npos ? 0 : slash + 1);
+    }
+
+    /**
+     * @brief Name OBS would give a replay saved right now, without its folder or extension
+     */
+    std::string obsReplayName(const CustomName &custom)
+    {
+      // Any extension will do; it keeps a dot in the format out of the way
+      char *name = os_generate_formatted_filename("mkv", custom.obsSpaces, custom.obsFormat.c_str());
+      const std::string stem = fileStem(name ? name : "");
+      bfree(name);
+      return stem;
+    }
+
+    /**
+     * @brief Applies the custom filename format to a clip's path
+     * @param path Path the clip gets without a custom name
+     * @param custom What the custom name is made from
+     * @return Path in the same folder with the same extension; path itself when
+     *         custom filenames are off, or the format expands to nothing or to
+     *         the name OBS would use
+     */
+    std::string renamedPath(const std::string &path, const CustomName &custom)
+    {
+      if (custom.format.empty())
+      {
+        return path;
+      }
+
+      std::string stem;
+      std::string extension;
+      splitExtension(path, &stem, &extension);
+      const size_t slash = stem.find_last_of("/\\");
+      const size_t nameStart = slash == std::string::npos ? 0 : slash + 1;
+      const std::string directory = stem.substr(0, nameStart);
+
+      FilenameTokens tokens;
+      tokens.title = custom.program.title;
+      tokens.executable = custom.program.executable;
+      std::time_t now = std::time(nullptr);
+#ifdef _WIN32
+      localtime_s(&tokens.time, &now);
+#else
+      localtime_r(&now, &tokens.time);
+#endif
+
+      // The clip is numbered and written as a partial file under this name, so
+      // leave room for both. Windows counts a path in UTF-16 units, never more
+      // than the name's UTF-8 bytes. A deep folder can leave less room than the
+      // normal name takes, and that name is known to work there.
+      const int directoryLength = static_cast<int>(QString::fromStdString(directory).size());
+      const int room = std::min(Config::MAX_FILENAME_LENGTH, Config::MAX_PATH_LENGTH - directoryLength) -
+                       static_cast<int>(extension.size() + std::char_traits<char>::length(Config::TRIM_PARTIAL_SUFFIX)) -
+                       Config::FILENAME_NUMBER_RESERVE;
+      const int normalLength = static_cast<int>(stem.size() - nameStart);
+
+      const std::string name = expandFilenameFormat(custom.format, tokens, static_cast<size_t>(std::max(room, normalLength)));
+
+      // OBS overwrites whatever has the name it picks for a replay, so a clip
+      // must not take one. Windows and macOS ignore case.
+      if (name.empty() || astrcmpi(name.c_str(), obsReplayName(custom).c_str()) == 0)
+      {
+        return path;
+      }
+      return directory + name + extension;
+    }
+
+    /**
+     * @brief Collects what a clip's custom name is made from
+     * @param format Filename format, empty when custom filenames are off
+     * @param program Program on screen at the press
+     * @param originalPath OBS's name for the replay, the title when there is none
+     * @param output Replay buffer output, may be null
+     */
+    CustomName customName(const std::string &format, const ProgramInfo &program,
+                          const std::string &originalPath, obs_output_t *output)
+    {
+      CustomName custom;
+      if (format.empty())
+      {
+        return custom;
+      }
+
+      custom.format = format;
+      custom.program = program;
+      if (custom.program.title.empty())
+      {
+        custom.program.title = fileStem(originalPath);
+      }
+      if (output)
+      {
+        OBSDataAutoRelease settings = obs_output_get_settings(output);
+        custom.obsFormat = obs_data_get_string(settings, "format");
+        custom.obsSpaces = obs_data_get_bool(settings, "allow_spaces");
+      }
+      return custom;
+    }
+
+    /**
+     * @brief Result of asking the capture sources, see capturedProgram()
+     */
+    struct ProgramSearch
+    {
+      ProgramInfo program;
+      bool found = false;
+    };
+
+    bool readCapturedProgram(void *param, obs_source_t *source)
+    {
+      const char *sourceId = obs_source_get_unversioned_id(source);
+      const std::string_view id = sourceId ? sourceId : "";
+      const bool isGame = id == "game_capture";
+      if ((!isGame && id != "window_capture") || !obs_source_active(source))
+      {
+        return true;
+      }
+
+      calldata_t data;
+      calldata_init(&data);
+      auto *search = static_cast<ProgramSearch *>(param);
+      if (proc_handler_call(obs_source_get_proc_handler(source), "get_hooked", &data) &&
+          calldata_bool(&data, "hooked") && (isGame || !search->found))
+      {
+        // Null when the window has no title
+        const char *title = calldata_string(&data, "title");
+        const char *executable = calldata_string(&data, "executable");
+        *search = {{title ? title : "", executable ? executable : ""}, true};
+      }
+      calldata_free(&data);
+
+      return !(isGame && search->found);
+    }
+
+    /**
+     * @brief Finds the program on screen in OBS right now
+     *
+     * Asks the capture sources in the active scene (their "get_hooked"
+     * procedure, Windows only), so a closed or off-screen program is never
+     * reported. A game capture wins over a window capture.
+     *
+     * @return Empty strings when nothing is being captured
+     */
+    ProgramInfo capturedProgram()
+    {
+      ProgramSearch search;
+      obs_enum_sources(readCapturedProgram, &search);
+      return search.program;
     }
 
     /**
@@ -154,8 +247,6 @@ namespace ReplayBufferPro
               this, [this, captureId]() { completeCapture(captureId); }, Qt::QueuedConnection);
         })
   {
-    obs_enum_sources(attachExistingSource, nullptr);
-    sourceCreateSignal.Connect(obs_get_signal_handler(), "source_create", onSourceCreated, nullptr);
     // Not subscribed here: the manager is built in obs_module_post_load, before
     // OBS creates its output handler. REPLAY_BUFFER_STARTED and every save
     // request subscribe instead, once the buffer is active.
@@ -361,6 +452,7 @@ namespace ReplayBufferPro
       outstanding->requestedAtNs = press.requestedAtNs;
       outstanding->pauseAtRequestNs = press.pauseAtRequestNs;
       outstanding->heldNs = 0;
+      outstanding->program = press.program;
       logState("folded", *outstanding, " previous=" + std::to_string(previous) + "s");
       return true;
     }
@@ -374,13 +466,17 @@ namespace ReplayBufferPro
     return true;
   }
 
-  ReplayBufferManager::SaveRequest ReplayBufferManager::newRequest(int duration, uint64_t generation)
+  ReplayBufferManager::SaveRequest ReplayBufferManager::newRequest(int duration, uint64_t generation) const
   {
     SaveRequest request;
     request.duration = duration;
     request.requestedAtNs = os_gettime_ns();
     request.pauseAtRequestNs = encoderPauseOffsetNs();
     request.generation = generation;
+    if (!filenameTemplate.empty())
+    {
+      request.program = capturedProgram();
+    }
     return request;
   }
 
@@ -829,6 +925,10 @@ namespace ReplayBufferPro
 
     pending.duration = duration;
     pending.generation = nextGeneration++;
+    if (!filenameTemplate.empty())
+    {
+      pending.program = capturedProgram();
+    }
     pending.captureId = ring.beginCapture(static_cast<int64_t>(os_gettime_ns() / 1000));
 
     Logger::info("SAVE STATE: capturing gen=%llu duration=%ds",
@@ -879,11 +979,8 @@ namespace ReplayBufferPro
     ClipJob job;
     job.packets = std::move(capture.packets);
     job.streams = std::move(pending.streams);
-    auto program = captureProgramInfo();
-    job.title = program.first; job.executable = program.second;
-    if (job.title.empty()) { std::string stem, ext; splitExtension(path, &stem, &ext); const auto slash = stem.find_last_of("/\\"); job.title = stem.substr(slash == std::string::npos ? 0 : slash + 1); }
-    job.filenameTemplate = filenameTemplate;
-    job.finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(path), job.title, job.executable, job.filenameTemplate));
+    job.finalPath = reserveUniquePath(renamedPath(
+        getTrimmedOutputPath(path), customName(filenameTemplate, pending.program, path, output)));
     job.duration = pending.duration;
     job.clipSeconds = capture.clipSeconds;
     job.bufferedSeconds = capture.bufferedSeconds;
@@ -1001,14 +1098,14 @@ namespace ReplayBufferPro
     // A request issued at once has exactly 0 and keeps the last N seconds.
     const double endOffsetSeconds = static_cast<double>(request.heldNs) / 1e9;
 
+    TrimJob job{savedPath, request.duration, endOffsetSeconds,
+                customName(filenameTemplate, request.program, savedPath, subscribedOutput)};
+
     // Shutdown cannot interleave here: handleSaveCompleted returns once
     // shutDown is set, and stopping is only set after that, on this thread.
     {
       std::lock_guard<std::mutex> lock(jobMutex);
-      auto program = captureProgramInfo();
-      std::string title = program.first;
-      if (title.empty()) { std::string stem, ext; splitExtension(savedPath, &stem, &ext); const auto slash = stem.find_last_of("/\\"); title = stem.substr(slash == std::string::npos ? 0 : slash + 1); }
-      jobQueue.emplace_back(TrimJob{savedPath, request.duration, endOffsetSeconds, title, program.second, filenameTemplate});
+      jobQueue.emplace_back(std::move(job));
     }
     jobCv.notify_one();
   }
@@ -1061,7 +1158,7 @@ namespace ReplayBufferPro
     const std::string partialPath = getPartialOutputPath(job.sourcePath);
     // Reserved like a clip from memory, so a trim never replaces one, or a
     // clip from memory written the same second, that took this name first
-    const std::string finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(job.sourcePath), job.title, job.executable, job.filenameTemplate));
+    const std::string finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(job.sourcePath), job.name));
     const ScopeExit release{[this, &finalPath]() { releasePath(finalPath); }};
     const std::string requested = std::to_string(job.duration) + "s";
 
