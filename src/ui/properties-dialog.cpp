@@ -64,9 +64,8 @@ namespace ReplayBufferPro
       return label;
     }
 
-    // A setting: its name with the description directly under it, and the
-    // control on the right
-    QHBoxLayout *createSettingRow(const char *name, const char *description, QWidget *input, QWidget *parent)
+    // A setting's name with the description directly under it
+    QVBoxLayout *createSettingText(const char *name, const char *description, QWidget *input, QWidget *parent)
     {
       auto *nameLabel = new QLabel(QString::fromUtf8(name), parent);
       nameLabel->setBuddy(input);
@@ -76,12 +75,26 @@ namespace ReplayBufferPro
       text->setSpacing(2);
       text->addWidget(nameLabel);
       text->addWidget(createMutedLabel(description, parent));
+      return text;
+    }
 
+    // A setting with its control on the right
+    QHBoxLayout *createSettingRow(const char *name, const char *description, QWidget *input, QWidget *parent)
+    {
       auto *row = new QHBoxLayout();
-      row->addLayout(text, 1);
+      row->addLayout(createSettingText(name, description, input, parent), 1);
       row->addSpacing(16);
       row->addWidget(input, 0, Qt::AlignRight | Qt::AlignVCenter);
       return row;
+    }
+
+    // A setting with its control on a line of its own, as wide as the page
+    QVBoxLayout *createWideSetting(const char *name, const char *description, QWidget *input, QWidget *parent)
+    {
+      auto *setting = createSettingText(name, description, input, parent);
+      setting->addSpacing(4);
+      setting->addWidget(input);
+      return setting;
     }
 
     // OBS turns hotkeys back on with OBSApp::UpdateHotkeyFocusSetting(), which
@@ -322,9 +335,6 @@ namespace ReplayBufferPro
                                                     const std::string &filenameTemplate,
                                                     const std::string &titleFallback)
   {
-    // Shows the whole default format
-    constexpr int kFilenameInputWidth = 290;
-
     auto *page = new QWidget(this);
 
     // The setting row's name is the checkbox's label, so the box itself has no text
@@ -341,19 +351,19 @@ namespace ReplayBufferPro
                                        customFilenamesCheckBox, page));
 
     filenameTemplateInput = new QLineEdit(QString::fromStdString(filenameTemplate), page);
-    filenameTemplateInput->setMinimumWidth(kFilenameInputWidth);
+    filenameTemplateInput->setCursorPosition(0); // Long text starts at its beginning
     filenameTemplateInput->setEnabled(customFilenames);
     connect(customFilenamesCheckBox, &QCheckBox::toggled, filenameTemplateInput, &QLineEdit::setEnabled);
-    layout->addLayout(createSettingRow(obs_module_text("FilenameFormat"), obs_module_text("FilenameFormatTooltip"),
-                                       filenameTemplateInput, page));
+    layout->addLayout(createWideSetting(obs_module_text("FilenameFormat"), obs_module_text("FilenameFormatTooltip"),
+                                        filenameTemplateInput, page));
 
     titleFallbackInput = new QLineEdit(QString::fromStdString(titleFallback), page);
-    titleFallbackInput->setMinimumWidth(kFilenameInputWidth);
+    titleFallbackInput->setCursorPosition(0); // Long text starts at its beginning
     titleFallbackInput->setPlaceholderText(obs_module_text("TitleFallbackPlaceholder"));
     titleFallbackInput->setEnabled(customFilenames);
     connect(customFilenamesCheckBox, &QCheckBox::toggled, titleFallbackInput, &QLineEdit::setEnabled);
-    layout->addLayout(createSettingRow(obs_module_text("TitleFallback"), obs_module_text("TitleFallbackTooltip"),
-                                       titleFallbackInput, page));
+    layout->addLayout(createWideSetting(obs_module_text("TitleFallback"), obs_module_text("TitleFallbackTooltip"),
+                                        titleFallbackInput, page));
     layout->addStretch();
     return page;
   }
