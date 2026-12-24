@@ -72,6 +72,7 @@ namespace ReplayBufferPro
 
     // Custom filenames
     constexpr const char *DEFAULT_FILENAME_TEMPLATE = "%TITLE %CCYY-%MM-%DD %hh-%mm-%ss";
+    constexpr const char *DEFAULT_TITLE_FALLBACK = "%CAPTURE_SOURCE";
     constexpr int MAX_FILENAME_LENGTH = 255; // NTFS, APFS and ext4
     constexpr int MAX_PATH_LENGTH = 259;     // Windows' MAX_PATH without its terminator
     constexpr int FILENAME_NUMBER_RESERVE = 4; // Room for the _2, _3... of a taken name

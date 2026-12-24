@@ -23,6 +23,7 @@
 // STL includes
 #include <algorithm>
 #include <chrono>
+#include <initializer_list>
 #include <string_view>
 
 namespace ReplayBufferPro
@@ -51,18 +52,6 @@ namespace ReplayBufferPro
         *stem = path;
         extension->clear();
       }
-    }
-
-    /**
-     * @brief File name of a path, without its folder or extension
-     */
-    std::string fileStem(const std::string &path)
-    {
-      std::string stem;
-      std::string extension;
-      splitExtension(path, &stem, &extension);
-      const size_t slash = stem.find_last_of("/\\");
-      return stem.substr(slash == std::string::npos ? 0 : slash + 1);
     }
 
     /**
@@ -106,10 +95,6 @@ namespace ReplayBufferPro
       {
         tokens.title = expandFilenameFormat(custom.titleFallback, tokens, Config::MAX_FILENAME_LENGTH);
       }
-      if (tokens.title.empty())
-      {
-        tokens.title = custom.obsName;
-      }
 
       // The clip is numbered and written as a partial file under this name, so
       // leave room for both. Windows counts a path in UTF-16 units, never more
@@ -131,18 +116,19 @@ namespace ReplayBufferPro
     }
 
     /**
-     * @brief Asks a capture source for the program it shows ("get_hooked", Windows only)
-     * @return false when it shows none
+     * @brief Reads a capture source's name, and the program it shows if it can tell ("get_hooked")
+     * @return false when the source reports that it is capturing nothing
      */
     bool readCapturedProgram(obs_source_t *source, ProgramInfo *program)
     {
       calldata_t data;
       calldata_init(&data);
-      const bool hooked = proc_handler_call(obs_source_get_proc_handler(source), "get_hooked", &data) &&
-                          calldata_bool(&data, "hooked");
-      if (hooked)
+      // Display captures, and macOS's and PipeWire's window captures, can't tell
+      const bool canTell = proc_handler_call(obs_source_get_proc_handler(source), "get_hooked", &data);
+      const bool capturing = !canTell || calldata_bool(&data, "hooked");
+      if (capturing)
       {
-        // Null when the window has no title
+        // Null when the source can't tell, or the window has no title
         const char *title = calldata_string(&data, "title");
         const char *executable = calldata_string(&data, "executable");
         const char *sourceName = obs_source_get_name(source);
@@ -151,7 +137,7 @@ namespace ReplayBufferPro
         program->captureSource = sourceName ? sourceName : "";
       }
       calldata_free(&data);
-      return hooked;
+      return capturing;
     }
 
     /**
@@ -160,6 +146,7 @@ namespace ReplayBufferPro
      * Only looks at what is visible in the live scene, so a closed or
      * off-screen program is never reported. The lowest game capture wins, then
      * the lowest window capture: windows on top are often chat or other overlays.
+     * Display captures come last, because they are often behind a game or window.
      *
      * @return Empty title, executable and capture source when nothing is being captured
      */
@@ -182,15 +169,20 @@ namespace ReplayBufferPro
       }
 
       ProgramInfo program;
-      auto readLowest = [&](std::string_view id) {
+      auto readLowest = [&](std::initializer_list<std::string_view> ids) {
         return std::any_of(visible.begin(), visible.end(), [&](const OBSSourceAutoRelease &source) {
           const char *sourceId = obs_source_get_unversioned_id(source);
-          return sourceId && id == sourceId && readCapturedProgram(source, &program);
+          return sourceId && std::find(ids.begin(), ids.end(), sourceId) != ids.end() &&
+                 readCapturedProgram(source, &program);
         });
       };
-      if (!readLowest("game_capture"))
+      // Windows and macOS share window_capture; the rest of each list is macOS's and Linux's own.
+      // macOS's screen_capture and PipeWire's screen capture can also show a single window.
+      if (!readLowest({"game_capture"}) &&
+          !readLowest({"window_capture", "xcomposite_input", "pipewire-window-capture-source"}))
       {
-        readLowest("window_capture");
+        readLowest({"monitor_capture", "screen_capture", "display_capture", "xshm_input", "xshm_input_v2",
+                    "pipewire-screen-capture-source", "pipewire-desktop-capture-source"});
       }
 
       // In studio mode this is the live scene, not the preview
@@ -984,7 +976,6 @@ namespace ReplayBufferPro
     ClipJob job;
     job.packets = std::move(capture.packets);
     job.streams = std::move(pending.streams);
-    pending.name.obsName = fileStem(path);
     job.finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(path), pending.name));
     job.duration = pending.duration;
     job.clipSeconds = capture.clipSeconds;
@@ -1104,7 +1095,6 @@ namespace ReplayBufferPro
     const double endOffsetSeconds = static_cast<double>(request.heldNs) / 1e9;
 
     TrimJob job{savedPath, request.duration, endOffsetSeconds, request.name};
-    job.name.obsName = fileStem(savedPath);
 
     // Shutdown cannot interleave here: handleSaveCompleted returns once
     // shutDown is set, and stopping is only set after that, on this thread.

@@ -131,21 +131,24 @@ Yes, with a version newer than 1.11.0. Turn on **Custom filenames** on the **Exp
 |---|---|
 | `%TITLE` or `%WINDOW_TITLE` | Window title of the game or window being captured |
 | `%EXECUTABLE` | Its program file, such as `game.exe` |
-| `%CAPTURE_SOURCE` | Name of the OBS source that captures it |
+| `%CAPTURE_SOURCE` | Name of the OBS source that captures the game, window or display |
 | `%SCENE` | Name of the active scene in OBS |
 | `%CCYY` `%MM` `%DD` | Year, month and day |
 | `%hh` `%mm` `%ss` | Hour, minute and second |
 
 The other patterns from OBS's own **Filename Formatting** setting work too, such as `%A` for the weekday, `%CRES` for the canvas resolution and `%FPS`. Write `%%` for a percent sign.
 
-`%TITLE`, `%EXECUTABLE` and `%CAPTURE_SOURCE` work on Windows. They come from what is on screen in OBS when you press save:
+`%TITLE`, `%EXECUTABLE` and `%CAPTURE_SOURCE` come from what is on screen in OBS when you press save:
 
 1. If a Game Capture is capturing a game, it names the clip, wherever it is in the source list.
 2. If not, the lowest Window Capture in the source list does, so a chat window on top of your main window does not name the clip. Reorder the sources to change that.
+3. If there is neither, the lowest display capture does.
 
-Sources that are switched off, or in a scene that isn't live, don't count. Other kinds, such as display captures and browser sources, are skipped because OBS doesn't report a window title for them.
+Sources that are switched off, or in a scene that isn't live, don't count. Other kinds, such as webcams and browser sources, are skipped.
 
-With nothing captured, and always on macOS and Linux, `%EXECUTABLE` and `%CAPTURE_SOURCE` become `Unknown`. `%TITLE` becomes the text in **Fallback title**, also when the captured window has no title. That text can hold `%SCENE` and the date and time, so `%SCENE` there names clips after the scene. Leave it empty to use the name OBS gives the replay.
+`%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` need a game or window on Windows, because OBS doesn't report them for display captures, or on macOS and Linux.
+
+Without a window title, `%TITLE` becomes the text in **Fallback title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. You can put your own words there, or `%SCENE` to name clips after the scene. Any token with nothing to show becomes `Unknown`, and so does `%TITLE` if the fallback is empty.
 
 `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 

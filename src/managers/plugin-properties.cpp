@@ -113,7 +113,7 @@ namespace ReplayBufferPro
     inMemoryClips = false;
     customFilenames = false;
     filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
-    titleFallback.clear();
+    titleFallback = Config::DEFAULT_TITLE_FALLBACK;
     windowWidth = 0;
     windowHeight = 0;
 
@@ -149,7 +149,8 @@ namespace ReplayBufferPro
     customFilenames = obs_data_get_bool(data, kCustomFilenamesKey);
     const char *format = obs_data_get_string(data, kFilenameTemplateKey);
     if (format && *format) filenameTemplate = format;
-    titleFallback = obs_data_get_string(data, kTitleFallbackKey);
+    // Empty is a choice here, so only a missing key keeps the default
+    if (obs_data_has_user_value(data, kTitleFallbackKey)) titleFallback = obs_data_get_string(data, kTitleFallbackKey);
     setWindowSize(static_cast<int>(obs_data_get_int(data, kWindowWidthKey)),
                   static_cast<int>(obs_data_get_int(data, kWindowHeightKey)));
 

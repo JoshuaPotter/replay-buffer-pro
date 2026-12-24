@@ -45,7 +45,7 @@ namespace ReplayBufferPro
   {
     std::string title;
     std::string executable;
-    std::string captureSource; ///< Name of the OBS source that captures the program
+    std::string captureSource; ///< Name of the OBS source that captures the program or display
     std::string scene;
   };
 
@@ -57,8 +57,6 @@ namespace ReplayBufferPro
     std::string format;        ///< Date and time already filled in; empty when custom filenames are off
     std::string titleFallback; ///< Title when the program has none, date and time already filled in
     ProgramInfo program;
-    std::string obsName;       ///< OBS's name for the replay, the title when titleFallback gives nothing;
-                               ///< set once OBS has named it
   };
 
   /**
@@ -155,7 +153,7 @@ namespace ReplayBufferPro
     /**
      * @brief Sets the filename format of clips saved from now on
      * @param value Format, or empty to keep the _trimmed names
-     * @param fallback Title for clips without a window title, may hold tokens; empty for OBS's name
+     * @param fallback Title for clips without a window title, may hold tokens; empty for "Unknown"
      */
     void setFilenameTemplate(const std::string &value, const std::string &fallback);
 
