@@ -46,13 +46,15 @@ If you would rather not install a plugin, you can save the full replay and cut i
 
 No. Replay Buffer Pro trims with a stream copy through FFmpeg's libavformat, the equivalent of `-c copy`. The footage is repackaged rather than re-encoded, so the clip keeps the bitrate, codec, and quality of the original and is ready quickly.
 
-A stream copy can only cut on keyframes, so a very long encoder keyframe interval can make a trim fail. If the OBS log shows `failed reason=output-too-long`, set **Settings → Output → Keyframe Interval** to 2 seconds. A failed trim always leaves the original full-length clip in place.
+A stream copy can only cut on keyframes, so a very long encoder keyframe interval can make a trim fail. If the OBS log shows `failed reason=output-too-long`, set **Settings → Output → Keyframe Interval** to 2 seconds. A failed trim leaves the original full-length clip in place.
 
 ## How much does saving write to disk?
 
-OBS Studio can only save the whole replay buffer, so every save writes the full buffer first. Replay Buffer Pro then writes the shorter clip and deletes the full-length file. A 15-minute buffer at 40 Mbps is about 4.5 GB per save.
+OBS Studio's own save always writes the whole replay buffer. By default, Replay Buffer Pro uses that save, so the full buffer is written first. The plugin then writes the shorter clip and deletes the full-length file. A 15-minute buffer at 40 Mbps is about 4.5 GB per save.
 
 If you save often at high bitrates, keep the buffer length modest or point the Replay Buffer save directory at another drive.
+
+Replay Buffer Pro 1.10.0 and later also has an experimental option that writes only the clip, straight from the buffer's memory. It is off by default, and a clip that fails has no full-length file to fall back on. See [its formats and tradeoffs](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).
 
 ## Which platforms and OBS versions are supported?
 
