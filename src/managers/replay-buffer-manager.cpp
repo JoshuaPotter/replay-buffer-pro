@@ -176,61 +176,69 @@ namespace ReplayBufferPro
     }
 
     /**
-     * @brief Result of asking the capture sources, see capturedProgram()
+     * @brief Asks a capture source for the program it shows ("get_hooked", Windows only)
+     * @return false when it shows none
      */
-    struct ProgramSearch
+    bool readCapturedProgram(obs_source_t *source, ProgramInfo *program)
     {
-      ProgramInfo program;
-      bool found = false;
-    };
-
-    bool readCapturedProgram(void *param, obs_source_t *source)
-    {
-      const char *sourceId = obs_source_get_unversioned_id(source);
-      const std::string_view id = sourceId ? sourceId : "";
-      const bool isGame = id == "game_capture";
-      if ((!isGame && id != "window_capture") || !obs_source_active(source))
-      {
-        return true;
-      }
-
       calldata_t data;
       calldata_init(&data);
-      auto *search = static_cast<ProgramSearch *>(param);
-      if (proc_handler_call(obs_source_get_proc_handler(source), "get_hooked", &data) &&
-          calldata_bool(&data, "hooked") && (isGame || !search->found))
+      const bool hooked = proc_handler_call(obs_source_get_proc_handler(source), "get_hooked", &data) &&
+                          calldata_bool(&data, "hooked");
+      if (hooked)
       {
         // Null when the window has no title
         const char *title = calldata_string(&data, "title");
         const char *executable = calldata_string(&data, "executable");
-        search->program.title = title ? title : "";
-        search->program.executable = executable ? executable : "";
-        search->found = true;
+        program->title = title ? title : "";
+        program->executable = executable ? executable : "";
       }
       calldata_free(&data);
-
-      return !(isGame && search->found);
+      return hooked;
     }
 
     /**
      * @brief Finds the program on screen in OBS right now, and the active scene
      *
-     * Asks the capture sources in the active scene (their "get_hooked"
-     * procedure, Windows only), so a closed or off-screen program is never
-     * reported. A game capture wins over a window capture.
+     * Only looks at what is visible in the live scene, so a closed or
+     * off-screen program is never reported. The topmost game capture wins, then
+     * the topmost window capture.
      *
      * @return Empty title and executable when nothing is being captured
      */
     ProgramInfo capturedProgram()
     {
-      ProgramSearch search;
-      obs_enum_sources(readCapturedProgram, &search);
+      // Channel 0 is what viewers see. Scenes are locked while they list their
+      // sources, bottom to top, so ask the sources only once that is done.
+      std::vector<OBSSourceAutoRelease> visible;
+      OBSSourceAutoRelease live = obs_get_output_source(0);
+      if (live)
+      {
+        obs_source_enum_active_tree(
+            live,
+            [](obs_source_t *, obs_source_t *source, void *param) {
+              static_cast<std::vector<OBSSourceAutoRelease> *>(param)->emplace_back(obs_source_get_ref(source));
+            },
+            &visible);
+      }
+
+      ProgramInfo program;
+      auto readTopmost = [&](std::string_view id) {
+        return std::any_of(visible.rbegin(), visible.rend(), [&](const OBSSourceAutoRelease &source) {
+          const char *sourceId = obs_source_get_unversioned_id(source);
+          return sourceId && id == sourceId && readCapturedProgram(source, &program);
+        });
+      };
+      if (!readTopmost("game_capture"))
+      {
+        readTopmost("window_capture");
+      }
 
       // In studio mode this is the live scene, not the preview
       OBSSourceAutoRelease scene = obs_frontend_get_current_scene();
       const char *sceneName = obs_source_get_name(scene);
-      search.program.scene = sceneName ? sceneName : "";
-      return search.program;
+      program.scene = sceneName ? sceneName : "";
+      return program;
     }
 
     /**
