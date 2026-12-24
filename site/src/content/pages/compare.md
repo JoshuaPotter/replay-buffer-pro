@@ -17,7 +17,7 @@ The built-in OBS Studio replay buffer saves the whole buffer as one file, so eve
 | Save controls | One Save Replay hotkey | A button and a hotkey for each duration, plus a save-full-buffer button |
 | Changing the buffer length | Settings → Output | A numeric field in the dock, while the buffer is stopped |
 | Re-encoding | None | None, trimming is a stream copy |
-| Disk writes per save | The whole buffer | The whole buffer, then the trimmed clip; the full-length file is deleted |
+| Disk writes per save | The whole buffer | The whole buffer, then the trimmed clip; the full-length file is deleted. An [experimental option](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) writes only the clip (version 1.10.0 and later) |
 | Saving from other apps | obs-websocket saves the whole buffer | A [`SaveClip` vendor request](https://joshuapotter.github.io/replay-buffer-pro/usage/#obs-websocket) with any duration (version 1.8.0 and later) |
 | Platforms | Everywhere OBS runs | Windows 10/11 (64-bit), macOS 13.0 or later, x86_64 Linux with OBS from Flathub, and Ubuntu 24.04 or 26.04 (x86_64) with OBS from its PPA |
 | Requirements | OBS Studio | OBS Studio 33.0.1 or later (32.2 or later on Ubuntu 24.04) |
@@ -33,7 +33,7 @@ When you want clips of several lengths from the same session, for example a 15-s
 
 ## Does Replay Buffer Pro replace the built-in replay buffer?
 
-No. It uses the built-in replay buffer and OBS's own save. Replay Buffer Pro does not capture footage itself. It decides how much of each saved replay to keep. Replays saved with OBS's own Save Replay hotkey, the tray menu, or obs-websocket are not trimmed.
+No. It uses the built-in replay buffer and, by default, OBS's own save. Replay Buffer Pro does not capture footage itself. It decides how much of the buffer to keep. Replays saved with OBS's own Save Replay hotkey, the tray menu, or obs-websocket are not trimmed.
 
 ## What about other ways to get shorter clips?
 
