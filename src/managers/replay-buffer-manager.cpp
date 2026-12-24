@@ -201,17 +201,19 @@ namespace ReplayBufferPro
      * @brief Finds the program on screen in OBS right now, and the active scene
      *
      * Only looks at what is visible in the live scene, so a closed or
-     * off-screen program is never reported. The topmost game capture wins, then
-     * the topmost window capture.
+     * off-screen program is never reported. The lowest game capture wins, then
+     * the lowest window capture: windows on top are often chat or other overlays.
      *
      * @return Empty title and executable when nothing is being captured
      */
     ProgramInfo capturedProgram()
     {
-      // Channel 0 is what viewers see. Scenes are locked while they list their
+      // Channel 0 is what viewers see, through the scene transition. During a
+      // transition the active source is the new scene. Scenes are locked while they list their
       // sources, bottom to top, so ask the sources only once that is done.
       std::vector<OBSSourceAutoRelease> visible;
-      OBSSourceAutoRelease live = obs_get_output_source(0);
+      OBSSourceAutoRelease transition = obs_get_output_source(0);
+      OBSSourceAutoRelease live = obs_transition_get_active_source(transition);
       if (live)
       {
         obs_source_enum_active_tree(
@@ -223,15 +225,15 @@ namespace ReplayBufferPro
       }
 
       ProgramInfo program;
-      auto readTopmost = [&](std::string_view id) {
-        return std::any_of(visible.rbegin(), visible.rend(), [&](const OBSSourceAutoRelease &source) {
+      auto readLowest = [&](std::string_view id) {
+        return std::any_of(visible.begin(), visible.end(), [&](const OBSSourceAutoRelease &source) {
           const char *sourceId = obs_source_get_unversioned_id(source);
           return sourceId && id == sourceId && readCapturedProgram(source, &program);
         });
       };
-      if (!readTopmost("game_capture"))
+      if (!readLowest("game_capture"))
       {
-        readTopmost("window_capture");
+        readLowest("window_capture");
       }
 
       // In studio mode this is the live scene, not the preview
