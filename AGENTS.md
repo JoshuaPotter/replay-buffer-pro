@@ -53,7 +53,7 @@ User-facing description of the interfaces below lives in `site/src/content/pages
 ### Custom filenames (off by default)
 1. With "Custom filenames" on (Experimental page, `custom_filenames` and `filename_template` in `properties.json`), `renamedPath(...)` replaces `<name>_trimmed` in the final path of both save paths. `Plugin` passes `ReplayBufferManager` an empty format while the option is off.
 2. `expandFilenameFormat(...)` in `src/utils/filename-format.*` expands the tokens and shortens the title when the name is too long. It is pure C++ with unit tests in `tests/`; keep the usage page's token table in step with it.
-3. `capturedProgram()` asks the active Windows capture sources for the title and executable at the press (`get_hooked`) and the result travels with the `SaveRequest` or `PendingCapture`, so nothing is tracked between saves. Both can be null.
+3. `capturedProgram()` asks the active Windows capture sources for the title and executable at the press (`get_hooked`), and the frontend for the active scene (every platform), and the result travels with the `SaveRequest` or `PendingCapture`, so nothing is tracked between saves. The title and executable can be null.
 4. A custom name equal to the one OBS would generate at that moment falls back to the `_trimmed` name, because OBS overwrites files that have its names.
 
 ### Save clip over obs-websocket

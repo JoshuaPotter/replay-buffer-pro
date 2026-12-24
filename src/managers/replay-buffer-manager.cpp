@@ -104,6 +104,7 @@ namespace ReplayBufferPro
       FilenameTokens tokens;
       tokens.title = custom.program.title;
       tokens.executable = custom.program.executable;
+      tokens.scene = custom.program.scene;
       std::time_t now = std::time(nullptr);
 #ifdef _WIN32
       localtime_s(&tokens.time, &now);
@@ -191,7 +192,9 @@ namespace ReplayBufferPro
         // Null when the window has no title
         const char *title = calldata_string(&data, "title");
         const char *executable = calldata_string(&data, "executable");
-        *search = {{title ? title : "", executable ? executable : ""}, true};
+        search->program.title = title ? title : "";
+        search->program.executable = executable ? executable : "";
+        search->found = true;
       }
       calldata_free(&data);
 
@@ -199,18 +202,23 @@ namespace ReplayBufferPro
     }
 
     /**
-     * @brief Finds the program on screen in OBS right now
+     * @brief Finds the program on screen in OBS right now, and the active scene
      *
      * Asks the capture sources in the active scene (their "get_hooked"
      * procedure, Windows only), so a closed or off-screen program is never
      * reported. A game capture wins over a window capture.
      *
-     * @return Empty strings when nothing is being captured
+     * @return Empty title and executable when nothing is being captured
      */
     ProgramInfo capturedProgram()
     {
       ProgramSearch search;
       obs_enum_sources(readCapturedProgram, &search);
+
+      // In studio mode this is the live scene, not the preview
+      OBSSourceAutoRelease scene = obs_frontend_get_current_scene();
+      const char *sceneName = obs_source_get_name(scene);
+      search.program.scene = sceneName ? sceneName : "";
       return search.program;
     }
 

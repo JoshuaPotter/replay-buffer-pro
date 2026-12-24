@@ -42,8 +42,12 @@ namespace ReplayBufferPro
           at += value.size();
         }
       };
-      replace("%TITLE", title.empty() ? "Unknown" : title);
+      for (const char *key : {"%TITLE", "%WINDOW_TITLE"})
+      {
+        replace(key, title.empty() ? "Unknown" : title);
+      }
       replace("%EXECUTABLE", tokens.executable.empty() ? "Unknown" : tokens.executable);
+      replace("%SCENE", tokens.scene.empty() ? "Unknown" : tokens.scene);
       replace("%CCYY", now.substr(0, 4));
       replace("%MM", now.substr(5, 2));
       replace("%DD", now.substr(8, 2));

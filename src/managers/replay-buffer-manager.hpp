@@ -39,12 +39,13 @@
 namespace ReplayBufferPro
 {
   /**
-   * @brief Title and executable of the program on screen in OBS
+   * @brief What OBS is showing: the captured program and the active scene
    */
   struct ProgramInfo
   {
     std::string title;
     std::string executable;
+    std::string scene;
   };
 
   /**
@@ -413,7 +414,6 @@ namespace ReplayBufferPro
      * @param job Packets and destination
      */
     void processClipJob(const ClipJob &job);
-    std::pair<std::string, std::string> activeProgramInfo() const;
 
     /**
      * @brief Checks a freshly written trim is plausibly the requested length

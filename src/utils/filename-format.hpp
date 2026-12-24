@@ -11,8 +11,9 @@ namespace ReplayBufferPro
    */
   struct FilenameTokens
   {
-    std::string title;      ///< %TITLE, "Unknown" when empty
+    std::string title;      ///< %TITLE or %WINDOW_TITLE, "Unknown" when empty
     std::string executable; ///< %EXECUTABLE, "Unknown" when empty
+    std::string scene;      ///< %SCENE, "Unknown" when empty
     std::tm time{};         ///< %CCYY %MM %DD %hh %mm %ss, local time
   };
 

@@ -53,6 +53,12 @@ int main()
 {
   check("default format", expandFilenameFormat(DEFAULT_FORMAT, tokens("Hades II"), 200), "Hades II" + DATE);
   check("executable", expandFilenameFormat("%EXECUTABLE", tokens("Hades II"), 200), "game.exe");
+  check("window title is title", expandFilenameFormat("%WINDOW_TITLE|%TITLE", tokens("Hades II"), 200),
+        "Hades II_Hades II");
+  FilenameTokens inScene = tokens("Hades II");
+  inScene.scene = "Gameplay: 1";
+  check("scene", expandFilenameFormat("%SCENE %TITLE", inScene, 200), "Gameplay_ 1 Hades II");
+  check("no scene", expandFilenameFormat("%SCENE", tokens("a"), 200), "Unknown");
   check("no title", expandFilenameFormat("%TITLE", tokens(""), 200), "Unknown");
   check("no executable", expandFilenameFormat("%EXECUTABLE", tokens("a", ""), 200), "Unknown");
   check("forbidden characters", expandFilenameFormat("%TITLE", tokens("a/b\\c:d?e\nf"), 200), "a_b_c_d_e_f");

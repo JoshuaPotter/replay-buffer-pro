@@ -129,12 +129,13 @@ Yes. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffe
 
 | Token | Becomes |
 |---|---|
-| `%TITLE` | Window title of the game or window being captured |
+| `%TITLE` or `%WINDOW_TITLE` | Window title of the game or window being captured |
 | `%EXECUTABLE` | Its program file, such as `game.exe` |
+| `%SCENE` | Name of the active scene in OBS |
 | `%CCYY` `%MM` `%DD` | Year, month and day |
 | `%hh` `%mm` `%ss` | Hour, minute and second |
 
-`%TITLE` and `%EXECUTABLE` work on Windows and read the Game Capture or Window Capture source that is on screen in OBS when you press save. If both are on screen, Game Capture is used. With nothing captured, and on macOS and Linux, `%TITLE` becomes the name OBS gives the replay and `%EXECUTABLE` becomes `Unknown`.
+`%TITLE` and `%EXECUTABLE` work on Windows and read the Game Capture or Window Capture source that is on screen in OBS when you press save. If both are on screen, Game Capture is used. With nothing captured, and on macOS and Linux, `%TITLE` becomes the name OBS gives the replay and `%EXECUTABLE` becomes `Unknown`. `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 
 Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty format goes back to the default. If the format gives the same name OBS would use for a replay, the clip keeps its `_trimmed` name, because OBS overwrites files that have its names.
 
