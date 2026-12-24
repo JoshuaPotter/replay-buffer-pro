@@ -58,7 +58,7 @@ bool addHdrMetadata(AVCodecParameters *par, int peak) {
     if (!attach(AV_PKT_DATA_CONTENT_LIGHT_LEVEL, light, size))
         return false;
 
-    auto *display = av_mastering_display_metadata_alloc_size(&size);
+    auto *display = av_mastering_display_metadata_alloc();
     if (!display)
         return false;
     display->display_primaries[0][0] = {17, 25};
@@ -72,7 +72,7 @@ bool addHdrMetadata(AVCodecParameters *par, int peak) {
     display->min_luminance = {0, 1};
     display->max_luminance = {peak, 1};
     display->has_primaries = display->has_luminance = 1;
-    return attach(AV_PKT_DATA_MASTERING_DISPLAY_METADATA, display, size);
+    return attach(AV_PKT_DATA_MASTERING_DISPLAY_METADATA, display, sizeof(*display));
 }
 
 ClipWriteResult failure(ClipWriteResult result, std::string reason, std::string detail = {}) {
