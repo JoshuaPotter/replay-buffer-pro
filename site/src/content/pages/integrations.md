@@ -44,7 +44,7 @@ Each trimmed clip appears as `<name>_trimmed.<ext>` next to where OBS saved the 
 
 With [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) on, clips have no `_trimmed` suffix. The option is off by default, and people who use a tool that looks for the suffix should leave it off.
 
-With the experimental [Write clips straight from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) option on, there is no original file and OBS does not report the save. Tools that wait for OBS's replay-saved event, including obs-websocket's `ReplayBufferSaved`, will not see those clips. Watch the folder for the `_trimmed` file instead, or leave the option off.
+With the experimental [Write clips straight from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) option on, there is no original file and OBS does not report the save. Tools that wait for OBS's replay-saved event, including obs-websocket's `ReplayBufferSaved`, will not see those clips. Watch the folder for the `_trimmed` file instead, with custom filenames off, or leave the in-memory option off.
 
 If the `_trimmed` suffix, the original-file deletion, or the timing of the final file changes, the developer documentation asks contributors to open an issue at Smart Replay Mover so its author can update.
 

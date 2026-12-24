@@ -109,7 +109,7 @@ The plugin answers with one of these results. Because it is an application-level
 
 A request longer than the buffer saves the whole buffer instead of failing, and the result has `"clamped": true`. The dock buttons refuse in that case instead.
 
-Accepted means the save started, not that the file exists. The request returns without waiting for the file, and trimming runs in the background once OBS has written the replay. Wait for the `_trimmed` file described below. If obs-websocket is not available, the plugin logs a warning at load and the dock and hotkeys work as usual.
+Accepted means the save started, not that the file exists. The request returns without waiting for the file, and trimming runs in the background once OBS has written the replay. Wait for the `_trimmed` file described below. With [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) on, there is no `_trimmed` suffix, so leave that option off if your tool needs to find the file. If obs-websocket is not available, the plugin logs a warning at load and the dock and hotkeys work as usual.
 
 ## Can I use a Stream Deck or other tools?
 
@@ -136,17 +136,17 @@ Yes, with a version newer than 1.11.0. Turn on **Custom filenames** on the **Exp
 | `%CCYY` `%MM` `%DD` | Year, month and day |
 | `%hh` `%mm` `%ss` | Hour, minute and second |
 
-The other patterns from OBS's own **Filename Formatting** setting work too, such as `%A` for the weekday, `%CRES` for the canvas resolution and `%FPS`. Write `%%` for a percent sign.
+The other patterns from OBS's own **Filename Formatting** setting work too, such as `%A` for the weekday, `%CRES` for the canvas resolution and `%FPS`. Write `%%` for a percent sign. Tokens and patterns are case-sensitive: write `%SCENE`, not `%scene`.
 
 `%TITLE`, `%EXECUTABLE` and `%CAPTURE_SOURCE` come from what is on screen in OBS when you press save:
 
 1. If a Game Capture is capturing a game, it names the clip, wherever it is in the source list.
 2. If not, the lowest Window Capture in the source list does, so a chat window on top of your main window does not name the clip. Reorder the sources to change that.
-3. If there is neither, the lowest display capture does.
+3. If there is neither, the lowest display capture does. A **macOS Screen Capture** or **Screen Capture (PipeWire)** source counts as a display capture, even when it shows a single window.
 
 Sources that are switched off, or in a scene that isn't live, don't count. Other kinds, such as webcams and browser sources, are skipped.
 
-`%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` need a game or window on Windows, because OBS doesn't report them for display captures, or on macOS and Linux.
+`%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` only work for a game or window on Windows. OBS reports neither for display captures, or on macOS and Linux.
 
 Without a window title, `%TITLE` becomes the text in **Default title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. On macOS and Linux, set it to choose what `%TITLE` says: type the name of your game, or use `%SCENE` to name clips after the scene. With a scene for each game, `%SCENE` names every clip after the right one. Any token with nothing to show becomes `Unknown`.
 
@@ -154,7 +154,7 @@ Without a window title, `%TITLE` becomes the text in **Default title**. That is 
 
 Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty field goes back to its default. The date and time are when you press save.
 
-You can use the same format as OBS. The clip then takes the place of the full-length replay, with nothing added to its name. Keep the time in a format you share with OBS, because OBS overwrites files that have the name it picks for a replay.
+A clip that gets exactly the name OBS gave the replay takes the place of the full-length file. To name clips the way OBS does, include its **Replay Buffer Filename Prefix** (`Replay` to begin with) and suffix, for example `Replay %CCYY-%MM-%DD %hh-%mm-%ss`. If OBS's filename format has folders, use only the part after the last `/`. With **Generate File Name without Space** on, write `_` for each space. Keep the time in such a format, because OBS overwrites files that have the name it picks for a replay.
 
 The option is off by default. Leave it off if you use a tool that looks for `_trimmed` files, such as Smart Replay Mover. Replays saved with **Save Replay Buffer** or outside the plugin keep the name OBS gives them.
 
