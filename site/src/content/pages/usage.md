@@ -148,7 +148,7 @@ Sources that are switched off, or in a scene that isn't live, don't count. Other
 
 `%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` need a game or window on Windows, because OBS doesn't report them for display captures, or on macOS and Linux.
 
-Without a window title, `%TITLE` becomes the text in **Title when there's no window title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. You can put your own words there, or `%SCENE` to name clips after the scene. Any token with nothing to show becomes `Unknown`.
+Without a window title, `%TITLE` becomes the text in **Default title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. On macOS and Linux, set it to choose what `%TITLE` says: type the name of your game, or use `%SCENE` to name clips after the scene. With a scene for each game, `%SCENE` names every clip after the right one. Any token with nothing to show becomes `Unknown`.
 
 `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 
