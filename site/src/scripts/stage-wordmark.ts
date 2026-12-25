@@ -2,15 +2,16 @@ import { clock, effect, frame, init, sampler, surface, target as offscreen, text
 import type { Frame } from 'vgpu';
 import { glyphField } from './glyph-sdf';
 import cloudShader from './stage-clouds.wgsl';
+import lightShader from './stage-light.wgsl';
 import stageShader from './stage-wordmark.wgsl';
 import { visibleLoop } from './visible-loop';
 import type { Step } from './visible-loop';
 
-const CLOUD_TEXEL = 4; // CSS px per texel of the clouds pass
+const SOFT_TEXEL = 4; // CSS px per texel of the clouds and light passes
 
 // Draws the footer's wordmark as bevelled glass over the hero's particle clouds. An unseen lamp
-// lights the glass and follows the mouse. The DOM text gives the letters' size and position, and
-// stays visible if WebGPU isn't available.
+// follows the mouse, lights the glass and throws rays off the letters' outlines. The DOM text gives
+// the letters' size and position, and stays visible if WebGPU isn't available.
 export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasElement): Promise<void> {
   const lines = [...stage.querySelectorAll<HTMLElement>('[data-stage-line]')];
   if (!lines.length) return;
@@ -27,22 +28,29 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   const target = surface(gpu, canvas, { autoResize: false });
   const cloudMap = offscreen(gpu, { size: [1, 1], format: 'r8unorm', label: 'stage-clouds' });
   const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
+  const lightMap = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'stage-light' });
   const sky = effect(gpu, cloudShader, { label: 'stage-clouds', set: { params: { size: [1, 1], time: 0 } } });
+  const letters = { field: [0, 0, 1, 1], shift: [0, 0], split: 0, em: 1 };
+  const beams = effect(gpu, lightShader, {
+    label: 'stage-light',
+    set: { params: { size: [1, 1], lamp: [0, 0] }, letters, linear },
+  });
   const scene = effect(gpu, stageShader, {
     label: 'stage',
-    set: {
-      params: { size: [1, 1], lamp: [0, 0], em: 1, time: 0, dpr: 1, field: [0, 0, 1, 1], shift: [0, 0], split: 0 },
-      linear,
-      cloudMap,
-    },
+    set: { params: { size: [1, 1], lamp: [0, 0], time: 0, dpr: 1 }, letters, linear, cloudMap, lightMap },
   });
 
   // The letters' distance field, in em and baked once, so a resize only has to place it again.
-  const [field] = await Promise.all([glyphField(lines), sky.compile(cloudMap), scene.compile(target)]);
+  const [field] = await Promise.all([glyphField(lines), sky.compile(cloudMap), beams.compile(lightMap), scene.compile(target)]);
   if (!field) return;
-  const glyphs = texture(gpu, { kind: '2d', size: [field.width, field.height], format: 'r16float', usage: ['texture_binding', 'copy_dst'], label: 'wordmark' });
-  gpu.gpu.queue.writeTexture({ texture: glyphs.gpu }, field.data, { bytesPerRow: field.width * 2 }, [field.width, field.height]);
-  scene.set({ glyphs, params: { split: field.split } });
+  const upload = (label: string, format: GPUTextureFormat, data: Uint16Array<ArrayBuffer>) => {
+    const map = texture(gpu, { kind: '2d', size: [field.width, field.height], format, usage: ['texture_binding', 'copy_dst'], label });
+    gpu.gpu.queue.writeTexture({ texture: map.gpu }, data, { bytesPerRow: data.byteLength / field.height }, [field.width, field.height]);
+    return map;
+  };
+  const glyphs = upload('wordmark', 'r16float', field.data);
+  beams.set({ glyphs });
+  scene.set({ glyphs, slopes: upload('wordmark-slopes', 'rg16float', field.slopes) });
 
   // The field follows the first line, and `shift` is how far the last one is from where it was baked.
   const place = () => {
@@ -51,11 +59,14 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
     const last = lines[lines.length - 1].getBoundingClientRect();
     const em = parseFloat(getComputedStyle(lines[0]).fontSize);
     const { origin, size } = field;
-    scene.set({ params: {
-      em,
+    const letters = {
       field: [line.left - box.left + origin[0] * em, line.top - box.top + origin[1] * em, size[0] * em, size[1] * em],
       shift: [(last.left - line.left) / em - field.last[0], (last.top - line.top) / em - field.last[1]],
-    } });
+      split: field.split,
+      em,
+    };
+    beams.set({ letters });
+    scene.set({ letters });
   };
 
   // The canvas's size in CSS px and its device pixels per CSS px, as last fitted.
@@ -64,6 +75,7 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   let dpr = 0;
   let maxDpr = 1.5;
   let cloudTime = -Infinity; // when the clouds were last drawn
+  let lightTime = -Infinity; // and the rays
   // Called before every frame. Reading the size forces layout, so the canvas keeps up with the page
   // within the same frame.
   const fit = () => {
@@ -73,9 +85,10 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
     if (w === width && h === height && ratio === dpr) return;
     [width, height, dpr] = [w, h, ratio];
     target.resize([Math.round(w * ratio), Math.round(h * ratio)]);
-    cloudMap.resize([Math.ceil(w / CLOUD_TEXEL), Math.ceil(h / CLOUD_TEXEL)]);
+    for (const map of [cloudMap, lightMap]) map.resize([Math.ceil(w / SOFT_TEXEL), Math.ceil(h / SOFT_TEXEL)]);
     sky.set({ params: { size: [w, h] } });
-    cloudTime = -Infinity;
+    cloudTime = lightTime = -Infinity;
+    beams.set({ params: { size: [w, h] } });
     scene.set({ params: { size: [w, h], dpr: ratio } });
     place();
   };
@@ -87,12 +100,20 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
 
   const draw = (f: Frame, t: number) => {
     // The clouds drift slowly, so about 30 updates a second are enough at any frame rate.
-    if (t - cloudTime > 0.025) {
+    const cloudsDue = t - cloudTime > 0.025;
+    if (cloudsDue) {
       cloudTime = t;
       sky.set({ params: { time: t } });
       f.pass(cloudMap, sky);
     }
-    scene.set({ params: { lamp: [lamp.x * width, lamp.y * height], time: t } });
+    const at = [lamp.x * width, lamp.y * height];
+    // The rays take the frames between, so at 60 fps no frame draws both.
+    if (!cloudsDue || t - lightTime > 0.025) {
+      lightTime = t;
+      beams.set({ params: { lamp: at } });
+      f.pass(lightMap, beams);
+    }
+    scene.set({ params: { lamp: at, time: t } });
     f.pass(target, scene);
   };
 

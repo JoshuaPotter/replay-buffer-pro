@@ -4,12 +4,18 @@
 const EM_TEXELS = 240;
 // Space around the lines, in em. The field is sampled clamp-to-edge, so its border must miss the letters.
 const PAD = 0.1;
+// How far from the outline distances are exact, in em: past the shader's bevel (0.05).
+const REACH = 0.06;
+
+type Maps = Pick<GlyphField, 'data' | 'slopes'>;
 
 export interface GlyphField {
   width: number;   // texels
   height: number;
   /** Half floats: distance to the nearest letter edge in em, positive inside the letters. */
   data: Uint16Array<ArrayBuffer>;
+  /** Half float pairs: the distance's gradient, for the bevel's normals. Zero outside the letters. */
+  slopes: Uint16Array<ArrayBuffer>;
   /** Top-left corner of the field from the top-left of the first line's box, in em. */
   origin: [number, number];
   /** Size of the field in em. */
@@ -32,11 +38,13 @@ export async function glyphField(lines: HTMLElement[]): Promise<GlyphField | nul
   const width = Math.ceil((Math.max(...boxes.map((b) => b.width)) / em + 2 * PAD) * EM_TEXELS);
   const height = Math.ceil(((below + boxes[lines.length - 1].height) / em + 2 * PAD) * EM_TEXELS);
 
-  const canvas = new OffscreenCanvas(width, height);
+  // Drawn at twice the size, which the worker halves: browsers draw smaller text as font-smoothed
+  // bitmaps, whose edges are off by a fraction of a pixel and leave ridges in the bevel's curves.
+  const canvas = new OffscreenCanvas(width * 2, height * 2);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
-  ctx.scale(EM_TEXELS / em, EM_TEXELS / em);
+  ctx.scale(2 * EM_TEXELS / em, 2 * EM_TEXELS / em);
   const range = document.createRange();
   let split = 0;
   for (const [n, line] of lines.entries()) {
@@ -58,16 +66,16 @@ export async function glyphField(lines: HTMLElement[]): Promise<GlyphField | nul
 
   const bitmap = canvas.transferToImageBitmap();
   const worker = new Worker(new URL('./glyph-sdf.worker.ts', import.meta.url), { type: 'module' });
-  const data = await new Promise<Uint16Array<ArrayBuffer> | null>((resolve) => {
-    worker.onmessage = (e: MessageEvent<Uint16Array<ArrayBuffer>>) => resolve(e.data);
+  const maps = await new Promise<Maps | null>((resolve) => {
+    worker.onmessage = (e: MessageEvent<Maps>) => resolve(e.data);
     worker.onerror = () => resolve(null);
-    worker.postMessage({ bitmap, emTexels: EM_TEXELS }, [bitmap]);
+    worker.postMessage({ bitmap, emTexels: EM_TEXELS, reach: REACH * EM_TEXELS }, [bitmap]);
   });
   worker.terminate();
-  return data && {
+  return maps && {
     width,
     height,
-    data,
+    ...maps,
     origin: [-PAD, -PAD],
     size: [width / EM_TEXELS, height / EM_TEXELS],
     split,
