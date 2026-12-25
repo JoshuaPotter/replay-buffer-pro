@@ -275,17 +275,33 @@ import { formatClock } from '../scripts/demo/state';
   }
   .strip-btn:hover { background: var(--gray-100); border-color: var(--gray-500); }
   .strip-btn[hidden] { display: none; }
-  .buffer-track { position: relative; height: 2px; background: var(--gray-300); }
-  .buffer-fill,
-  .buffer-lit {
+  .buffer-track { position: relative; height: 4px; background: var(--gray-300); }
+  .buffer-fill {
     position: absolute;
     inset: 0;
+    background: var(--gray-600);
     transform: scaleX(0);
     transform-origin: left;
+    transition: opacity .5s ease;
   }
-  .buffer-fill { background: var(--gray-600); }
-  .buffer-lit { background: var(--gray-1000); opacity: 0; transition: opacity .3s ease; }
-  .buffer-lit:global(.is-on) { opacity: 1; transition: none; }
+  /* The part of the buffer a clip was cut from. It stands a little taller than the track and
+     sweeps back from the moment of the press, while the rest of the buffer dims. */
+  .buffer-track:has(:global(.is-on)) .buffer-fill { opacity: .45; transition-duration: .15s; }
+  .buffer-lit {
+    position: absolute;
+    top: -3px;
+    bottom: 0;
+    min-width: 10px;
+    border-radius: 2px 2px 0 0;
+    background: var(--gray-1000);
+    transform-origin: right;
+    opacity: 0;
+    transition: opacity .5s ease;
+  }
+  .buffer-lit:global(.is-on) { opacity: 1; transition: none; animation: lit-sweep .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes lit-sweep {
+    from { transform: scaleX(0); }
+  }
 
   /* A fixed height, so saving never moves the page */
   .clip-list {

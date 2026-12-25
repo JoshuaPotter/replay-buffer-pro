@@ -187,11 +187,14 @@ function initDemo(root: HTMLElement) {
   }
 
   function lightTrack(held: number, seconds: number) {
-    const part = Math.max(seconds / buffer.length, 2 / (lit.offsetWidth || 1));
-    lit.style.transform = `translateX(${Math.max(0, held / buffer.length - part) * 100}%) scaleX(${part})`;
+    const end = held / buffer.length;
+    lit.style.right = `${(1 - end) * 100}%`;
+    lit.style.width = `${Math.min(seconds / buffer.length, end) * 100}%`;
+    lit.classList.remove('is-on');
+    void lit.offsetWidth; // so a second save sweeps again
     lit.classList.add('is-on');
     clearTimeout(litTimer);
-    litTimer = window.setTimeout(() => lit.classList.remove('is-on'), 900);
+    litTimer = window.setTimeout(() => lit.classList.remove('is-on'), 1800);
   }
 
   /** `slot` is a save button's index, or FULL_BUFFER */

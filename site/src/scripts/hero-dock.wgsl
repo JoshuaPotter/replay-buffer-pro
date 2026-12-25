@@ -124,7 +124,7 @@ struct Piece {
   let p = in.at;
   if (in.piece == 1u) {
     let d = max(boxField(p, dock.chip, 6.0).x, 0.0);
-    return vec4f(SILVER * dock.chipGlow * (0.75 * exp(-d * d * 0.5) + 0.2 * exp(-d / 9.0)), 0.0);
+    return vec4f(SILVER * dock.chipGlow * (0.3 * exp(-d * d * 0.5) + 0.05 * exp(-d / 9.0)), 0.0);
   }
   // A little grain keeps the soft light from banding.
   let grain = (unitFloat(pcg2d(vec2u(in.position.xy)).x) - 0.5) / 255.0;
