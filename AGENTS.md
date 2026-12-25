@@ -154,6 +154,7 @@ npm run dev         # Dev server at http://localhost:4321/replay-buffer-pro/
 npm run check       # Type-check .astro and .ts files
 npm run build       # Static output in site/dist/
 ```
+`overrides` in `site/package.json` hold patched versions of packages that Astro (through svgo) and vgpu still pin to vulnerable ones. Remove each one when its parent package requires a patched version itself.
 
 ## Not present
 - No custom OBS sources, filters, or outputs are registered. The only external API the plugin registers is the optional obs-websocket vendor request above; without obs-websocket it logs a warning and the dock still works. The plugin uses OBS frontend replay buffer APIs to save, and connects directly to the replay buffer output's `saved` signal and `get_last_replay` proc to learn when and where each file was written. In-memory clips also register a packet callback on that output (`obs_output_add_packet_callback`, OBS 31+).
