@@ -35,8 +35,8 @@ export const DEFAULT_FILENAME_TEMPLATE = '%TITLE %CCYY-%MM-%DD %hh-%mm-%ss';
 export const DEFAULT_TITLE_FALLBACK = '%CAPTURE_SOURCE';
 
 /** The simulated buffer starts already running, with this length and this much held. */
-export const START_BUFFER_LENGTH = 7200;
-export const START_HELD_SECONDS = 47 * 60 + 12;
+export const START_BUFFER_LENGTH = 1800;
+export const START_HELD_SECONDS = 18 * 60 + 24;
 
 /** The program the simulated OBS is capturing. */
 export const DEMO_PROGRAM = {

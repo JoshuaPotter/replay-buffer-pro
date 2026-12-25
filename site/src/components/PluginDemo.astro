@@ -13,7 +13,9 @@ import {
   DEFAULT_BUTTON_COUNT,
   MAX_BUFFER_LENGTH,
   START_BUFFER_LENGTH,
+  START_HELD_SECONDS,
 } from '../data/demo';
+import { formatClock } from '../scripts/demo/state';
 ---
 <div class="demo-root" data-demo-root>
   <div class="plugin-ui-stage" data-demo>
@@ -58,7 +60,7 @@ import {
       <div class="buffer-row">
         <span class="buffer-dot" aria-hidden="true"></span>
         <span class="buffer-name">Replay buffer <span class="sr-only" data-buffer-state>running</span></span>
-        <span class="buffer-time" data-buffer-time>47:12 / 2:00:00</span>
+        <span class="buffer-time" data-buffer-time>{formatClock(START_HELD_SECONDS)} / {formatClock(START_BUFFER_LENGTH)}</span>
         <span class="buffer-actions">
           <button type="button" class="strip-btn" data-show-dock title="Docks → Replay Buffer Pro" hidden>Show dock</button>
           <button type="button" class="strip-btn" data-buffer-toggle>Stop buffer</button>
