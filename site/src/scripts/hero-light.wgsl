@@ -1,7 +1,7 @@
 // The light that shines past the hero's glass panels, in its own small pass, as stage-light.wgsl does for the
 // footer's letters: the lamp lights the outline, which throws rays away from it, and the lamp itself
 // stays out of sight. All lengths are CSS px.
-import { Lamp, lampReach } from "./glass.wgsl";
+import { panelLamp, lampReach } from "./glass.wgsl";
 import { boxField } from "./hero-shapes.wgsl";
 
 struct Light {
@@ -43,9 +43,9 @@ fn outlineAt(p: vec2f) -> f32 {
     let stride = reach * 2.0 * s / f32(STEPS);
     let width = OUTLINE + stride * 0.52;
     let d = outlineAt(q) / em / width;
-    rays += exp(-d * d) * OUTLINE / width * stride * exp(-s * s * reach * 2.2) * lampReach(Lamp(light.lamp, em), q);
+    rays += exp(-d * d) * OUTLINE / width * stride * exp(-s * s * reach * 2.2) * lampReach(panelLamp(light.lamp, em), q);
   }
   // Raising the contrast thins the haze. Nothing is left where the pass ends.
   let rim = min(uv, 1.0 - uv) * light.area.zw;
-  return vec4f(pow(rays * 3.25, 1.35) * 0.25 * smoothstep(0.0, 60.0, min(rim.x, rim.y)), 0.0, 0.0, 1.0);
+  return vec4f(pow(rays * 3.25, 1.35) * 0.32 * smoothstep(0.0, 60.0, min(rim.x, rim.y)), 0.0, 0.0, 1.0);
 }

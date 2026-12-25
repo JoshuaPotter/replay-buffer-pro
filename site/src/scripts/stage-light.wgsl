@@ -3,7 +3,7 @@
 // it. Nothing is drawn between the lamp and the letters, so the lamp stays out of sight. After vgpu's
 // Next.js Flare example, with the letters' distance field in place of its rim and blur passes.
 // All lengths are CSS px.
-import { Lamp, lampReach } from "./glass.wgsl";
+import { letterLamp, lampReach } from "./glass.wgsl";
 import { edgeDistance, Letters } from "./stage-letters.wgsl";
 
 struct Params {
@@ -36,7 +36,7 @@ const OUTLINE = 0.017; // half width of a lit outline in em
     let stride = min(far, LENGTH) * 2.0 * s / f32(STEPS);
     let width = OUTLINE + stride * 0.52;
     let d = edgeDistance(glyphs, linear, letters, q) / em / width;
-    rays += exp(-d * d) * OUTLINE / width * stride * exp(-s * s * min(far, LENGTH) * 2.2) * lampReach(Lamp(params.lamp, em), q);
+    rays += exp(-d * d) * OUTLINE / width * stride * exp(-s * s * min(far, LENGTH) * 2.2) * lampReach(letterLamp(params.lamp, em), q);
   }
 
   // Raising the contrast thins the haze between the beams; a higher power clears it.

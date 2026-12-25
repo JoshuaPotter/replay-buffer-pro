@@ -3,7 +3,6 @@
 import { saturate } from "@vgpu/wgsl-std/math";
 
 export const SILVER = vec3f(0.9, 0.94, 1.0);
-const LAMP = 0.55;      // lamp radius in em
 const INNER = 0.2;      // radius of its inner ring in em
 const LAMP_POWER = 0.315;
 
@@ -11,7 +10,14 @@ const LAMP_POWER = 0.315;
 export struct Lamp {
   at: vec2f,
   em: f32,     // its scale: the letters' font size in the footer
+  ring: f32,   // radius of its outer ring in em
+  width: f32,  // of that ring in em
 }
+
+export fn letterLamp(at: vec2f, em: f32) -> Lamp { return Lamp(at, em, 0.55, 0.071); }
+
+// Smaller and softer, for the hero's panels.
+export fn panelLamp(at: vec2f, em: f32) -> Lamp { return Lamp(at, em, 0.45, 0.095); }
 
 // The glass's surface at a point.
 export struct Facet {
@@ -33,10 +39,11 @@ export fn bevelled(x: f32, inward: vec2f, em: f32) -> Facet {
 // glow in the middle, so glass right behind the pointer is lit too.
 fn lampLight(lamp: Lamp, p: vec2f) -> f32 {
   let r = length(p - lamp.at) / lamp.em;
-  let d = abs(r - LAMP) / LAMP;
-  let i = abs(r - INNER) / LAMP;
-  let outer = 0.95 * exp(-d * d * 60.0) + exp(-d * 7.0) * 0.34 + exp(-d * 1.9) * 0.1;
-  let inner = 0.6 * exp(-i * i * 60.0) + 0.22 * exp(-r * r * 9.0);
+  let d = abs(r - lamp.ring) / lamp.ring;
+  let i = (r - INNER) / lamp.width;
+  let w = (r - lamp.ring) / lamp.width;
+  let outer = 0.95 * exp(-w * w) + exp(-d * 7.0) * 0.34 + exp(-d * 1.9) * 0.1;
+  let inner = 0.6 * exp(-i * i) + 0.22 * exp(-r * r * 9.0);
   return LAMP_POWER * (outer + inner);
 }
 
@@ -79,7 +86,7 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
   let shown = mix((1.0 - facet.x) * (1.0 - facet.x), 1.0, face);
   through *= shown * mix(0.5, 1.0, face);
 
-  let ring = glint(lamp, p, n, LAMP);
+  let ring = glint(lamp, p, n, lamp.ring);
   var lampSpec = 0.0;
   if (face > 0.0) { lampSpec = (ring.x + 0.6 * glint(lamp, p, n, INNER).x) * face; }
   // A soft light overhead catches the top edges.
