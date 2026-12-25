@@ -1,8 +1,9 @@
-import { clock, draw, effect, frame, init, surface, target as offscreen } from 'vgpu';
+import { clock, compute, draw, effect, frame, init, storage, surface, target as offscreen } from 'vgpu';
 import type { Frame } from 'vgpu';
 import dotsShader from './hero-dots.wgsl';
 import heroFieldShader from './hero-field.wgsl';
 import dockShader from './hero-dock.wgsl';
+import gatherShader from './hero-gather.wgsl';
 import sparksShader from './hero-sparks.wgsl';
 import { followDock } from './hero-dock';
 import { visibleLoop } from './visible-loop';
@@ -61,6 +62,7 @@ function contentBox(copy: HTMLElement): DOMRect {
 }
 
 const DOTS_EVERY = 0.025; // seconds between updates of the drifting dots, about 30 a second
+const MOTES = 6000; // most dots one save can take
 const REVEAL = 0.6; // seconds the hero takes to fade in
 
 // Draws the hero into `canvas`: the halftone field, lit from behind `anchor` and kept quiet behind
@@ -105,15 +107,24 @@ export async function initHeroField(
     blend: 'premultiplied',
     set: { params, dotMap, dock: dock.uniforms },
   });
-  // One for each save that can be in flight at once.
-  const sparks = dock.bursts.map((burst) => draw(gpu, {
-    label: 'hero-sparks',
-    shader: sparksShader,
-    geometry: { topology: 'triangle-strip', vertexCount: 4 },
-    blend: 'additive',
-    set: { params, burst, cells: [0, 0, 1, 1], dotMap },
-  }));
-  await Promise.all([dots.compile(dotMap), field.compile(target), glass.compile(target), ...sparks.map((s) => s.compile(target))]);
+  // One for each save that can be in flight at once: the dots it takes from the wave, and their flight.
+  const flights = dock.bursts.map((burst) => {
+    const motes = storage(gpu, MOTES * 32); // the size of Mote in hero-burst.wgsl
+    const call = storage(gpu, 16, { indirect: true });
+    const gather = compute(gpu, gatherShader, {
+      label: 'hero-gather',
+      set: { burst, origin: [0, 0], cells: [0, 0, 1, 1], dotMap, motes, call },
+    });
+    const sparks = draw(gpu, {
+      label: 'hero-sparks',
+      shader: sparksShader,
+      geometry: { topology: 'triangle-strip', vertexCount: 4 },
+      blend: 'additive',
+      set: { params, burst, motes },
+    });
+    return { call, gather, sparks, seed: 0 };
+  });
+  await Promise.all([dots.compile(dotMap), field.compile(target), glass.compile(target), ...flights.flatMap((l) => [l.gather.compile(), l.sparks.compile(target)])]);
 
   // The flare sits behind the dock, a little above its middle; when the hero stacks (below
   // 48rem) it moves up to the dock's top edge, lighting the clouds between text and dock. The
@@ -144,7 +155,10 @@ export async function initHeroField(
     dots.set({ params });
     field.set({ params });
     glass.set({ params });
-    sparks.forEach((s) => s.set({ params }));
+    for (const { gather, sparks } of flights) {
+      gather.set({ origin });
+      sparks.set({ params });
+    }
   };
 
   let dotTime = -Infinity; // when the dots were last drawn
@@ -164,6 +178,16 @@ export async function initHeroField(
     const dotsDue = t - dotTime > DOTS_EVERY || ripples.some((r) => r[3] > 0);
     const { uniforms, bursts } = dock;
     if (!dotsDue && !busy && reveal === 1) return;
+    // A new save takes its dots from the wave as last drawn, before they leave it.
+    flights.forEach((flight, i) => {
+      const burst = bursts[i];
+      if (!burst.reach || burst.seed === flight.seed) return;
+      flight.seed = burst.seed;
+      const cells = cellsAround(burst.dock, burst.reach);
+      flight.call.write(new Uint32Array([4, 0, 0, 0]));
+      flight.gather.set({ burst, cells });
+      f.computePass((pass) => pass.dispatch(flight.gather, Math.ceil(cells[2] / 8), Math.ceil(cells[3] / 8)));
+    });
     if (dotsDue) {
       dotTime = t;
       dots.set({ params: { time: t }, rings: ripples, bursts });
@@ -174,19 +198,14 @@ export async function initHeroField(
     const covered = uniforms.shown === 1 && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0];
     field.set({ params: { time: t, reveal, covered } });
     glass.set({ params: { time: t, reveal }, dock: uniforms });
-    const flights = sparks.flatMap((spark, i) => {
-      const burst = bursts[i];
-      if (!burst.reach || !dock.flying(burst.age)) return [];
-      const cells = cellsAround(burst.dock, burst.reach);
-      spark.set({ burst, cells });
-      return [{ spark, instances: cells[2] * cells[3] }];
-    });
+    const flying = flights.filter((_, i) => bursts[i].reach && dock.flying(bursts[i].age));
+    flights.forEach(({ sparks }, i) => sparks.set({ burst: bursts[i] }));
     f.pass(target, (pass) => {
       pass.draw(field);
       if (uniforms.shown > 0) pass.draw(glass, { firstInstance: 0 });
       if (uniforms.keysShown > 0) pass.draw(glass, { firstInstance: 2, instances: uniforms.keys.length });
       if (uniforms.chipGlow > 0) pass.draw(glass, { firstInstance: 1 });
-      for (const { spark, instances } of flights) pass.draw(spark, { instances });
+      for (const { sparks, call } of flying) pass.draw(sparks, { indirect: call });
     });
   };
   function redraw() {

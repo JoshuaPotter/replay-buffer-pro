@@ -58,8 +58,10 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let hovered: Element | null = null;
   const states = buttons.map(() => ({ press: 0, speed: 0, hover: 0, on: 1, held: 0, glint: -1 }));
   let ripples: { x: number; y: number; start: number; strength: number }[] = [];
-  let bursts: { start: number; reach: number; seed: number; box: Box; chip: Box }[] = [];
+  // Each save takes the older of the two slots, so a burst keeps its slot while it lasts.
+  const bursts: { start: number; reach: number; seed: number; box: Box; chip: Box }[] = [];
   let seed = 0;
+  let savedAt = -Infinity;
 
   const lamp: Point = { x: 0, y: 0 };
   let pointer: Point | undefined; // on the page
@@ -117,7 +119,9 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     const state = stateOf(key);
     if (state) state.glint = now;
     // A longer clip draws dots from further out: about 130 px for 15 seconds, 330 for 6 hours.
-    bursts = [{ start: now, reach: 90 + 20 * Math.log2(1 + seconds / 5), seed: ++seed, box, chip: clipBox }, ...bursts].slice(0, BURSTS);
+    seed++;
+    savedAt = now;
+    bursts[seed % BURSTS] = { start: now, reach: 90 + 20 * Math.log2(1 + seconds / 5), seed, box, chip: clipBox };
     glowing = true;
   });
   on('demo:refused', () => { ripples = ripples.slice(0, -1); });
@@ -174,12 +178,11 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       });
 
       ripples = ripples.filter((r) => now - r.start < RIPPLE_LIFE);
-      bursts = bursts.filter((b) => now - b.start < BURST_LIFE);
-      const age = bursts.length ? now - bursts[0].start : Infinity;
+      const age = now - savedAt;
       if (age > 0.85) glowing = false;
       const wasGlow = chipGlow;
       chipGlow = approach(chipGlow, glowing && age > 0.5 ? 1 : 0, glowing ? 12 : 3.5, dt);
-      busy ||= ripples.length > 0 || bursts.length > 0 || chipGlow !== wasGlow;
+      busy ||= ripples.length > 0 || age < BURST_LIFE || chipGlow !== wasGlow;
 
       // Left alone, the lamp drifts slowly by the panel's top right corner.
       const drift = still ? 0 : now;
@@ -226,12 +229,12 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
         return [r.x, r.y, age * RIPPLE_SPEED, r.strength * (1 - age / RIPPLE_LIFE) ** 2];
       });
     },
-    // The saves whose dots are away from the wave, newest first, for hero-burst.wgsl.
+    // The saves whose dots are away from the wave, for hero-burst.wgsl. No reach when a slot is free.
     get bursts() {
       return Array.from({ length: BURSTS }, (_, i) => {
         const b = bursts[i];
-        if (!b) return { dock: NONE, chip: NONE, age: 0, seed: 0, reach: 0 };
-        return { dock: b.box, chip: b.chip, age: now - b.start, seed: b.seed, reach: now - b.start < BURST_LIFE ? b.reach : 0 };
+        if (!b || now - b.start >= BURST_LIFE) return { dock: NONE, chip: NONE, age: 0, seed: 0, reach: 0 };
+        return { dock: b.box, chip: b.chip, age: now - b.start, seed: b.seed, reach: b.reach };
       });
     },
     flying: (age: number) => age < FLYING,

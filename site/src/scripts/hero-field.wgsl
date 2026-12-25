@@ -4,12 +4,10 @@
 // they are, so the clouds read as soft clusters of grain. hero-dock.wgsl draws the dock over it.
 import { saturate } from "@vgpu/wgsl-std/math";
 import { SILVER } from "./glass.wgsl";
-import { Params, breath, flareDistance, calm, dotIn, fade } from "./hero-common.wgsl";
+import { Params, breath, flareDistance, calm, dotIn, fade, STRENGTH } from "./hero-common.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var dotMap: texture_2d<f32>; // each cell's dot, from hero-dots.wgsl
-
-const STRENGTH = 0.6; // of the whole field, under the copy
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let p = uv * params.size / params.dpr; // CSS px

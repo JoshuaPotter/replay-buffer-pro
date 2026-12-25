@@ -7,7 +7,7 @@ import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
 import { Params, dotThrough, frosted } from "./hero-common.wgsl";
 import { SILVER, FLAT, Lamp, bevelled, glassLight } from "./glass.wgsl";
-import { boxField } from "./hero-shapes.wgsl";
+import { SHEET_RADIUS, boxField } from "./hero-shapes.wgsl";
 
 struct Dock {
   sheet: vec4f,       // the glass: left, top, width, height
@@ -28,8 +28,7 @@ struct Dock {
 
 const ROOM = 48.0;         // how far past its box a piece can draw
 const LAMP_EM = 170.0;
-const SHEET_RADIUS = 24.0; // PluginDemo.astro has copies of both radii
-const KEY_RADIUS = 19.0;
+const KEY_RADIUS = 19.0;   // PluginDemo.astro has a copy
 const SHEET_BEVEL = 11.0;
 const KEY_BEVEL = 5.0;
 const LENS = 3.6;          // how far the sheet's edge bends the dots, under half its bevel
@@ -73,12 +72,12 @@ fn button(p: vec2f, i: u32, grain: f32) -> vec4f {
   let x = saturate(-k.x / KEY_BEVEL);
   var facet = FLAT;
   if (x < 1.0) { facet = bevelled(x, -k.yz, LAMP_EM); }
-  let behind = frosted(dotMap, params.origin, p + facet.bend * 0.4) * 0.1 + 0.035 + 0.05 * state.y;
+  let behind = frosted(dotMap, params.origin, p + facet.bend * 0.4) * 0.1 + 0.035 + 0.035 * state.y;
   var body = glassLight(Lamp(dock.lamp, LAMP_EM), p, -k.x, facet, params.time, behind, 0.3);
   // The glow starts under the pointer and fills the button.
   let source = clamp(dock.lamp, box.xy, box.xy + box.zw);
   let spread = length(p - source) / (20.0 + 110.0 * max(state.x, 0.0));
-  body += SILVER * 0.2 * state.x * exp(-spread * spread);
+  body += SILVER * 0.1 * state.x * exp(-spread * spread);
   // A glint crosses it while its clip is written.
   if (state.w > 0.0) {
     let s = (p.x - box.x + (p.y - box.y) * 0.5) / (box.z + box.w * 0.5) - state.w * 1.5 + 0.25;

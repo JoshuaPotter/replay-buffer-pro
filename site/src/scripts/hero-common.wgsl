@@ -16,6 +16,7 @@ export struct Params {
   stacked: f32,    // 1 where the copy sits above the dock instead of beside it
 }
 
+export const STRENGTH = 0.6; // of the whole field, under the copy
 const TAU = 6.2831853;
 const BREATH = 7.0;   // seconds per pulse
 

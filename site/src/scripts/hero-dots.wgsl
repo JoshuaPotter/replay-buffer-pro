@@ -45,7 +45,7 @@ fn ripples(p: vec2f, n: f32) -> f32 {
   return sum * (0.3 + 0.7 * n);
 }
 
-// A cell's dot: its silver colour, and its radius in cells, or -1 less its radius while it is away.
+// A cell's dot: its silver colour, and its radius in cells.
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let t = params.time;
   // Each dot samples the field at its centre.
@@ -62,9 +62,7 @@ fn ripples(p: vec2f, n: f32) -> f32 {
   // A soft diagonal glint that sweeps slowly across the clouds, like light on brushed metal.
   let band = dot(cell.centre, vec2f(0.0035, 0.0018)) - t * 0.12 + f.n * 1.5 + cell.grain * 0.2;
   let sheen = pow(0.5 + 0.5 * sin(band), 8.0) * (0.25 + 0.35 * f.core) * (0.85 + 0.3 * breath(t));
-  var radius = dotRadius(cell.grain, lum);
   let index = vec2i(floor(position.xy)) + params.origin;
-  let here = min(presence(bursts[0], index, cell.centre), presence(bursts[1], index, cell.centre));
-  radius = select(radius * here, -1.0 - radius, here < 0.0);
+  let radius = dotRadius(cell.grain, lum) * min(presence(bursts[0], index, cell.centre), presence(bursts[1], index, cell.centre));
   return vec4f(tone * mix(SILVER_DARK, SILVER_LIGHT, lum) * (1.0 + sheen), radius);
 }
