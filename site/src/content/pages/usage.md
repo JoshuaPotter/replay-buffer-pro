@@ -154,9 +154,7 @@ Without a window title, `%TITLE` becomes the text in **Default title**. That is 
 
 Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty field goes back to its default. The date and time are when you press save.
 
-A clip that gets exactly the name OBS gave the replay takes the place of the full-length file. To name clips the way OBS does, include its **Replay Buffer Filename Prefix** (`Replay` to begin with) and suffix, for example `Replay %CCYY-%MM-%DD %hh-%mm-%ss`. If OBS's filename format has folders, use only the part after the last `/`. With **Generate File Name without Space** on, write `_` for each space. Keep the time in such a format, because OBS overwrites files that have the name it picks for a replay.
-
-If another tool looks for files ending in `_trimmed`, end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names are then numbered `_trimmed_2`, `_trimmed_3` and so on. This is not enough for Smart Replay Mover, which looks for OBS's name plus `_trimmed`, so leave the option off with it.
+If another tool looks for files ending in `_trimmed`, end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names are then numbered `_trimmed_2`, `_trimmed_3` and so on. This is not enough for Smart Replay Mover, which looks for OBS's name plus `_trimmed`, so leave the option off if you rely on that tool. [Smart Replay Mover issue #44](https://github.com/SlonickLab/Smart-Replay-Mover/issues/44) tracks support for custom names.
 
 The option is off by default. Replays saved with **Save Replay Buffer** or outside the plugin keep the name OBS gives them.
 
