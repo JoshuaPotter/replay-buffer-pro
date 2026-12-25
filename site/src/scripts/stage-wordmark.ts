@@ -7,7 +7,8 @@ import stageShader from './stage-wordmark.wgsl';
 import { visibleLoop } from './visible-loop';
 import type { Step } from './visible-loop';
 
-const SOFT_TEXEL = 4; // CSS px per texel of the clouds and light passes
+const CLOUD_TEXEL = 4; // CSS px per texel of the clouds pass
+const LIGHT_TEXEL = 5; // and of the light pass, which costs more and is softer
 
 // Draws the footer's wordmark as bevelled glass over the hero's particle clouds. An unseen lamp
 // follows the mouse, lights the glass and throws rays off the letters' outlines. The DOM text gives
@@ -85,7 +86,8 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
     if (w === width && h === height && ratio === dpr) return;
     [width, height, dpr] = [w, h, ratio];
     target.resize([Math.round(w * ratio), Math.round(h * ratio)]);
-    for (const map of [cloudMap, lightMap]) map.resize([Math.ceil(w / SOFT_TEXEL), Math.ceil(h / SOFT_TEXEL)]);
+    cloudMap.resize([Math.ceil(w / CLOUD_TEXEL), Math.ceil(h / CLOUD_TEXEL)]);
+    lightMap.resize([Math.ceil(w / LIGHT_TEXEL), Math.ceil(h / LIGHT_TEXEL)]);
     sky.set({ params: { size: [w, h] } });
     cloudTime = lightTime = -Infinity;
     beams.set({ params: { size: [w, h] } });
@@ -94,7 +96,7 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   };
 
   // Lamp position across the canvas, 0..1 each way.
-  const rest = { x: 0.78, y: 0.5 };
+  const rest = { x: 0.78, y: 0.68 };
   const lamp = { ...rest };
   let pointer: { x: number; y: number } | undefined;
 

@@ -68,15 +68,17 @@ const columns: { heading: string; links: FooterLink[] }[] = [
         </div>
       ))}
     </div>
-
-    <div class="footer-bottom">
-      <p>© <span class="year"></span> Replay Buffer Pro. Licensed under GPL v2 or later.</p>
-      <p class="footer-disclaimer">Replay Buffer Pro is an independent project, not affiliated with, endorsed by, or sponsored by OBS Studio or its developers. All product names and trademarks are the property of their respective owners.</p>
-      <p><a class="footer-top" href="#top">Back to top</a></p>
-    </div>
   </div>
 
-  <StageWordmark />
+  <StageWordmark>
+    <div class="container">
+      <div class="footer-bottom">
+        <p>© <span class="year"></span> Replay Buffer Pro. Licensed under GPL v2 or later.</p>
+        <p class="footer-disclaimer">Replay Buffer Pro is an independent project, not affiliated with, endorsed by, or sponsored by OBS Studio or its developers. All product names and trademarks are the property of their respective owners.</p>
+        <p><a class="footer-top" href="#top">Back to top</a></p>
+      </div>
+    </div>
+  </StageWordmark>
 </footer>
 
 <style>

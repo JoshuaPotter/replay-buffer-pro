@@ -1,5 +1,5 @@
 // The footer's wordmark: letters of bevelled glass over the hero's halftone clouds, which fill the
-// canvas and fade out toward the bottom. A lamp of two rings, one inside the other, gives the glass its highlights and the
+// canvas and fade in from the top. A lamp of two rings, one inside the other, gives the glass its highlights and the
 // light it bends and splits; it also lights the letters' outlines, whose rays come from
 // stage-light.wgsl. The lamp itself is never drawn. All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
@@ -25,21 +25,31 @@ const SILVER = vec3f(0.9, 0.94, 1.0);
 const LAMP = 0.55;      // lamp radius in em
 const INNER = 0.2;      // radius of its inner ring in em
 const LAMP_POWER = 0.315;
-const PARTICLES = 1.15; // strength of the clouds at the top edge
+const PARTICLES = 0.9;  // brightness of the dots, next to the hero's
+const SCATTER = 0.03;   // how full the gaps between the clouds are
 
-fn density(p: vec2f) -> f32 {
-  return saturate(textureSampleLevel(cloudMap, linear, p / params.size, 0.0).r * 0.7 + 0.02);
+// The clouds behind the letters, 0..1.
+fn cloudAt(p: vec2f) -> f32 {
+  return textureSampleLevel(cloudMap, linear, p / params.size, 0.0).r;
 }
 
-// Full strength at the top edge, falling behind the letters to nothing at the bottom.
-fn fade(p: vec2f) -> f32 {
-  return PARTICLES * pow(saturate(1.0 - p.y / params.size.y), 1.3);
+// How far down the letters a point is, 0 at their top and above, 1 at the bottom of the canvas.
+fn depth(p: vec2f) -> f32 {
+  return saturate((p.y - letters.field.y) / (params.size.y - letters.field.y));
 }
 
+// One field of drifting clouds, loose and sparse where it fades in behind the footer's last row, thickening
+// toward the bottom until it looks like the hero's open field: the same density, and dots that brighten
+// with the cloud around them. Weighted by eye, because the letters cover most of the lower half.
 fn particles(p: vec2f) -> vec3f {
   let cell = dotAt(p);
-  let lum = density(cell.centre);
-  return mix(SILVER_DARK, SILVER_LIGHT, lum) * mix(0.3, 0.75, lum) * dotMask(cell, lum, params.dpr) * fade(p);
+  let rise = smoothstep(0.0, letters.field.y, cell.centre.y);
+  let gain = mix(0.12, 0.48, pow(depth(cell.centre), 1.4));
+  let lum = rise * (cloudAt(cell.centre) * gain + SCATTER);
+  // An unlit dot still leaves a speck, half covered by the antialiasing, which would show as a grid.
+  if (lum < cell.grain * 0.9) { return vec3f(0.0); }
+  let fade = mix(0.85, 1.0, saturate(cell.centre.y / params.size.y));
+  return PARTICLES * fade * mix(SILVER_DARK, SILVER_LIGHT, lum) * mix(0.3, 0.75, lum) * dotMask(cell, lum, params.dpr);
 }
 
 // The lamp as the letters see it: a soft ring and the bloom around it, with a fainter inner ring and a
@@ -111,7 +121,7 @@ fn glint(p: vec2f, n: vec3f, radius: f32) -> vec2f {
   // Where refracted light and highlight overlap, roll off instead of clipping to white.
   var lit = through * 0.9 + lampSpec * 1.5;
   lit = lit / (1.0 + 0.6 * lit);
-  var glass = SILVER * (0.075 + lit + density(p + bend) * fade(p) * 0.225);
+  var glass = SILVER * (0.075 + lit + cloudAt(p + bend) * depth(p) * 0.19);
   glass += SILVER * (topSpec * 0.42 + sheen * (0.08 + 0.3 * (1.0 - x)) + rim * (0.24 + 0.5 * reach));
   return vec4f(mix(open, glass, inside) + light, 1.0);
 }

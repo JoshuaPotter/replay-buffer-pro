@@ -23,6 +23,7 @@ const OUTLINE = 0.017; // half width of a lit outline in em
   let em = letters.em;
   let to = params.lamp - p;
   let far = length(to) / em;
+  if (far > 4.0) { return vec4f(0.0); } // too far from the lamp for its rays to show
   let ray = to / max(far, 0.001) * min(far, LENGTH);
 
   // Walk toward the lamp and add up the lit outlines on the way. The steps grow with the distance,

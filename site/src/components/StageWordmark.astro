@@ -1,11 +1,13 @@
 ---
 // The footer's closing wordmark, rendered with vgpu (WebGPU): bevelled glass over the hero's
 // particle clouds. The text sets the letters' size and position and is the fallback: it hides
-// only once the canvas has drawn.
+// only once the canvas has drawn. The slot goes on top of the canvas, above the letters, so
+// the particles fade in behind it.
 ---
-<div class="stage" data-stage aria-hidden="true">
-  <canvas class="stage-canvas" data-stage-canvas></canvas>
-  <div class="stage-type">
+<div class="stage" data-stage>
+  <canvas class="stage-canvas" data-stage-canvas aria-hidden="true"></canvas>
+  <div class="stage-over"><slot /></div>
+  <div class="stage-type" aria-hidden="true">
     <div><span data-stage-line>REPLAY</span></div>
     <div><span data-stage-line>BUFFER</span></div>
     <div><span data-stage-line>PRO</span></div>
@@ -16,9 +18,7 @@
   .stage {
     position: relative;
     container-type: inline-size;
-    border-top: 1px solid var(--border);
     overflow: hidden;
-    user-select: none;
   }
   .stage-canvas {
     position: absolute;
@@ -29,8 +29,10 @@
     opacity: 0;
     transition: opacity 1.2s ease;
   }
+  .stage-over { position: relative; }
   .stage-type {
     position: relative;
+    user-select: none;
     display: grid;
     justify-content: start;
     column-gap: .2em;
