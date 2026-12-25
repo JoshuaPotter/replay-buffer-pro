@@ -27,6 +27,8 @@
 </style>
 
 <script>
+  import { showDemo } from '../scripts/show-demo';
+
   // vgpu is about 56 KB gzipped, so only browsers with WebGPU download it.
   const canvases = document.querySelectorAll<HTMLCanvasElement>('[data-hero-field]');
   if ('gpu' in navigator && canvases.length) {
@@ -36,5 +38,7 @@
       const [anchor, copy, demo] = [find('data-hero-flare'), find('data-hero-calm'), find('data-demo')];
       if (anchor && copy && demo) void initHeroField(canvas, anchor, copy, demo);
     });
+  } else {
+    document.querySelectorAll<HTMLElement>('[data-demo]').forEach(showDemo);
   }
 </script>

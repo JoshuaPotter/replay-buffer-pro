@@ -58,13 +58,13 @@ fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
 }
 
 // The glass's colour, `d` px in from its edge. `behind` is the light showing through it, and `face`
-// how much of the lamp its flat part shows, 0..1: at 0 the light only catches the edges, and the
-// light overhead is faint: along the top of a wide piece it would show as a white bar.
+// 1 for small pieces like letters or 0 for wide ones. A wide piece shows the lamp only where its
+// bevel bends it, at half the strength: a glint on it would show as a bar along the edge.
 export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behind: f32, face: f32) -> vec3f {
-  // A slow glint across the faces, like the hero's sheen.
-  let sheen = pow(0.5 + 0.5 * sin(dot(p, vec2f(0.0042, 0.0021)) - time * 0.35), 24.0);
-  // A flat face that shows none of the lamp has only this and what is behind it.
-  if (face == 0.0 && facet.x >= 1.0) { return SILVER * (0.075 + behind + sheen * 0.08); }
+  // A flat face that shows none of the lamp has only what is behind it.
+  if (face == 0.0 && facet.x >= 1.0) { return SILVER * (0.075 + behind); }
+  // A slow glint across the faces, like the hero's sheen. On wide pieces it would distract.
+  let sheen = face * pow(0.5 + 0.5 * sin(dot(p, vec2f(0.0042, 0.0021)) - time * 0.35), 24.0);
   let n = facet.n;
   var through: vec3f;
   if (facet.x < 1.0) {
@@ -77,10 +77,11 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
   }
   // Squared, so the lamp's light is gone before the bevel ends and leaves no second band there.
   let shown = mix((1.0 - facet.x) * (1.0 - facet.x), 1.0, face);
-  through *= shown;
+  through *= shown * mix(0.5, 1.0, face);
 
   let ring = glint(lamp, p, n, LAMP);
-  let lampSpec = (ring.x + 0.6 * glint(lamp, p, n, INNER).x) * shown;
+  var lampSpec = 0.0;
+  if (face > 0.0) { lampSpec = (ring.x + 0.6 * glint(lamp, p, n, INNER).x) * face; }
   // A soft light overhead catches the top edges.
   let topSpec = pow(saturate(dot(n, normalize(vec3f(0.12, -0.75, 0.65)))), 14.0);
   let rim = 1.0 - smoothstep(0.0, 1.6, d);
@@ -89,5 +90,5 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
   var lit = through * 0.9 + lampSpec * 1.5;
   lit = lit / (1.0 + 0.6 * lit);
   return SILVER * (0.075 + lit + behind
-    + topSpec * mix(0.07, 0.42, face) + sheen * (0.08 + mix(0.0, 0.3, face) * (1.0 - facet.x)) + rim * (0.24 + 0.5 * ring.y));
+    + topSpec * 0.42 * face + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * mix(0.16 + 0.25 * ring.y, 0.24 + 0.5 * ring.y, face));
 }

@@ -5,6 +5,8 @@ const RIPPLES = 4; // and `rings` in hero-dots.wgsl
 const RIPPLE_SPEED = 620; // CSS px per second
 const RIPPLE_LIFE = 1.3; // seconds
 const GLOW_AFTER = 0.75; // seconds until a new clip has opened into its row, clip-out in PluginDemo.astro
+const KEY_RADIUS = 10; // corners of a button or a clip, --glass-key-radius in PluginDemo.astro
+export const CLIPS = 2; // most saved clips on the list, MAX_CLIPS in plugin-demo.ts
 const MOVE_TIME = 0.35; // seconds the page may still animate after a layout event
 
 type Box = [number, number, number, number]; // left, top, width, height in CSS px
@@ -38,12 +40,15 @@ interface Panel {
   bevel: number;
   box: Box;
   keys: Box[]; // its buttons, from its corner
+  alpha: number;
+  shadow: number;
+  top: number; // nothing of it shows above this
 }
 
 const panelOf = (el: HTMLElement, buttons: string, radius: number, bevel: number): Panel => {
   const found = [...el.querySelectorAll<HTMLButtonElement>(buttons)].slice(0, KEYS);
   const states = found.map(() => ({ press: 0, speed: 0, hover: 0, on: 1, held: 0 }));
-  return { el, buttons: found, states, radius, bevel, box: NONE, keys: [] };
+  return { el, buttons: found, states, radius, bevel, box: NONE, keys: [], alpha: 1, shadow: 0.6, top: -1e4 };
 };
 
 // A button's box from its panel's corner. Offsets ignore the scale of a button being pressed.
@@ -55,6 +60,14 @@ const keyBox = (button: HTMLElement, panel: HTMLElement): Box => {
     y += el.offsetTop;
   }
   return [x, y, button.offsetWidth, button.offsetHeight];
+};
+
+// The part of an element that its animated `clip-path: inset(…)` leaves, and the radius of its corners.
+const insetBox = ([x, y, w, h]: Box, clipPath: string, radius: number): [Box, number] => {
+  const [, sides, round] = clipPath.match(/^inset\(([^r)]*)(?:round ([\d.]+)px)?/) ?? [];
+  if (!sides) return [[x, y, w, h], radius];
+  const [top, right = top, bottom = top, left = right] = sides.trim().split(/\s+/).map(parseFloat);
+  return [[x + left, y + top, w - left - right, h - top - bottom], round ? Number(round) : radius];
 };
 
 // Follows the simulated plugin (PluginDemo.astro) for the hero's shaders: where its panels and their
@@ -73,6 +86,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   const window_ = panelOf(properties, '.button-box .push', 24, 28);
   const box = panelOf(message, '.message-buttons .push', 24, 28);
   const panels = [dock, strip, window_, box];
+  let saved: Panel[] = []; // the clips on the list, newest first
   const phone = matchMedia('(max-width: 47.99rem)');
   // The bottom sheet the window becomes on a phone paints itself.
   const isOpen = (panel: Panel) =>
@@ -81,7 +95,6 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let now = 0;
   let movingUntil = MOVE_TIME;
   let apart = false; // whether the dock floats, on a canvas of its own
-  let clipBox = NONE;
   let opened = 0; // how far the newest clip's edge has lit up
   let chipGlow = 0;
   let hovered: Element | null = null;
@@ -108,8 +121,16 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       panel.box = boxOf(panel.el);
       panel.keys = panel.buttons.map((button) => keyBox(button, panel.el));
     }
-    const list = boxOf(clips);
-    clipBox = [list[0], list[1], list[2], clips.querySelector<HTMLElement>('.clip-chip')?.offsetHeight ?? 36];
+    // CSS animates the clips, and their glass follows.
+    saved = [...clips.children].slice(0, CLIPS).map((el) => {
+      const panel = saved.find((clip) => clip.el === el) ?? panelOf(el as HTMLElement, 'button', KEY_RADIUS, 10);
+      const style = getComputedStyle(el);
+      [panel.box, panel.radius] = insetBox(boxOf(el), style.clipPath, KEY_RADIUS);
+      panel.alpha = Number(style.opacity);
+      panel.shadow = 0; // it would darken the next clip
+      panel.top = strip.box[1] + strip.box[3];
+      return panel;
+    });
   };
 
   // A save's ring of light spreads from the part of the track it lit.
@@ -168,7 +189,8 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     step(t: number): boolean {
       const dt = still ? Infinity : Math.min(t - now, 0.1);
       now = t;
-      const moving = now <= movingUntil || still;
+      const clipsMove = clips.childElementCount !== saved.length || (saved.length > 0 && clips.getAnimations({ subtree: true }).length > 0);
+      const moving = now <= movingUntil || clipsMove || still;
       if (moving) read();
 
       demo.classList.add('is-lit');
@@ -221,15 +243,17 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     // Every panel on screen, back to front, for hero-dock.wgsl. One that can lie over the page's text
     // has a canvas of its own, which moves with it.
     get panels() {
-      return panels.filter(isOpen).map((panel) => ({
+      return [dock, strip, ...saved, ...[window_, box].filter(isOpen)].map((panel) => ({
         canvas: panel === dock && !apart ? null : panel.el.querySelector<HTMLCanvasElement>('.glass-canvas'),
         uniforms: {
           box: panel.box,
-          chip: clipBox,
           lamp: [lamp.x, lamp.y],
           radius: panel.radius,
           bevel: panel.bevel,
-          chipGlow: panel === strip ? chipGlow : 0,
+          glow: panel === saved[0] ? chipGlow : 0,
+          alpha: panel.alpha,
+          shadow: panel.shadow,
+          top: panel.top,
           keys: Array.from({ length: KEYS }, (_, i) => panel.keys[i] ?? NONE),
           states: Array.from({ length: KEYS }, (_, i) => {
             const s = panel.states[i];

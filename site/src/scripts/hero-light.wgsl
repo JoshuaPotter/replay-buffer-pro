@@ -47,5 +47,5 @@ fn outlineAt(p: vec2f) -> f32 {
   }
   // Raising the contrast thins the haze. Nothing is left where the pass ends.
   let rim = min(uv, 1.0 - uv) * light.area.zw;
-  return vec4f(pow(rays * 3.25, 1.35) * 0.5 * smoothstep(0.0, 60.0, min(rim.x, rim.y)), 0.0, 0.0, 1.0);
+  return vec4f(pow(rays * 3.25, 1.35) * 0.25 * smoothstep(0.0, 60.0, min(rim.x, rim.y)), 0.0, 0.0, 1.0);
 }

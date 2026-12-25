@@ -5,7 +5,8 @@ import heroFieldShader from './hero-field.wgsl';
 import dockShader from './hero-dock.wgsl';
 import frostShader from './hero-frost.wgsl';
 import lightShader from './hero-light.wgsl';
-import { followDock } from './hero-dock';
+import { CLIPS, followDock } from './hero-dock';
+import { showDemo } from './show-demo';
 import { visibleLoop } from './visible-loop';
 import type { Step } from './visible-loop';
 
@@ -71,6 +72,7 @@ export async function initHeroField(
   try {
     gpu = await init({ powerPreference: 'low-power' });
   } catch {
+    showDemo(demo);
     return;
   }
 
@@ -100,8 +102,8 @@ export async function initHeroField(
     label: 'hero-light',
     set: { light: { area: [0, 0, 1, 1], ...dock.rays, em: LAMP_EM } },
   });
-  // A panel's sheet of glass, the light around a new clip, then its buttons. The dock and the buffer's
-  // strip draw on the hero; a panel that can lie over the page's text, on a canvas inside itself.
+  // A panel's sheet of glass, its buttons, then the light around a new clip. The dock, the buffer's strip
+  // and the saved clips draw on the hero; a panel that can lie over the page's text, on a canvas inside itself.
   const glass = (label: string) => draw(gpu, {
     label,
     shader: dockShader,
@@ -109,7 +111,7 @@ export async function initHeroField(
     blend: 'premultiplied',
     set: { params, panel: dock.panels[0].uniforms, rayArea: [0, 0, 1, 1], lightMap, linear, origin: [0, 0], frost },
   });
-  const onHero = [glass('hero-dock'), glass('hero-strip')];
+  const onHero = Array.from({ length: 2 + CLIPS }, () => glass('hero-dock'));
   const apart = new Map(dock.canvases.map((canvas) => [
     canvas,
     { target: surface(gpu, canvas, { autoResize: false, alphaMode: 'premultiplied', clearColor: [0, 0, 0, 0] }), draw: glass('hero-panel') },
@@ -196,10 +198,10 @@ export async function initHeroField(
     const covered = !panels[0].canvas && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0];
     field.set({ params: { time: t, reveal, covered } });
     here.forEach(({ uniforms }, i) => onHero[i].set({ params: { time: t, reveal }, panel: uniforms }));
-    const paint = (pass: FramePass, glass: Draw, { keys, chipGlow }: { keys: number[][]; chipGlow: number }) => {
+    const paint = (pass: FramePass, glass: Draw, { keys, glow }: { keys: number[][]; glow: number }) => {
       pass.draw(glass, { firstInstance: 0 });
       pass.draw(glass, { firstInstance: 2, instances: keys.length });
-      if (chipGlow > 0) pass.draw(glass, { firstInstance: 1 });
+      if (glow > 0) pass.draw(glass, { firstInstance: 1 });
     };
     f.pass(target, (pass) => {
       pass.draw(field);
@@ -233,7 +235,10 @@ export async function initHeroField(
   });
 
   // The dock hands its painting over in the frame that first paints it, so it never blinks.
-  const show = () => canvas.classList.add('is-ready');
+  const show = () => {
+    canvas.classList.add('is-ready');
+    showDemo(demo);
+  };
   // Reduced motion: still frames, drawn only when the page changes.
   if (still) {
     started = true;

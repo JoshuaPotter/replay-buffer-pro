@@ -1,6 +1,6 @@
 // A panel of the hero's plugin demo in the footer's glass: one bevelled sheet, and buttons of the same
-// glass on it. The dock, the buffer's strip, the properties window and the message box each draw with
-// it. Text, fields and icons are HTML on top of the canvas. The clouds show through the glass, and an
+// glass on it. The dock, the buffer's strip, the saved clips, the properties window and the message box
+// each draw with it. Text, fields and icons are HTML on top of the canvas. The clouds show through the glass, and an
 // unseen lamp that follows the mouse lights its edges. Each piece is a quad of its own, so the rest of
 // the hero costs nothing extra. All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
@@ -11,11 +11,13 @@ import { boxField } from "./hero-shapes.wgsl";
 
 struct Panel {
   box: vec4f,         // left, top, width, height
-  chip: vec4f,        // the newest saved clip
   lamp: vec2f,
   radius: f32,        // of its corners
   bevel: f32,
-  chipGlow: f32,
+  glow: f32,          // light along the outline, for a new clip
+  alpha: f32,
+  shadow: f32,
+  top: f32,           // nothing shows above this, so a clip can come out from under the strip
   // Sized for every save button, KEYS in hero-dock.ts.
   keys: array<vec4f, 13>,   // buttons, from the panel's corner; no width when unused
   states: array<vec4f, 13>, // pressed, hovered and enabled, 0..1
@@ -50,7 +52,7 @@ fn surface(d: f32, inward: vec2f, bevel: f32) -> Facet {
 // The fine bright line the lamp draws along an edge near it, `d` px away.
 fn outline(p: vec2f, d: f32) -> f32 {
   if (abs(d) > 2.5) { return 0.0; }
-  return 1.0 - exp(-0.375 * exp(-d * d * 1.1) * lampReach(Lamp(panel.lamp, LAMP_EM), p));
+  return 1.0 - exp(-0.19 * exp(-d * d * 1.1) * lampReach(Lamp(panel.lamp, LAMP_EM), p));
 }
 
 // The light of the clouds behind the frosted glass, bent by its bevel.
@@ -61,7 +63,7 @@ fn through(p: vec2f, facet: Facet) -> f32 {
 // The sheet, `d` px outside its edge, and its soft shadow, which keeps the dots clear of it.
 fn sheet(p: vec2f, d: f32, away: vec2f, grain: f32) -> vec4f {
   let edge = 0.6 / params.dpr;
-  let shadow = 0.6 * exp(-max(d, 0.0) / 14.0) * (1.0 - smoothstep(ROOM - 20.0, ROOM, d));
+  let shadow = panel.shadow * exp(-max(d, 0.0) / 14.0) * (1.0 - smoothstep(ROOM - 20.0, ROOM, d));
   let cover = 1.0 - smoothstep(-edge, edge, d);
   // The field draws the rays off the outline, so past the edge this only makes up for the shadow. They
   // shine on over the glass, but fainter.
@@ -107,11 +109,10 @@ struct Piece {
   @location(1) @interpolate(flat) piece: u32,
 }
 
-// Instance 0 is the sheet, 1 the light around the newest clip, and from 2 on the buttons.
+// Instance 0 is the sheet, 1 the light along its outline, and from 2 on the buttons.
 @vertex fn vs_main(@builtin(vertex_index) vi: u32, @builtin(instance_index) piece: u32) -> Piece {
   var box = panel.box;
-  var room = ROOM;
-  if (piece == 1u) { box = panel.chip; }
+  var room = select(ROOM, 2.0, piece == 0u && panel.shadow == 0.0);
   if (piece >= 2u) {
     let key = panel.keys[piece - 2u];
     box = vec4f(panel.box.xy + key.xy, key.zw);
@@ -129,13 +130,14 @@ struct Piece {
 // Premultiplied colour. No alpha adds light.
 @fragment fn fs_main(in: Piece) -> @location(0) vec4f {
   let p = in.at;
+  if (p.y < panel.top) { discard; }
   if (in.piece == 1u) {
-    let d = abs(boxField(p, panel.chip, 6.0).x);
-    return vec4f(SILVER * panel.chipGlow * (0.3 * exp(-d * d * 0.5) + 0.05 * exp(-d / 9.0)), 0.0);
+    let d = abs(boxField(p, panel.box, panel.radius).x);
+    return vec4f(SILVER * panel.glow * panel.alpha * (0.2 * exp(-d * d * 0.5) + 0.05 * exp(-d / 9.0)), 0.0);
   }
   // A little grain keeps the soft light from banding.
   let grain = (unitFloat(pcg2d(vec2u(in.position.xy)).x) - 0.5) / 255.0;
   if (in.piece >= 2u) { return button(p, in.piece - 2u, grain) * params.reveal; }
   let edge = boxField(p, panel.box, panel.radius);
-  return sheet(p, edge.x, edge.yz, grain) * params.reveal;
+  return sheet(p, edge.x, edge.yz, grain) * panel.alpha * params.reveal;
 }

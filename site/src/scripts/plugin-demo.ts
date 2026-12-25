@@ -22,7 +22,6 @@ import {
 const WRITE_MS = 450;
 const MEMORY_WRITE_MS = 120;
 const FLOAT_MS = 240;
-const KEYFRAME_SECONDS = 2;
 const MAX_CLIPS = 2; // rows .clip-list has room for
 const LIT_MS = 1800; // how long the saved slice of the buffer and the new clip's edge stay lit
 const CLIP_STAYS_MS = 10_000;
@@ -197,7 +196,11 @@ function initDemo(root: HTMLElement) {
       // Not while someone is reading it
       if (item.matches(':hover')) return void window.setTimeout(leave, 1000);
       item.classList.add('is-leaving');
-      window.setTimeout(() => item.remove(), CLIP_FADE_MS);
+      emitter.emit('demo:layout', null);
+      window.setTimeout(() => {
+        item.remove();
+        emitter.emit('demo:layout', null);
+      }, CLIP_FADE_MS);
     };
     window.setTimeout(leave, CLIP_STAYS_MS);
   }
@@ -236,10 +239,9 @@ function initDemo(root: HTMLElement) {
     }
 
     const held = buffer.held(performance.now());
-    // A clip starts on the keyframe before the point asked for, here up to KEYFRAME_SECONDS early.
-    // A buffer that just started still saves what little it has.
-    const cut = requested + Math.random() * KEYFRAME_SECONDS;
-    const seconds = Math.max(1, Math.floor(full ? held : Math.min(cut, held)));
+    // A real clip starts on the keyframe before the point asked for, so it can run a little long. The
+    // demo leaves that out. A buffer that just started still saves what little it has.
+    const seconds = Math.max(1, Math.floor(full ? held : Math.min(requested, held)));
     const delay = reducedMotion.matches ? 0 : !full && settings.inMemoryClips ? MEMORY_WRITE_MS : WRITE_MS;
     const request = {
       at: new Date(),

@@ -122,6 +122,15 @@ import { formatClock } from '../scripts/demo/state';
     width: 100%;
     max-width: 27.5rem;
     margin: 0 auto;
+    /* Fades in with the field behind it (REVEAL in hero-field.ts), when show-demo.ts says so. If the
+       scripts are slow or fail, it comes in by itself. */
+    animation: stage-late .6s 1.5s linear backwards;
+  }
+  .plugin-ui-stage:global(.is-shown) { animation: stage-in .6s linear; }
+  @keyframes stage-late { from { opacity: 0; } }
+  @keyframes stage-in { from { opacity: 0; } }
+  @media (scripting: none), (prefers-reduced-motion: reduce) {
+    .plugin-ui-stage { animation: none; }
   }
 
   .plugin-ui-demo {
@@ -337,9 +346,10 @@ import { formatClock } from '../scripts/demo/state';
     gap: .75rem;
     height: 2.25rem;
     padding: 0 1.25rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--glass-rim);
     border-radius: var(--glass-key-radius);
-    background: var(--bg-raised);
+    background: var(--glass-pane);
+    color: var(--glass-text);
     font-size: .75rem;
     transition: opacity .6s ease;
   }
@@ -349,6 +359,7 @@ import { formatClock } from '../scripts/demo/state';
   .clip-list :global(.is-new > span) { animation: clip-text .3s .6s ease backwards; }
   .clip-list :global(.is-new ~ .clip-chip) { animation: clip-pushed .3s .2s cubic-bezier(.3, 0, .2, 1) backwards; }
   .clip-list :global(.clip-chip.is-leaving) { opacity: 0; }
+  .plugin-ui-stage:global(.is-lit) .clip-list :global(.clip-chip) { background: transparent; border-color: transparent; }
   @keyframes clip-out {
     from {
       transform: translateY(calc(-100% - .5rem));
@@ -379,7 +390,7 @@ import { formatClock } from '../scripts/demo/state';
   }
   .clip-list :global(.clip-length) {
     flex-shrink: 0;
-    color: var(--text-muted);
+    color: var(--glass-text-muted);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
