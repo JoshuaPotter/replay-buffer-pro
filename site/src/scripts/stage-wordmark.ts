@@ -77,6 +77,7 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   let maxDpr = 1.5;
   let cloudTime = -Infinity; // when the clouds were last drawn
   let lightTime = -Infinity; // and the rays
+  let lit = [0, 0]; // where the lamp was then
   // Called before every frame. Reading the size forces layout, so the canvas keeps up with the page
   // within the same frame.
   const fit = () => {
@@ -109,9 +110,11 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
       f.pass(cloudMap, sky);
     }
     const at = [lamp.x * width, lamp.y * height];
-    // The rays take the frames between, so at 60 fps no frame draws both.
-    if (!cloudsDue || t - lightTime > 0.025) {
+    // The rays take the frames between, so at 60 fps no frame draws both. They only change with the lamp.
+    const moved = lightTime < 0 || Math.hypot(at[0] - lit[0], at[1] - lit[1]) > 0.05;
+    if (moved && (!cloudsDue || t - lightTime > 0.025)) {
       lightTime = t;
+      lit = at;
       beams.set({ params: { lamp: at } });
       f.pass(lightMap, beams);
     }
