@@ -2,6 +2,13 @@
 
 What changed in each release of Replay Buffer Pro. Full release notes and downloads: https://github.com/JoshuaPotter/replay-buffer-pro/releases
 
+## 1.12.0 (2026-12-24)
+
+Name clips with your own filename format, and write HDR clips straight from memory.
+
+- **Custom filenames.** A new option on the Experimental page of the properties window names clips with a format instead of adding `_trimmed`, such as `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss`. Tokens cover the window title and program (Windows only), the capture source, the scene, and the date and time. Off by default. If another tool looks for `_trimmed` files, leave it off.
+- **HDR clips from memory.** Write clips straight from memory now works with Rec. 2100 PQ and HLG. Before, HDR saves wrote the whole buffer to disk and trimmed it.
+
 ## 1.11.0 (2026-11-14)
 
 Linux builds for Ubuntu and Flatpak OBS, and a move to OBS Studio 33.
