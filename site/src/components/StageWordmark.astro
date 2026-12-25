@@ -1,0 +1,75 @@
+---
+// The footer's closing wordmark, rendered with vgpu (WebGPU): bevelled glass over the hero's
+// particle clouds. The text sets the letters' size and position and is the fallback: it hides
+// only once the canvas has drawn.
+---
+<div class="stage" data-stage aria-hidden="true">
+  <canvas class="stage-canvas" data-stage-canvas></canvas>
+  <div class="stage-type">
+    <div><span data-stage-line>REPLAY</span></div>
+    <div><span data-stage-line>BUFFER</span></div>
+    <div><span data-stage-line>PRO</span></div>
+  </div>
+</div>
+
+<style>
+  .stage {
+    position: relative;
+    container-type: inline-size;
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+    user-select: none;
+  }
+  .stage-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .stage-type {
+    position: relative;
+    display: grid;
+    justify-content: start;
+    column-gap: .2em;
+    padding: var(--page-margin) var(--page-margin) .22em;
+    /* The longest line (BUFFER, about 3.6em) fills the width between the margins. */
+    font-size: calc((100cqw - 2 * var(--page-margin)) / 3.7);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: .8;
+    white-space: nowrap;
+    color: var(--gray-100);
+    transition: opacity 1.2s ease;
+  }
+  .stage.is-ready .stage-canvas { opacity: 1; }
+  .stage.is-ready .stage-type { opacity: 0; }
+
+  @media (min-width: 48rem) {
+    /* Two lines: BUFFER PRO is about 5.7em. */
+    .stage-type {
+      grid-template-columns: max-content max-content;
+      font-size: calc((100cqw - 2 * var(--page-margin)) / 5.75);
+    }
+    .stage-type > div:first-child { grid-column: 1 / -1; }
+  }
+</style>
+
+<script>
+  // Loads vgpu and starts the scene only as the footer comes near, and only with WebGPU.
+  if ('gpu' in navigator) {
+    document.querySelectorAll<HTMLElement>('[data-stage]').forEach((stage) => {
+      const canvas = stage.querySelector<HTMLCanvasElement>('[data-stage-canvas]');
+      if (!canvas) return;
+      const near = new IntersectionObserver(async ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        const { initStageWordmark } = await import('../scripts/stage-wordmark');
+        void initStageWordmark(stage, canvas);
+      }, { rootMargin: '800px' });
+      near.observe(stage);
+    });
+  }
+</script>

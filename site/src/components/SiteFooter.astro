@@ -1,5 +1,5 @@
 ---
-import DownloadSplit from './DownloadSplit.astro';
+import StageWordmark from './StageWordmark.astro';
 import Brand from './ui/Brand.astro';
 import ExternalLink from './ui/ExternalLink.astro';
 import { ISSUES_URL, PAGES, RELEASES_URL, REPO_URL, SECTION_LINKS } from '../data/site';
@@ -53,7 +53,6 @@ const columns: { heading: string; links: FooterLink[] }[] = [
       <div class="footer-brand-col">
         <Brand root={root} />
         <p class="footer-blurb">An OBS Studio plugin for saving replay buffer clips at any length, without re-encoding.</p>
-        <DownloadSplit variant="footer" />
       </div>
 
       {columns.map(({ heading, links }) => (
@@ -76,11 +75,13 @@ const columns: { heading: string; links: FooterLink[] }[] = [
       <p><a class="footer-top" href="#top">Back to top</a></p>
     </div>
   </div>
+
+  <StageWordmark />
 </footer>
 
 <style>
   .site-footer {
-    padding: clamp(3rem, 6vw, 4.5rem) 0 2rem;
+    padding-top: clamp(3rem, 6vw, 4.5rem);
     border-top: 1px solid var(--border);
   }
   .footer-grid {
@@ -128,7 +129,7 @@ const columns: { heading: string; links: FooterLink[] }[] = [
     cursor: pointer;
   }
   .footer-bottom {
-    padding-top: 2rem;
+    padding: 2rem 0;
     border-top: 1px solid var(--border);
     display: flex;
     flex-direction: column;

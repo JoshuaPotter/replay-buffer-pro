@@ -186,7 +186,6 @@ code.click-to-copy:hover svg {
   gap: .75rem;
   margin-top: 2rem;
 }
-.cta-row-center { justify-content: center; }
 /* ============================================================
    Surfaces and code panels
    Global, because Markdown pages render them too (lib/prose-plugin.ts).
