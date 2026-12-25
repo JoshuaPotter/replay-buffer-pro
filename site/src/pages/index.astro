@@ -8,16 +8,14 @@ import HeroField from '../components/HeroField.astro';
 import CodeSample from '../components/CodeSample.astro';
 import PluginDemo from '../components/PluginDemo.astro';
 import ButtonLink from '../components/ui/ButtonLink.astro';
-import Card from '../components/ui/Card.astro';
 import CopyCode from '../components/ui/CopyCode.astro';
 import ExternalLink from '../components/ui/ExternalLink.astro';
-import Issue from '../components/ui/Issue.astro';
 import JsonLd from '../components/ui/JsonLd.astro';
 import Section from '../components/ui/Section.astro';
 import Surface from '../components/ui/Surface.astro';
 import ArrowRight from '../icons/arrow-right.svg';
 import { clipButtons } from '../data/demo';
-import { AUTHOR, ISSUES_URL, LATEST_RELEASE_URL, RELEASES_URL, REPO_URL, SCREENSHOT_URL, SITE_URL, VERSION } from '../data/site';
+import { AUTHOR, LATEST_RELEASE_URL, RELEASES_URL, REPO_URL, SCREENSHOT_URL, SITE_URL, VERSION } from '../data/site';
 
 const softwareApplication = {
   "@context": "https://schema.org",
@@ -63,88 +61,36 @@ const sourceCode = {
   }
 };
 
-const installHowTo = {
-  "@context": "https://schema.org",
-  "@type": "HowTo",
-  "name": "How to Install Replay Buffer Pro for OBS Studio",
-  "description": "Step-by-step guide to install Replay Buffer Pro plugin for OBS Studio on Windows, macOS or Linux",
-  "totalTime": "PT5M",
-  "step": [
-    {
-      "@type": "HowToStep",
-      "position": 1,
-      "name": "Download Plugin",
-      "text": "Download the latest release of Replay Buffer Pro for your platform (Windows .zip, macOS .pkg, Linux .flatpak for Flatpak OBS Studio, or Ubuntu .deb for 24.04 or 26.04) from the link above.",
-      "url": LATEST_RELEASE_URL
-    },
-    {
-      "@type": "HowToStep",
-      "position": 2,
-      "name": "Close OBS Studio",
-      "text": "Make sure OBS Studio is completely closed before proceeding."
-    },
-    {
-      "@type": "HowToStep",
-      "position": 3,
-      "name": "Install the Plugin",
-      "text": "On Windows, extract the ZIP and copy the replay-buffer-pro folder to C:\\ProgramData\\obs-studio\\plugins\\. On macOS, open the .pkg and follow the installer, which installs to ~/Library/Application Support/obs-studio/plugins/ automatically. With OBS Studio from Flathub on Linux, install the .flatpak with flatpak install --user ./replay-buffer-pro-" + VERSION + "-x86_64.flatpak. On Ubuntu 24.04 or 26.04 with OBS Studio from its PPA, install the matching .deb with sudo apt install ./replay-buffer-pro-" + VERSION + "-x86_64-ubuntu24.04-linux-gnu.deb (or -ubuntu26.04-linux-gnu.deb).",
-      "url": LATEST_RELEASE_URL
-    },
-    {
-      "@type": "HowToStep",
-      "position": 4,
-      "name": "Restart OBS Studio",
-      "text": "Restart OBS Studio and open Docks → Replay Buffer Pro to get started."
-    }
-  ]
-};
-
 // Renders both the #faq section and the FAQPage JSON-LD, whose answers are
 // these HTML answers with the tags removed.
 const faq = [
   {
-    question: "How is this different from OBS Studio's default Replay Buffer?",
-    answer: `The default saves a single fixed duration clip. Replay Buffer Pro lets you save multiple customizable lengths on demand with buttons or hotkeys, and trims each one automatically.`
+    question: "How is Replay Buffer Pro different from OBS Studio's built-in replay buffer?",
+    answer: `OBS Studio's built-in replay buffer saves the whole buffer every time. Replay Buffer Pro works on top of it and saves only the length you pick, with a button and a hotkey for each length. See the <a href="compare/">full comparison</a>.`
   },
   {
-    question: "Why would I use this?",
-    answer: `It captures recent moments from your stream or recording in whatever length you need, without manual clipping. It behaves like the "Save Recent Gameplay" feature on Xbox and PlayStation — press once, get a trimmed clip ready for TikTok, YouTube Shorts, or Instagram Reels.`
+    question: "Who is Replay Buffer Pro for?",
+    answer: `Anyone who uses OBS Studio and wants clips of different lengths: streamers and players saving highlights, coaches reviewing matches, teachers cutting lessons, and testers capturing a bug right after it happens. It works like "Save Recent Gameplay" on Xbox and PlayStation.`
   },
   {
-    question: "Does it re-encode video?",
-    answer: `No. Trimming is a stream copy through FFmpeg's libavformat — the equivalent of <code>-c copy</code> — so it is fast and lossless.`
+    question: "Does Replay Buffer Pro re-encode video?",
+    answer: `No. It copies the video and audio streams with FFmpeg's libavformat, the equivalent of <code>-c copy</code>, so quality does not change. The tradeoff is that a clip starts on a keyframe, so it can run <a href="usage/#clip-length">slightly longer</a> than you asked for.`
   },
   {
     question: "Does saving a short clip write the whole buffer to disk?",
-    answer: `By default, yes, briefly. OBS Studio's replay buffer saves as one complete file, so the full buffer is written first, then Replay Buffer Pro trims a copy to the length you chose and deletes the full-length file. Each save writes the same amount as OBS Studio's own Save Replay, plus the short trimmed clip. For example, a 15-minute buffer at 40 Mbps is about 4.5 GB per save, which is small next to the rated write endurance of a modern SSD. If you save often at high bitrates, keep the buffer length modest or point your Replay Buffer save directory at another drive. To write only the clip, turn on <strong>Write clips straight from memory (experimental)</strong> on the <strong>Experimental</strong> page of <strong>Replay Buffer Pro Properties</strong> (version 1.10.0 or later). It works with MKV, MP4 and MOV in the common codecs, in SDR or HDR, and other formats still save through OBS. The tradeoffs: a clip that fails has no full-length file to fall back on, and tools that react to OBS's replay-saved event don't see these clips. See <a href="usage/#in-memory-clips">all formats and tradeoffs</a>.`
+    answer: `By default, yes. OBS Studio writes the full buffer, then Replay Buffer Pro writes the clip and deletes the full file. A 15-minute buffer at 40 Mbps is about 4.5 GB per save. An experimental option writes <a href="usage/#in-memory-clips">only the clip, straight from memory</a>, but a clip that fails then has no full-length file to fall back on.`
   },
   {
-    question: "Why are some save buttons disabled?",
-    answer: `Your configured buffer length is shorter than that clip length. Increase the buffer length, or choose a shorter clip.`
+    question: "Where are Replay Buffer Pro clips saved, and how are they named?",
+    answer: `In the same folder as OBS Studio's replays, with <code>_trimmed</code> added to the name, for example <code>Replay 2026-08-14 21-04-33_trimmed.mkv</code>. You can also name clips after the game, the scene and the time with <a href="custom-filenames/">custom filenames</a>.`
   },
   {
-    question: "Why can't I change the buffer length right now?",
-    answer: `The Replay Buffer is active. Stop it to adjust the length, then start it again.`
+    question: "Can I save OBS replay clips from a Stream Deck or another app?",
+    answer: `Yes. Have it press a save button's hotkey, or send a <code>SaveClip</code> request <a href="obs-websocket/">over obs-websocket</a> with any length from 1 second to 6 hours. There is also a <a href="integrations/">community Stream Deck plugin</a>.`
   },
   {
-    question: "Can I customize the save button durations?",
-    answer: `Yes. Use the properties (gear) button at the bottom of the dock, or <strong>Tools → Replay Buffer Pro Properties</strong>, to set each button's duration and hotkey.`
-  },
-  {
-    question: "Where are clips saved?",
-    answer: `In your OBS Studio Replay Buffer save directory, set in OBS Studio's Output settings.`
-  },
-  {
-    question: "Why do my clips end in _trimmed?",
-    answer: `Each trimmed clip keeps the name OBS Studio gave the replay, with <code>_trimmed</code> added before the extension, for example <code>Replay 2026-08-14 21-04-33_trimmed.mkv</code>. The full-length original is deleted once the trimmed clip is in place, so tools that sort or move replays should wait for the <code>_trimmed</code> file. Replays saved with <strong>Save Replay Buffer</strong> or with OBS Studio's own Save Replay keep their original name and length. To name clips with a format of your own, such as the game's title and the date, turn on <strong>Custom filenames</strong> on the <strong>Experimental</strong> page of <strong>Replay Buffer Pro Properties</strong>. See <a href="usage/#custom-filenames">custom filenames</a>.`
-  },
-  {
-    question: "Can other apps save clips through OBS WebSocket?",
-    answer: `Yes. Turn on the server in <strong>Tools → WebSocket Server Settings</strong>, then have your app send a <code>CallVendorRequest</code> with <code>vendorName</code> <code>replay-buffer-pro</code>, <code>requestType</code> <code>SaveClip</code> and <code>requestData</code> <code>{"duration": "2:00"}</code>. The duration can be seconds (<code>120</code>) or text such as <code>"5:22"</code>, <code>"1:05:00"</code> or <code>"1h30m"</code>, from 1 second to 6 hours. The Replay Buffer must be running, and asking for more than your buffer holds saves the whole buffer. See <a href="usage/#obs-websocket">how to use Replay Buffer Pro</a> for the full request and response format.`
-  },
-  {
-    question: "Is there a Linux version?",
-    answer: `Yes, for x86_64 Linux. With the Flatpak version of OBS Studio from Flathub, on any distribution, download the <code>.flatpak</code> and install it with <code>flatpak install --user</code>. With OBS Studio from the official <code>ppa:obsproject/obs-studio</code> on Ubuntu 24.04 or 26.04, download the matching <code>.deb</code> and install it with <code>apt</code>.`
+    question: "Does Replay Buffer Pro work on Linux?",
+    answer: `Yes, on x86_64 Linux with OBS Studio from Flathub, and on Ubuntu 24.04 or 26.04 with OBS Studio from its PPA. On Wayland, <a href="usage/#hotkeys">hotkeys generally don't reach OBS Studio</a> while another window has focus.`
   }
 ];
 
@@ -163,7 +109,7 @@ const faqPage = {
 
 const facts = [
   'No re-encoding',
-  'Trims in milliseconds',
+  'Trims automatically',
   'Up to 12 custom durations',
   'Hotkey for every button',
   'Windows, macOS & Linux',
@@ -193,7 +139,6 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     <JsonLd data={softwareApplication} />
     <JsonLd data={sourceCode} />
     <JsonLd data={faqPage} />
-    <JsonLd data={installHowTo} />
   </Fragment>
 
   <!-- ============ HERO ============ -->
@@ -208,7 +153,7 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
         </ExternalLink>
 
         <h1>Save the moment you didn't know you'd need</h1>
-        <p class="hero-lead">Replay Buffer Pro adds a dock to OBS Studio for saving the last 15 seconds — or the last 30 minutes — of whatever just happened. Trimmed instantly, without re-encoding.</p>
+        <p class="hero-lead">Replay Buffer Pro adds a dock to OBS Studio for saving the last 15 seconds — or the last 30 minutes — of whatever just happened. Trimmed automatically, without re-encoding.</p>
 
         <div class="cta-row">
           <DownloadSplit variant="hero" />
@@ -242,7 +187,7 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
         'No trip to Settings → Output — edit the length right in the dock',
       ]}
     >
-      <Fragment slot="statement"><strong>Keep a long buffer running</strong> and hit whichever save button matches what just happened. The plugin saves the buffer, then trims it back to exactly that button's duration.</Fragment>
+      <Fragment slot="statement"><strong>Keep a long buffer running</strong> and hit whichever save button matches what just happened. The plugin saves the buffer, then trims it to that button's duration.</Fragment>
       <Surface slot="media">
           <div class="timeline" role="img" aria-label="A 10 minute replay buffer with the last 30 seconds highlighted as the saved clip">
             <div class="timeline-head">
@@ -286,12 +231,12 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
       title="Never leave the game to clip"
       points={[
         'A hotkey for every duration, not just one save-all key',
-        'Search "Replay Buffer Pro" in OBS Settings → Hotkeys',
+        'Set them in Replay Buffer Pro Properties or OBS Settings → Hotkeys',
         'No alt-tab required',
       ]}
     >
-      <Fragment slot="statement"><strong>Every save button gets a hotkey.</strong> Bind them in OBS Studio's own hotkey settings and clip mid-broadcast without alt-tabbing or touching your mouse.</Fragment>
-      <Surface slot="media" label="Settings → Hotkeys · example bindings">
+      <Fragment slot="statement"><strong>Every save button gets a hotkey.</strong> Set them next to each button's duration and clip mid-broadcast without alt-tabbing or touching your mouse.</Fragment>
+      <Surface slot="media" label="Hotkeys · example bindings">
         <ul class="keymap">
           {hotkeys.map(({ label, keys }) => (
             <li><span>{label}</span><span class="keys">{keys.map((key) => <kbd>{key}</kbd>)}</span></li>
@@ -299,24 +244,6 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
         </ul>
       </Surface>
     </FeatureRow>
-  </Section>
-
-  <!-- ============ USE CASES ============ -->
-  <Section id="use-cases" title={'Built for anyone who says "wait, did I get that?"'}>
-    <div class="card-grid card-grid-2">
-      <Card eyebrow="Streaming & content creation">
-        <p>Twitch and YouTube streamers can capture a highlight the second it happens and walk away with a clip already sized for TikTok, YouTube Shorts, and Instagram Reels — no editor, no export queue.</p>
-      </Card>
-      <Card eyebrow="Sports & esports analysis">
-        <p>Coaches and analysts can pull gameplay segments at precise moments for review and breakdown, without post-processing delays or scrubbing through hours of VOD.</p>
-      </Card>
-      <Card eyebrow="Tutorial & educational content">
-        <p>Educators and tutorial creators can grab specific segments of a recording at whatever length each platform wants, straight out of the session.</p>
-      </Card>
-      <Card eyebrow="Software development & QA">
-        <p>Developers and QA testers can save a bug reproduction the moment it occurs, with the exact preceding context attached to the ticket.</p>
-      </Card>
-    </div>
   </Section>
 
   <!-- ============ INSTALL ============ -->
@@ -379,11 +306,15 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
 
     <h3 class="subhead">Then, in OBS Studio</h3>
     <ol class="numbered-list">
-      <li><span>Open <strong>Docks → Replay Buffer Pro</strong>.</span></li>
-      <li><span>Set the maximum replay buffer length in the dock's numeric field.</span></li>
-      <li><span>Start the Replay Buffer from OBS Studio's controls.</span></li>
-      <li><span>Hit a save button — or its hotkey — to write the clip.</span></li>
+      <li><span>Tick <strong>Enable Replay Buffer</strong> in <strong>Settings → Output</strong>. In Advanced output mode it is on the <strong>Replay Buffer</strong> tab.</span></li>
+      <li><span>If that page shows <strong>Maximum Memory</strong>, raise it to fit your longest clip. The default, 512 MB, holds a little under 2 minutes at 40 Mbps. <a href="usage/#maximum-memory">How to work it out</a>.</span></li>
+      <li><span>Open <strong>Docks → Replay Buffer Pro</strong> and set the maximum replay buffer length to the longest clip you will want.</span></li>
+      <li><span>Click <strong>Start Replay Buffer</strong> in OBS Studio's <strong>Controls</strong> dock.</span></li>
+      <li><span>Click a save button to write the clip. To save from inside a game, set <a href="usage/#hotkeys">hotkeys</a> with the gear button at the bottom of the dock.</span></li>
     </ol>
+
+    <h3 class="subhead">To update</h3>
+    <p class="install-note">Quit OBS Studio, then install the new release the same way. On Windows, replace the old <code>replay-buffer-pro</code> folder. Your buttons and hotkeys are kept. If you are updating from 1.4.0 or older on Windows, also delete the old <code>replay-buffer-pro.dll</code> from <CopyCode>C:\Program Files\obs-studio\obs-plugins\64bit\</CopyCode>.</p>
 
     <h3 class="subhead">To uninstall</h3>
     <div class="os-tabs" data-os-tabs>
@@ -432,25 +363,9 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     </div>
   </Section>
 
-  <!-- ============ TROUBLESHOOTING ============ -->
-  <Section id="troubleshooting" title="Troubleshooting">
-    <div class="issue-list">
-      <Issue title="Plugin not loading">
-        <p>On Windows, confirm <code>replay-buffer-pro.dll</code> sits in <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\bin\64bit\</CopyCode> (typically <CopyCode>C:\ProgramData\obs-studio\plugins\replay-buffer-pro\bin\64bit\</CopyCode>). On macOS, confirm <CopyCode>~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin</CopyCode> exists. With Flatpak OBS on Linux, confirm <CopyCode>flatpak info com.obsproject.Studio.Plugin.ReplayBufferPro</CopyCode> finds the plugin; if it stopped loading after a Flatpak OBS update, install the latest release's <code>.flatpak</code> again. On Ubuntu with the <code>.deb</code>, confirm <CopyCode>/usr/lib/x86_64-linux-gnu/obs-plugins/replay-buffer-pro.so</CopyCode> exists and that OBS Studio came from apt, not Flathub. Then restart OBS Studio.</p>
-      </Issue>
-      <Issue title="A clip wasn't trimmed">
-        <p>Every replay save writes one <code>TRIM VERDICT</code> line to the OBS log (<strong>Help → Log Files → Show Log Files</strong>). Search for <code>TRIM VERDICT</code> and find the line for that clip — the <code>reason</code> field names the cause. A failed trim leaves your original full-length clip in place. A line with <code>mode=memory</code> is a clip written by the experimental <a href="usage/#in-memory-clips">Write clips straight from memory</a> option, which has no full-length file to fall back on if it fails.</p>
-        <p><code>skipped reason=no-pending-request</code> means the save came from outside the plugin — OBS's own <strong>Save Replay</strong> hotkey, the tray menu, or a Stream Deck button using the official OBS Studio plugin's "Save Replay Buffer" action. Those save the full buffer. Bind a <em>Replay Buffer Pro: Save…</em> hotkey instead so the plugin knows which duration you wanted.</p>
-        <p><code>skipped reason=encoder-paused</code> means recording was paused. OBS doesn't save the replay buffer while recording is paused, so resume recording and save again. <code>skipped reason=replay-buffer-stopped</code> means the replay buffer was stopped before OBS started writing the clip. A save pressed while OBS is still writing a previous clip waits for that write to finish, then is trimmed so it ends at the moment you pressed the key. If your replay buffer no longer holds anything from before that press, the trim fails with <code>failed reason=window-not-in-buffer</code> and the full-length file is kept; increase the buffer length or save to faster storage.</p>
-        <p><code>failed reason=output-too-long</code> means your encoder's keyframe interval is too long for the clip length you asked for. Set <strong>Settings → Output → Keyframe Interval</strong> to 2 seconds. For <code>failed reason=open-input-failed</code>, try disabling <strong>Settings → Advanced → Automatically remux to mp4</strong>; antivirus and cloud-sync folders can hold the file the same way. For anything else, check disk space and write permissions in the output directory.</p>
-      </Issue>
-      <Issue title="Check the logs">
-        <p>Open the OBS Studio log file (<strong>Help → Log Files → Show Log Files</strong>) and search for <code>[ReplayBufferPro]</code> to see load messages and errors.</p>
-      </Issue>
-      <Issue title="Report an issue">
-        <p>Still stuck? <ExternalLink href={ISSUES_URL}>File an issue on GitHub</ExternalLink> with your OBS Studio version, plugin version, and any relevant log lines.</p>
-      </Issue>
-    </div>
+  <!-- ============ TROUBLESHOOTING: old links point at this anchor ============ -->
+  <Section id="troubleshooting" title="Something not working?" lead="Fixes for a missing dock, disabled buttons, short or untrimmed clips, and hotkeys that don't work in games.">
+    <ButtonLink variant="secondary" size="lg" href="troubleshooting/">Open troubleshooting</ButtonLink>
   </Section>
 </BaseLayout>
 
@@ -499,6 +414,7 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     display: flex;
     justify-content: center;
   }
+  .install-note { max-width: 44rem; color: var(--text-muted); text-wrap: pretty; }
   .subhead {
     margin: clamp(2.5rem, 5vw, 3.5rem) 0 1.25rem;
     font-size: 1.125rem;
@@ -690,6 +606,13 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
   }
   .os-tabpanel strong,
   .numbered-list strong { color: var(--text); font-weight: 500; }
+  /* Long paths and commands wrap instead of being cut off on phones. */
+  .os-tabpanel li > span,
+  .numbered-list li > span { min-width: 0; overflow-wrap: anywhere; }
+  .numbered-list a,
+  .faq-body :global(a) { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
+  .numbered-list a:hover,
+  .faq-body :global(a:hover) { color: var(--text); }
   .faq { border-top: 1px solid var(--border); }
   .faq details { border-bottom: 1px solid var(--border); }
   .faq summary {
@@ -730,11 +653,6 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
   .faq-body { padding: 0 0 1.5rem; max-width: 48rem; }
   .faq-body :global(p) { font-size: .9375rem; color: var(--text-muted); text-wrap: pretty; }
   .faq-body :global(strong) { color: var(--text); font-weight: 500; }
-  .issue-list {
-    border: 1px solid var(--border);
-    border-radius: var(--r-xl);
-    overflow: hidden;
-  }
 
   @media (min-width: 48rem) {
     .hero-inner { grid-template-columns: 1fr 1fr; }

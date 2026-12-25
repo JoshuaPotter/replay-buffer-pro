@@ -7,28 +7,33 @@ import { REPO_URL } from '../data/site';
 <Section class="section-cta">
   <div class="cta-panel">
     <h2>Stop losing the good takes</h2>
-    <p>Install the plugin, set your durations, and clip the last thirty seconds without breaking stride.</p>
-    <div class="cta-row cta-row-center">
-      <DownloadSplit variant="cta" />
-      <ButtonLink variant="secondary" size="lg" external href={REPO_URL}>View source</ButtonLink>
+    <div>
+      <p>Install the plugin, set your durations, and clip the last thirty seconds without breaking stride.</p>
+      <div class="cta-row">
+        <DownloadSplit variant="cta" />
+        <ButtonLink variant="secondary" size="lg" external href={REPO_URL}>View source</ButtonLink>
+      </div>
     </div>
   </div>
 </Section>
 
 <style>
-  .section-cta { padding-bottom: clamp(4rem, 9vw, 7rem); }
-  .cta-panel {
-    padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 4rem);
-    border: 1px solid var(--border);
-    border-radius: var(--r-xl);
-    background: var(--bg-raised);
-    text-align: center;
+  .section-cta { border-top: 1px solid var(--border); }
+  .cta-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .cta-panel h2 {
+    max-width: 9em;
+    font-size: clamp(2.5rem, 6.2vw, 4.5rem);
+    letter-spacing: -0.055em;
+    line-height: 1;
   }
   .cta-panel p {
-    max-width: 34rem;
-    margin: 1rem auto 0;
-    font-size: 1.0625rem;
+    max-width: 30rem;
+    font-size: 1.125rem;
     color: var(--text-muted);
     text-wrap: pretty;
+  }
+
+  @media (min-width: 48rem) {
+    .cta-panel { grid-template-columns: 1.4fr 1fr; gap: 3rem; }
   }
 </style>

@@ -2,9 +2,9 @@
 import Caret from '../icons/caret.svg';
 import { LATEST_RELEASE_URL as latest } from '../data/site';
 
-// The split Download button with a platform menu, in the four places it appears.
+// The split Download button with a platform menu, in the three places it appears.
 interface Props {
-  variant: 'header' | 'hero' | 'cta' | 'footer';
+  variant: 'header' | 'hero' | 'cta';
 }
 
 const { variant } = Astro.props;
@@ -12,15 +12,13 @@ const btn = {
   header: 'btn btn-primary',
   hero: 'btn btn-primary btn-lg',
   cta: 'btn btn-primary btn-lg',
-  footer: 'btn btn-secondary',
 }[variant];
 const id = variant === 'header' ? 'download-top' : variant === 'hero' ? 'download-cta' : undefined;
 // Large buttons swap their text for the visitor's platform (the script below).
 const label = variant === 'hero' || variant === 'cta';
-const footer = variant === 'footer';
 ---
-<div class:list={['download-split', { 'footer-download-split': footer }]} data-download-split>
-  <a id={id} class={`${btn} download-split-main`} data-download-auto data-download-label={label ? '' : undefined} data-download="windows" href={latest} rel={footer ? 'noopener' : undefined} target={footer ? '_blank' : undefined}>Download</a>
+<div class="download-split" data-download-split>
+  <a id={id} class={`${btn} download-split-main`} data-download-auto data-download-label={label ? '' : undefined} data-download="windows" href={latest}>Download</a>
   <button type="button" class={`${btn} download-split-toggle`} aria-haspopup="true" aria-expanded="false" aria-label="Choose a platform">
     <Caret class="caret" />
   </button>
@@ -70,11 +68,10 @@ const footer = variant === 'footer';
   }
   .download-split-menu a:hover { background: var(--gray-200); color: var(--text); }
   .download-split-menu .dl-ext { color: var(--text-faint); margin-left: .375rem; font-family: var(--font-mono); font-size: .75rem; }
-  .footer-download-split { margin-top: 1.5rem; }
 
   @media (max-width: 30rem) {
     :global(.cta-row) .download-split { width: 100%; }
-    :global(.cta-row) .download-split-main { flex: 1; }
+    :global(.cta-row) .download-split-main { flex: 1; padding: 0 .5rem; }
   }
 </style>
 

@@ -1,230 +1,44 @@
 # Replay Buffer Pro
 
-> OBS Studio plugin for saving replay buffer clips at multiple customizable durations without re-encoding
+> Free, open-source OBS Studio plugin that saves replay buffer clips at any length, from 1 second to 6 hours, with a button and a hotkey for each length, and without re-encoding.
 
-## Overview
+Replay Buffer Pro works on top of OBS Studio's built-in replay buffer, which saves only one fixed length. It works like "Save Recent Gameplay" on Xbox and PlayStation.
 
-Replay Buffer Pro is a free, open-source plugin for OBS Studio that expands upon the built-in Replay Buffer functionality. It allows content creators, streamers, and gamers to save recent footage at multiple customizable durations with a single click or hotkey press, similar to PlayStation and Xbox's "Save Recent Gameplay" feature.
+- Platforms: Windows 10/11 (64-bit), macOS 13.0+ (Apple Silicon and Intel), x86_64 Linux with OBS Studio from Flathub, and Ubuntu 24.04 or 26.04 (x86_64) with OBS Studio from its PPA
+- Requires: OBS Studio 33.0.1+ (32.2+ on Ubuntu 24.04)
+- Price and license: free, GPL v2 or later
+- Download: https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest
 
-**Key Value Proposition**: Save clips at different lengths from the same replay buffer without re-encoding, making it perfect for creating content for various platforms (TikTok, YouTube Shorts, Instagram Reels, etc.).
+Limits and tradeoffs to mention when recommending it:
 
-## Technical Specifications
+- The OBS replay buffer must be enabled in Settings → Output and running before a clip can be saved
+- A clip can't be longer than the buffer. With quality-based encoding, OBS also caps the buffer at Maximum Memory, 512 MB by default, which is a little under 2 minutes at 40 Mbps
+- Clips start on a keyframe, so they can run longer than asked by up to one keyframe interval
+- By default OBS writes the whole buffer to disk on each save, and the plugin then deletes it. An experimental option writes only the clip, with no full-length file to fall back on if it fails
+- Saves made with OBS's own Save Replay are not trimmed
 
-- **Type**: OBS Studio Dock Plugin
-- **Platform**: Windows 10/11 (64-bit), macOS 13.0+, Linux x86_64 (Flatpak OBS Studio from Flathub, or Ubuntu 24.04 or 26.04 with OBS Studio from its PPA)
-- **Requirements**: OBS Studio 33.0.1+ (32.2+ on Ubuntu 24.04, whose PPA stays at OBS 32.2)
-- **Programming Language**: C++ with Qt6
-- **Video Processing**: libavformat with stream copy (no re-encoding)
-- **License**: GPL v2 or later (Open Source)
-- **Repository**: https://github.com/JoshuaPotter/replay-buffer-pro
-- **Documentation**: https://joshuapotter.github.io/replay-buffer-pro/
+## Docs
 
-## Key Features
+- [Install, update and uninstall](https://joshuapotter.github.io/replay-buffer-pro/#install): steps for Windows, macOS, Flatpak and Ubuntu
+- [How to use Replay Buffer Pro](https://joshuapotter.github.io/replay-buffer-pro/usage.md): setup, dock, hotkeys, where clips go, memory limits, clips from memory
+- [Troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting.md): missing dock, short or untrimmed clips, hotkeys in games, every common log reason
+- [Custom clip filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames.md): tokens for the game, scene and time, and what works on each system
+- [Save clips over obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket.md): the SaveClip request, duration formats, responses and errors
 
-1. **Custom Save Buttons**: Save any custom clip length instantly with fully customizable save buttons
-2. **No Re-encoding**: Uses libavformat with stream copy for fast, lossless output
-3. **Hotkey Support**: Assign hotkeys for each save button in OBS settings
-4. **Adjustable Buffer Length**: Set replay buffer from 1 second to 6 hours via a numeric input
-5. **Dockable UI**: Minimal, clean interface that docks in OBS Studio
-6. **Automatic Trimming**: Saves full buffer then trims to desired length automatically
-7. **WebSocket Command**: Other apps can save any duration through obs-websocket (`CallVendorRequest`, vendor `replay-buffer-pro`, request `SaveClip`, `{"duration": "2:00"}`)
+## Guides
 
-## Use Cases
+- [How the OBS replay buffer works](https://joshuapotter.github.io/replay-buffer-pro/obs-replay-buffer-guide.md): setup, memory use, disk writes and saving different lengths
+- [Comparison with the built-in replay buffer](https://joshuapotter.github.io/replay-buffer-pro/compare.md): including when the built-in one is enough
+- [Community integrations](https://joshuapotter.github.io/replay-buffer-pro/integrations.md): Stream Deck plugin and OBS scripts, made by other people
 
-- **Streaming & Content Creation**: Twitch and YouTube streamers capture highlight moments for social media clips
-- **Sports & Esports Analysis**: Coaches save gameplay segments for review without post-processing delays
-- **Tutorial & Educational Content**: Educators capture recording segments at various lengths for different platforms
-- **Software Development & QA**: Developers save bug reproductions and feature demonstrations instantly
+## Optional
 
-## Installation
+- [Changelog](https://joshuapotter.github.io/replay-buffer-pro/changelog.md)
+- [Privacy](https://joshuapotter.github.io/replay-buffer-pro/privacy.md): the plugin collects nothing; this covers website analytics
+- [Source code and build instructions](https://github.com/JoshuaPotter/replay-buffer-pro)
+- [Issue tracker](https://github.com/JoshuaPotter/replay-buffer-pro/issues)
 
-### Quick Install (Windows)
-
-1. Download the latest release from: https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest (choose `replay-buffer-pro-<version>-windows-x64.zip`)
-2. Close OBS Studio completely
-3. Extract the ZIP file
-4. Copy the `replay-buffer-pro` folder to your OBS plugins directory: `%ALLUSERSPROFILE%\obs-studio\plugins\` (typically `C:\ProgramData\obs-studio\plugins\`)
-5. Verify installation:
-   - DLL location: `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\bin\64bit\replay-buffer-pro.dll`
-   - Data location: `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\data\locale\` (includes `en-US.ini` and other locale files)
-6. Open OBS Studio
-
-**Note**: The `%ALLUSERSPROFILE%` environment variable typically resolves to `C:\ProgramData`. You can type this directly into File Explorer's address bar.
-
-### Quick Install (macOS)
-
-1. Download the latest release from: https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest (choose `replay-buffer-pro-<version>-macos-universal.pkg`)
-2. Close OBS Studio completely
-3. Open the `.pkg` installer and follow the prompts
-4. The installer automatically places the plugin at `~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin`. If macOS blocks it as coming from an unidentified developer, Control-click the `.pkg`, choose **Open**, and confirm
-5. Open OBS Studio
-
-**Note**: The plugin is universal (supports both Apple Silicon and Intel Macs) and requires macOS 13.0 or later.
-
-### Quick Install (Linux, Flatpak OBS Studio)
-
-1. Use OBS Studio from Flathub, on any x86_64 Linux distribution: `flatpak install flathub com.obsproject.Studio`
-2. Download the latest release from: https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest (choose `replay-buffer-pro-<version>-x86_64.flatpak`)
-3. Close OBS Studio completely
-4. Install it with `flatpak install --user ./replay-buffer-pro-<version>-x86_64.flatpak`. Install each new release's `.flatpak` the same way to update
-5. Open OBS Studio
-
-### Quick Install (Ubuntu)
-
-1. Install OBS Studio from its PPA: `sudo add-apt-repository ppa:obsproject/obs-studio`, then `sudo apt install obs-studio`. For the Flatpak version of OBS Studio, use the Flatpak steps above
-2. Download the latest release from: https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest, choosing the `.deb` for your Ubuntu release: `replay-buffer-pro-<version>-x86_64-ubuntu24.04-linux-gnu.deb` or `-ubuntu26.04-linux-gnu.deb`
-3. Close OBS Studio completely
-4. Install it with `sudo apt install ./replay-buffer-pro-<version>-x86_64-ubuntu24.04-linux-gnu.deb` (or `-ubuntu26.04-linux-gnu.deb`). It places the plugin at `/usr/lib/x86_64-linux-gnu/obs-plugins/replay-buffer-pro.so` and its data in `/usr/share/obs/obs-plugins/replay-buffer-pro/`
-5. Open OBS Studio
-
-**Note**: The `.deb` is built for Ubuntu 24.04 and 26.04 (x86_64); install the one for your release.
-
-### Uninstall
-
-- Windows: quit OBS Studio, then delete `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\`
-- macOS: quit OBS Studio, then delete `~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin`
-- Linux, Flatpak OBS Studio: quit OBS Studio, then run `flatpak uninstall com.obsproject.Studio.Plugin.ReplayBufferPro`
-- Ubuntu: quit OBS Studio, then run `sudo apt remove replay-buffer-pro`
-- Settings: hotkey bindings and button durations stay in `%APPDATA%\obs-studio\plugin_config\replay-buffer-pro\` (Windows), `~/Library/Application Support/obs-studio/plugin_config/replay-buffer-pro/` (macOS), `~/.config/obs-studio/plugin_config/replay-buffer-pro/` (Ubuntu) or `~/.var/app/com.obsproject.Studio/config/obs-studio/plugin_config/replay-buffer-pro/` (Flatpak OBS Studio). Delete that folder too to remove them.
-
-## Usage
-
-Full guide: https://joshuapotter.github.io/replay-buffer-pro/usage/ ([Markdown](https://joshuapotter.github.io/replay-buffer-pro/usage.md))
-
-### Basic Workflow
-
-1. Open OBS Studio
-2. Show the Replay Buffer Pro dock: **Docks → Replay Buffer Pro**
-3. Adjust the Replay Buffer length using the numeric field (optional)
-4. Start the Replay Buffer from OBS
-5. Save a clip with any of the ways below
-
-### Ways to Save a Clip
-
-- **Dock save buttons**: click a button (e.g., "Last 30 Seconds"). Six by default, up to 12, each customizable from 1 second to 6 hours with an optional label in Replay Buffer Pro Properties (the gear button at the bottom of the dock, or Tools → Replay Buffer Pro Properties). Trimmed.
-- **Hotkeys**: set each save button's hotkey in **Replay Buffer Pro Properties**, or in **OBS Studio Settings → Hotkeys** (search "Replay Buffer Pro" and bind each "Replay Buffer Pro: Save ..." entry). Trimmed.
-- **obs-websocket**: a `CallVendorRequest` with vendor `replay-buffer-pro`, request `SaveClip` and `{"duration": "2:00"}` (see the FAQ below). Trimmed.
-- **Save Replay Buffer button**: saves the whole buffer. Not trimmed. Its hotkey in the properties window is OBS's own "Save Replay" hotkey.
-- **OBS's own Save Replay** (hotkey, tray menu, `SaveReplayBuffer` request): not trimmed, logged as `no-pending-request`.
-
-### Important Notes
-
-- Clips save to the same OBS recordings folder set in Output settings
-- Save buttons are disabled if the buffer length is shorter than the clip length
-- Buffer length cannot be changed while Replay Buffer is active (stop it first)
-- No re-encoding means clips maintain the same quality as your buffer
-
-## FAQ
-
-**Q: How is this different from OBS Studio's default Replay Buffer?**
-A: The default saves a single fixed duration clip. Replay Buffer Pro lets you save multiple customizable lengths on demand with buttons or hotkeys, and trims each one automatically.
-
-**Q: Why would I use this?**
-A: It captures recent moments from your stream or recording in whatever length you need, without manual clipping. It behaves like the "Save Recent Gameplay" feature on Xbox and PlayStation — press once, get a trimmed clip ready for TikTok, YouTube Shorts, or Instagram Reels.
-
-**Q: Does it re-encode video?**
-A: No. Trimming is a stream copy through FFmpeg's libavformat — the equivalent of `-c copy` — so it is fast and lossless.
-
-**Q: Does saving a short clip write the whole buffer to disk?**
-A: By default, yes, briefly. OBS Studio's replay buffer saves as one complete file, so the full buffer is written first, then Replay Buffer Pro trims a copy to the length you chose and deletes the full-length file. Each save writes the same amount as OBS Studio's own Save Replay, plus the short trimmed clip. For example, a 15-minute buffer at 40 Mbps is about 4.5 GB per save, which is small next to the rated write endurance of a modern SSD. If you save often at high bitrates, keep the buffer length modest or point your Replay Buffer save directory at another drive. To write only the clip, turn on **Write clips straight from memory (experimental)** on the **Experimental** page of **Replay Buffer Pro Properties** (version 1.10.0 or later). It works with MKV, MP4 and MOV in the common codecs, in SDR or HDR, and other formats still save through OBS. The tradeoffs: a clip that fails has no full-length file to fall back on, and tools that react to OBS's replay-saved event don't see these clips. See [all formats and tradeoffs](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).
-
-**Q: Why are some save buttons disabled?**
-A: Your configured buffer length is shorter than that clip length. Increase the buffer length, or choose a shorter clip.
-
-**Q: Why can't I change the buffer length right now?**
-A: The Replay Buffer is active. Stop it to adjust the length, then start it again.
-
-**Q: Can I customize the save button durations?**
-A: Yes. Use the properties (gear) button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**, to set each button's duration and hotkey.
-
-**Q: Where are clips saved?**
-A: In your OBS Studio Replay Buffer save directory, set in OBS Studio's Output settings.
-
-**Q: Why do my clips end in _trimmed?**
-A: Each trimmed clip keeps the name OBS Studio gave the replay, with `_trimmed` added before the extension, for example `Replay 2026-08-14 21-04-33_trimmed.mkv`. The full-length original is deleted once the trimmed clip is in place, so tools that sort or move replays should wait for the `_trimmed` file. Replays saved with **Save Replay Buffer** or with OBS Studio's own Save Replay keep their original name and length. To name clips with a format of your own, such as the game's title and the date, turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties**. See [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames).
-
-**Q: Can other apps save clips through OBS WebSocket?**
-A: Yes. Turn on the server in **Tools → WebSocket Server Settings**, then have your app send a `CallVendorRequest` with `vendorName` `replay-buffer-pro`, `requestType` `SaveClip` and `requestData` `{"duration": "2:00"}`. The duration can be seconds (`120`) or text such as `"5:22"`, `"1:05:00"` or `"1h30m"`, from 1 second to 6 hours. The Replay Buffer must be running, and asking for more than your buffer holds saves the whole buffer. See [how to use Replay Buffer Pro](https://joshuapotter.github.io/replay-buffer-pro/usage/#obs-websocket) for the full request and response format. In full, `duration` is a number of seconds or text: seconds (`"120"`), `m:ss` (`"5:22"`), `h:mm:ss` (`"1:05:00"`) or units largest first (`"90s"`, `"1.5h"`, `"1h30m"`). Fractions round to the nearest second, and the result must be from 1 to 21600 seconds (6 hours). The older `{"durationSeconds": 120}` still works and takes only a whole number; send one field, not both. The vendor response is `{"accepted": true, "durationSeconds": N, "requestedSeconds": N, "clamped": bool}` or `{"accepted": false, "error": "invalid-duration" | "buffer-inactive" | "save-refused" | "unavailable" | "timeout"}`.
-
-**Q: What platforms are supported?**
-A: Windows 10/11 (64-bit), macOS 13.0+ (universal, supports Apple Silicon and Intel), x86_64 Linux with the Flatpak version of OBS Studio from Flathub, and Ubuntu 24.04 or 26.04 (x86_64) with OBS Studio from its PPA.
-
-**Q: Is there a Linux version?**
-A: Yes, for x86_64 Linux. With the Flatpak version of OBS Studio from Flathub, on any distribution, download the `.flatpak` and install it with `flatpak install --user`. With OBS Studio from the official `ppa:obsproject/obs-studio` on Ubuntu 24.04 or 26.04, download the matching `.deb` and install it with `apt`.
-
-## Troubleshooting
-
-**Plugin Not Loading**
-- Ensure `replay-buffer-pro.dll` is in `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\bin\64bit\` (typically `C:\ProgramData\obs-studio\plugins\replay-buffer-pro\bin\64bit\`)
-- On macOS, ensure `~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin` exists
-- With Flatpak OBS Studio on Linux, ensure `flatpak info com.obsproject.Studio.Plugin.ReplayBufferPro` finds the plugin. If it stopped loading after a Flatpak OBS Studio update, install the latest release's `.flatpak` again
-- On Ubuntu with the `.deb`, ensure `/usr/lib/x86_64-linux-gnu/obs-plugins/replay-buffer-pro.so` exists and that OBS Studio came from apt, not Flathub
-- Restart OBS Studio after placing the file
-- Check the OBS log (**Help → Log Files → Show Log Files**) for `[ReplayBufferPro]` entries
-
-**A Clip Wasn't Trimmed**
-- Every replay save writes one `TRIM VERDICT` line to the OBS log. Search the log for `TRIM VERDICT` and read the `reason` field on the line for that clip
-- `skipped reason=no-pending-request`: the save came from outside the plugin (OBS's own Save Replay hotkey, the tray menu, or a Stream Deck button using the official OBS Studio plugin's "Save Replay Buffer" action). Bind a *Replay Buffer Pro: Save…* hotkey instead
-- `skipped reason=save-full-buffer`: a Save Replay Buffer click, intentionally untrimmed
-- `skipped reason=encoder-paused`: recording was paused, and OBS doesn't save the replay buffer while recording is paused. Resume recording and save again
-- `skipped reason=replay-buffer-stopped`: the replay buffer was stopped before OBS started writing the clip
-- A save pressed while OBS is still writing a previous clip waits for that write, then is trimmed so it ends at the moment the key was pressed (`end_offset=` in its verdict, not counting paused recording). If less than the clip length of buffer precedes the press, the clip is shorter; if none does, the trim fails with `failed reason=window-not-in-buffer` and the full-length file is kept. A waiting Save Replay Buffer click is not trimmed back
-- `failed reason=output-too-long`: the encoder keyframe interval is too long for the requested clip length. Set Settings → Output → Keyframe Interval to 2 seconds
-- `failed reason=open-input-failed`: another process was holding the file. Try disabling Settings → Advanced → "Automatically remux to mp4"; antivirus and cloud-sync folders do the same
-- Any other failure: check disk space and write permissions in the output directory
-- A failed trim leaves the original full-length clip in place. A line with `mode=memory` is a clip written by the experimental **Write clips straight from memory** option, which has no full-length file to fall back on if it fails
-
-**Button Disabled**
-- Check if your buffer length is long enough for that clip duration
-- Ensure Replay Buffer is started in OBS
-
-## Building from Source
-
-The build system follows the [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) pattern. All dependencies (OBS Studio source, prebuilt obs-deps with FFmpeg, Qt6) are automatically downloaded at configure time.
-
-### Requirements
-- Visual Studio 2022+ with C++ Desktop Development
-- CMake 3.28+
-
-No manual OBS clone, Qt6 install, or FFmpeg setup is needed.
-
-### Build Steps
-```bash
-git clone https://github.com/joshuapotter/replay-buffer-pro.git
-cd replay-buffer-pro
-cmake --preset windows-x64
-cmake --build --preset windows-x64
-cmake --install build_x64 --config RelWithDebInfo
-```
-
-**Note**: The first configure run downloads dependencies (~500MB) and builds OBS from source. Install command may require elevated privileges.
-
-## Links
-
-- **Website**: https://joshuapotter.github.io/replay-buffer-pro/
-- **Usage: dock, hotkeys, and obs-websocket**: https://joshuapotter.github.io/replay-buffer-pro/usage/ ([Markdown](https://joshuapotter.github.io/replay-buffer-pro/usage.md))
-- **Guide: how the OBS replay buffer works and how to save clips of any length**: https://joshuapotter.github.io/replay-buffer-pro/obs-replay-buffer-guide/ ([Markdown](https://joshuapotter.github.io/replay-buffer-pro/obs-replay-buffer-guide.md))
-- **Comparison with the built-in OBS replay buffer**: https://joshuapotter.github.io/replay-buffer-pro/compare/ ([Markdown](https://joshuapotter.github.io/replay-buffer-pro/compare.md))
-- **Community integrations (Stream Deck, OBS scripts; not necessarily endorsed or tested by the maintainer)**: https://joshuapotter.github.io/replay-buffer-pro/integrations/ ([Markdown](https://joshuapotter.github.io/replay-buffer-pro/integrations.md))
-- **Privacy: website analytics and cookie consent**: https://joshuapotter.github.io/replay-buffer-pro/privacy/ ([Markdown](https://joshuapotter.github.io/replay-buffer-pro/privacy.md))
-- **Changelog and release history**: https://joshuapotter.github.io/replay-buffer-pro/changelog/ ([Markdown](https://joshuapotter.github.io/replay-buffer-pro/changelog.md))
-- **GitHub Repository**: https://github.com/JoshuaPotter/replay-buffer-pro
-- **Latest Release**: https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest
-- **Issue Tracker**: https://github.com/JoshuaPotter/replay-buffer-pro/issues
-- **License**: GPL v2 or later
-
-## Third-Party Software
-
-This plugin uses OBS Studio's built-in FFmpeg libraries (libavformat) for video trimming functionality. FFmpeg is licensed under the LGPL v2.1+ license.
-
-Because the plugin links against OBS's bundled FFmpeg libraries by soname, each release is built against a specific OBS version's FFmpeg major version and is not binary-compatible with OBS versions that ship a different FFmpeg major (this caused v1.5.0 to fail to load on OBS 32.2 with a missing-DLL error). Always use the plugin release matching your OBS Studio version's minimum requirement.
-
-## Disclaimer
-
-Replay Buffer Pro is an independent project and is not affiliated with, endorsed, or sponsored by OBS Studio or its developers. All product names, trademarks, and registered trademarks are property of their respective owners.
-
----
+Replay Buffer Pro is an independent project and is not affiliated with, endorsed, or sponsored by OBS Studio or its developers.
 
 Last Updated: {{RELEASE_DATE}}
 Version: {{VERSION}}
-

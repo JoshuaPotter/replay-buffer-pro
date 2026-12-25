@@ -18,7 +18,7 @@ The built-in OBS Studio replay buffer saves the whole buffer as one file, so eve
 | Changing the buffer length | Settings → Output | A numeric field in the dock, while the buffer is stopped |
 | Re-encoding | None | None, trimming is a stream copy |
 | Disk writes per save | The whole buffer | The whole buffer, then the trimmed clip; the full-length file is deleted. An [experimental option](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) writes only the clip (version 1.10.0 and later) |
-| Saving from other apps | obs-websocket saves the whole buffer | A [`SaveClip` vendor request](https://joshuapotter.github.io/replay-buffer-pro/usage/#obs-websocket) with any duration (version 1.8.0 and later) |
+| Saving from other apps | obs-websocket saves the whole buffer | A [`SaveClip` vendor request](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/) with any duration (version 1.8.0 and later) |
 | Platforms | Everywhere OBS runs | Windows 10/11 (64-bit), macOS 13.0 or later, x86_64 Linux with OBS from Flathub, and Ubuntu 24.04 or 26.04 (x86_64) with OBS from its PPA |
 | Requirements | OBS Studio | OBS Studio 33.0.1 or later (32.2 or later on Ubuntu 24.04) |
 | Cost | Free and open source | Free and open source, GPL v2 or later |
@@ -35,8 +35,8 @@ When you want clips of several lengths from the same session, for example a 15-s
 
 No. It uses the built-in replay buffer and, by default, OBS's own save. Replay Buffer Pro does not capture footage itself. It decides how much of the buffer to keep. Replays saved with OBS's own Save Replay hotkey, the tray menu, or obs-websocket are not trimmed.
 
-## What about other ways to get shorter clips?
+## Can I get shorter clips without a plugin?
 
-You can trim after the fact in a video editor or with FFmpeg using `-c copy`. It is free and works anywhere, but it is a manual step for every clip. This page compares Replay Buffer Pro only with OBS Studio's own replay buffer. Other capture tools with their own instant-replay features are separate software.
+Yes. Save the full replay, then cut it in a video editor or with FFmpeg using `-c copy`. It is free and works anywhere, but it is a manual step for every clip.
 
 Read the [guide to the OBS replay buffer](https://joshuapotter.github.io/replay-buffer-pro/obs-replay-buffer-guide/) or [install Replay Buffer Pro](https://joshuapotter.github.io/replay-buffer-pro/#install).
