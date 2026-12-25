@@ -484,7 +484,8 @@ import { formatClock } from '../scripts/demo/state';
     .demo-root :global(.push) { min-height: 2.5rem; }
     .plugin-control-btn,
     .demo-root :global(.close) { min-width: 2.5rem; }
-    .plugin-ui-demo :global(.spin input) { width: 3.25rem; }
+    /* The message box nearly fills the width, so keep the canvas around it from widening the page */
+    .demo-root :global(.obs-window.is-lit) { overflow: clip; overflow-clip-margin: 14px; }
   }
   @media (max-width: 30rem) {
     .clip-buttons-grid { gap: .375rem; }

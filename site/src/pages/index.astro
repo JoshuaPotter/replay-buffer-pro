@@ -409,6 +409,13 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     color: var(--text-faint);
   }
   .hero-media { min-width: 0; }
+  /* Above the dock instead of beside it, the copy shares its middle. */
+  @media (max-width: 47.99rem) {
+    .hero-copy { text-align: center; }
+    .hero-copy .hero-lead { margin-inline: auto; }
+    .hero-copy .cta-row { justify-content: center; }
+    .hero-copy :global(.download-split-menu) { text-align: left; }
+  }
   .hero-dock {
     position: relative;
     display: flex;

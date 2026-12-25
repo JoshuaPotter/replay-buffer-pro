@@ -94,10 +94,8 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   const box = panelOf(message, '.message-buttons .push', 24, 42);
   const panels = [dock, strip, window_, box];
   let saved: Panel[] = []; // the clips on the list, newest first
-  const phone = matchMedia('(max-width: 47.99rem)');
-  // The bottom sheet the window becomes on a phone paints itself.
   const isOpen = (panel: Panel) =>
-    panel === window_ ? properties.open && !phone.matches : panel === box ? message.open : true;
+    panel === window_ ? properties.open : panel === box ? message.open : true;
 
   let now = 0;
   let movingUntil = MOVE_TIME;

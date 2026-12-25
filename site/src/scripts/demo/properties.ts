@@ -5,7 +5,6 @@ import type { DemoEmitter } from './events';
 import { comboFromKey, comboFromMouse, formatCombo, isReservedKey, type Combo } from './hotkeys';
 import { clampDuration, clampInt, formatDurationLabel, FULL_BUFFER, type Settings } from './state';
 
-const SHEET = '(max-width: 47.99rem)';
 const MARGIN = 16;
 const PEEK = 200; // how much of the dock stays in view beside the window
 const CHECK_MS = 700;
@@ -33,14 +32,12 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
   const custom = one('[data-custom]');
   const template = one('[data-template]');
   const fallback = one('[data-fallback]');
-  const tabList = one<HTMLElement>('[role="tablist"]');
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all<HTMLElement>('[role="tabpanel"]');
   const checkButton = one<HTMLButtonElement>('[data-check]');
   const updateStatus = one<HTMLElement>('[data-update-status]');
   const titleBar = one<HTMLElement>('[data-title-bar]');
   const hero = dialog.closest<HTMLElement>('.hero') ?? document.body;
-  const sheet = matchMedia(SHEET);
 
   let draftHotkeys: (Combo | null)[] = [];
   let checkTimer = 0;
@@ -121,11 +118,6 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
 
   /** Over the dock, but clear of its right side, inside the hero and, where it fits, the viewport */
   function place() {
-    tabList.setAttribute('aria-orientation', sheet.matches ? 'horizontal' : 'vertical');
-    if (sheet.matches) {
-      dialog.style.cssText = '';
-      return;
-    }
     const area = heroArea();
     const width = Math.min(820, area.width - 2 * MARGIN);
     const height = Math.min(560, area.height - 48, innerHeight - 2 * MARGIN);
@@ -146,7 +138,6 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
   makeDraggable(
     titleBar,
     () => {
-      if (sheet.matches) return null;
       const area = heroArea();
       return {
         x: dialog.offsetLeft,
@@ -262,8 +253,8 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
   return {
     open() {
       load();
+      place(); // first, because opening scrolls to wherever it is
       dialog.showModal();
-      place();
       tabs[0].focus({ preventScroll: true });
       emitter.layout();
     },

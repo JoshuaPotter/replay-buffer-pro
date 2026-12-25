@@ -306,6 +306,13 @@ function initDemo(root: HTMLElement) {
     emitter.emit('demo:press', { key: gear });
     properties.open();
   });
+  // On a phone the button is only for show: the window has no room there.
+  const syncGear = () => {
+    gear.inert = narrow.matches;
+    if (narrow.matches) find<HTMLDialogElement>('#demo-properties').close();
+  };
+  narrow.addEventListener('change', syncGear);
+  syncGear();
 
   // Floating, closing and reopening the dock
 
