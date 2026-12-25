@@ -109,7 +109,7 @@ The plugin answers with one of these results. Because it is an application-level
 
 A request longer than the buffer saves the whole buffer instead of failing, and the result has `"clamped": true`. The dock buttons refuse in that case instead.
 
-Accepted means the save started, not that the file exists. The request returns without waiting for the file, and trimming runs in the background once OBS has written the replay. Wait for the `_trimmed` file described below. If obs-websocket is not available, the plugin logs a warning at load and the dock and hotkeys work as usual.
+Accepted means the save started, not that the file exists. The request returns without waiting for the file, and trimming runs in the background once OBS has written the replay. Wait for the `_trimmed` file described below. With [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) on, `_trimmed` is not added. If your tool takes any new file ending in `_trimmed`, end your filename format with it. If it needs OBS's name before `_trimmed`, leave the option off. If obs-websocket is not available, the plugin logs a warning at load and the dock and hotkeys work as usual.
 
 ## Can I use a Stream Deck or other tools?
 
@@ -119,15 +119,52 @@ The official Stream Deck OBS Studio plugin's Save Replay Buffer action saves the
 
 ## Where do the clips go?
 
-Each trimmed clip is saved as `<name>_trimmed.<ext>` next to the replay OBS wrote, in your Replay Buffer save directory. It is written to a `.rbp-partial.<ext>` file first and renamed into place, so the `_trimmed` file is complete the moment it exists. Then the original full-length file is deleted. If that name is already taken, for example by two clips saved in the same second, the new one is numbered `_trimmed_2`, `_trimmed_3` and so on.
+Each trimmed clip is saved as `<name>_trimmed.<ext>` next to the replay OBS wrote, in your Replay Buffer save directory. It is written to a `.rbp-partial.<ext>` file first and renamed into place, so the `_trimmed` file is complete the moment it exists. Then the original full-length file is deleted. If that name is already taken, for example by two clips saved in the same second, the new one is numbered `_trimmed_2`, `_trimmed_3` and so on. To use names of your own, turn on [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames).
 
 A failed trim keeps the original. With [clips written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) there is no original to keep. Replays saved outside the plugin, and Save Replay Buffer clicks, stay full length with no `_trimmed` file. Every save writes one `TRIM VERDICT` line to the OBS log that says what happened. The [troubleshooting section](https://joshuapotter.github.io/replay-buffer-pro/#troubleshooting) lists the reasons.
 
+## Can I choose how clips are named? {#custom-filenames}
+
+Yes, with Replay Buffer Pro 1.12.0 or later. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties** and edit the **Filename format** below it. Clips are then named with the format, and `_trimmed` is not added. The default format is `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss`, which gives names like `Hades II 2026-08-14 21-04-33.mkv`.
+
+| Token | Becomes |
+|---|---|
+| `%TITLE` or `%WINDOW_TITLE` | Window title of the game or window being captured |
+| `%EXECUTABLE` | Its program file, such as `game.exe` |
+| `%CAPTURE_SOURCE` | Name of the OBS source that captures the game, window or display |
+| `%SCENE` | Name of the active scene in OBS |
+| `%CCYY` `%MM` `%DD` | Year, month and day |
+| `%hh` `%mm` `%ss` | Hour, minute and second |
+
+The other patterns from OBS's own **Filename Formatting** setting work too, such as `%A` for the weekday, `%CRES` for the canvas resolution and `%FPS`. Write `%%` for a percent sign. Tokens and patterns are case-sensitive: write `%SCENE`, not `%scene`.
+
+`%TITLE`, `%EXECUTABLE` and `%CAPTURE_SOURCE` come from what is on screen in OBS when you press save:
+
+1. If a Game Capture is capturing a game, it names the clip, wherever it is in the source list.
+2. If not, the lowest Window Capture in the source list does, so a chat window on top of your main window does not name the clip. Reorder the sources to change that.
+3. If there is neither, the lowest display capture does. A **macOS Screen Capture** or **Screen Capture (PipeWire)** source counts as a display capture, even when it shows a single window.
+
+Sources that are switched off, or in a scene that isn't live, don't count. Other kinds, such as webcams and browser sources, are skipped. A **Window Capture** on macOS, or a **Window Capture (PipeWire)**, still counts after its window is closed.
+
+`%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` only work for a game or window on Windows. Replay Buffer Pro gets neither for display captures, or on macOS and Linux.
+
+A Window Capture's title is read when you press save. A Game Capture's title can be older, and depends on its mode. With **Capture any fullscreen application**, OBS reads it when the capture starts. With **Capture foreground window with hotkey**, OBS reads it when you press that hotkey. With **Capture specific window**, OBS keeps the title saved in the source's settings.
+
+Without a window title, `%TITLE` becomes the text in **Default title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. On macOS and Linux, set it to choose what `%TITLE` says: type the name of your game, or use `%SCENE` to name clips after the scene. With a scene for each game, `%SCENE` names every clip after the right one. Any token with nothing to show becomes `Unknown`.
+
+`%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
+
+Characters that file names can't contain become underscores. If a name is too long, the title is shortened. When the title is too short to make up the difference, for example next to a long scene name, the end of the name is cut off instead, which can remove the date or a `_trimmed` ending. A name that is already taken is numbered `_2`, `_3` and so on. The one exception is a format that gives exactly the name OBS gave the replay, prefix included: the clip replaces the full-length file, or is numbered if that file can't be replaced. Keep the time in such a format, because OBS overwrites files that have the name it picks for a replay. An empty field goes back to its default. The date and time are when you press save.
+
+If another tool looks for files ending in `_trimmed`, end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names are then numbered `_trimmed_2`, `_trimmed_3` and so on. This is not enough for Smart Replay Mover, which looks for OBS's name plus `_trimmed`, so leave the option off if you rely on that tool. [Smart Replay Mover issue #44](https://github.com/SlonickLab/Smart-Replay-Mover/issues/44) tracks support for custom names.
+
+The option is off by default. Replays saved with **Save Replay Buffer** or outside the plugin keep the name OBS gives them.
+
 ## Can I skip writing the whole buffer to disk? {#in-memory-clips}
 
-Yes, as an experiment, with Replay Buffer Pro 1.10.0 or later. Turn on **Write clips straight from memory (experimental)** on the **Experimental** page of **Replay Buffer Pro Properties** (the gear button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**). Each clip is then written straight from the replay buffer's memory, so only the clip reaches the disk instead of the whole buffer followed by a trimmed copy. The file name is the same `<name>_trimmed.<ext>`.
+Yes, as an experiment, with Replay Buffer Pro 1.10.0 or later. Turn on **Write clips straight from memory (experimental)** on the **Experimental** page of **Replay Buffer Pro Properties** (the gear button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**). Each clip is then written straight from the replay buffer's memory, so only the clip reaches the disk instead of the whole buffer followed by a trimmed copy. The file name is the same as without the option.
 
-It works with MKV, MP4 and MOV recordings using H.264, HEVC or AV1 video and AAC or Opus audio, in SDR. Other formats, and **Save Replay Buffer**, still save through OBS as usual. A save also goes through OBS when memory does not hold the full clip length yet, which happens right after you start the buffer or turn the option on. A 30-second clip needs about 30 seconds of footage first.
+It works with MKV, MP4 and MOV recordings using H.264, HEVC or AV1 video and AAC or Opus audio, in SDR or HDR (Rec. 2100 PQ and HLG). HDR needs 1.12.0 or later. Other formats, and **Save Replay Buffer**, still save through OBS as usual. A save also goes through OBS when memory does not hold the full clip length yet, which happens right after you start the buffer or turn the option on. A 30-second clip needs about 30 seconds of footage first.
 
 The option is off by default because it has tradeoffs:
 

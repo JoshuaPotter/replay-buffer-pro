@@ -64,9 +64,8 @@ namespace ReplayBufferPro
       return label;
     }
 
-    // A setting: its name with the description directly under it, and the
-    // control on the right
-    QHBoxLayout *createSettingRow(const char *name, const char *description, QWidget *input, QWidget *parent)
+    // A setting's name with the description directly under it
+    QVBoxLayout *createSettingText(const char *name, const char *description, QWidget *input, QWidget *parent)
     {
       auto *nameLabel = new QLabel(QString::fromUtf8(name), parent);
       nameLabel->setBuddy(input);
@@ -76,12 +75,26 @@ namespace ReplayBufferPro
       text->setSpacing(2);
       text->addWidget(nameLabel);
       text->addWidget(createMutedLabel(description, parent));
+      return text;
+    }
 
+    // A setting with its control on the right
+    QHBoxLayout *createSettingRow(const char *name, const char *description, QWidget *input, QWidget *parent)
+    {
       auto *row = new QHBoxLayout();
-      row->addLayout(text, 1);
+      row->addLayout(createSettingText(name, description, input, parent), 1);
       row->addSpacing(16);
       row->addWidget(input, 0, Qt::AlignRight | Qt::AlignVCenter);
       return row;
+    }
+
+    // A setting with its control on a line of its own, as wide as the page
+    QVBoxLayout *createWideSetting(const char *name, const char *description, QWidget *input, QWidget *parent)
+    {
+      auto *setting = createSettingText(name, description, input, parent);
+      setting->addSpacing(4);
+      setting->addWidget(input);
+      return setting;
     }
 
     // OBS turns hotkeys back on with OBSApp::UpdateHotkeyFocusSetting(), which
@@ -99,7 +112,8 @@ namespace ReplayBufferPro
 
   PropertiesDialog::PropertiesDialog(const std::vector<SaveButton> &buttons,
                                  const std::vector<obs_key_combination_t> &hotkeys,
-                                 bool inMemoryClips, Page page, QWidget *parent)
+                                 bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
+                                 const std::string &titleFallback, Page page, QWidget *parent)
       : QDialog(parent)
   {
     setWindowTitle(obs_module_text("PropertiesTitle"));
@@ -116,7 +130,7 @@ namespace ReplayBufferPro
 
     pages = new QStackedWidget(this);
     addPage(createSaveButtonsPage(buttons, hotkeys));
-    addPage(createExperimentalPage(inMemoryClips));
+    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate, titleFallback));
     addPage(createAboutPage());
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
@@ -317,7 +331,9 @@ namespace ReplayBufferPro
     }
   }
 
-  QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips)
+  QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips, bool customFilenames,
+                                                    const std::string &filenameTemplate,
+                                                    const std::string &titleFallback)
   {
     auto *page = new QWidget(this);
 
@@ -328,6 +344,25 @@ namespace ReplayBufferPro
     auto *layout = new QVBoxLayout(page);
     layout->addLayout(createSettingRow(obs_module_text("InMemoryClips"), obs_module_text("InMemoryClipsTooltip"),
                                        inMemoryClipsCheckBox, page));
+
+    customFilenamesCheckBox = new QCheckBox(page);
+    customFilenamesCheckBox->setChecked(customFilenames);
+    layout->addLayout(createSettingRow(obs_module_text("CustomFilenames"), obs_module_text("CustomFilenamesTooltip"),
+                                       customFilenamesCheckBox, page));
+
+    filenameTemplateInput = new QLineEdit(QString::fromStdString(filenameTemplate), page);
+    filenameTemplateInput->setCursorPosition(0); // Long text starts at its beginning
+    filenameTemplateInput->setEnabled(customFilenames);
+    connect(customFilenamesCheckBox, &QCheckBox::toggled, filenameTemplateInput, &QLineEdit::setEnabled);
+    layout->addLayout(createWideSetting(obs_module_text("FilenameFormat"), obs_module_text("FilenameFormatTooltip"),
+                                        filenameTemplateInput, page));
+
+    titleFallbackInput = new QLineEdit(QString::fromStdString(titleFallback), page);
+    titleFallbackInput->setCursorPosition(0); // Long text starts at its beginning
+    titleFallbackInput->setEnabled(customFilenames);
+    connect(customFilenamesCheckBox, &QCheckBox::toggled, titleFallbackInput, &QLineEdit::setEnabled);
+    layout->addLayout(createWideSetting(obs_module_text("TitleFallback"), obs_module_text("TitleFallbackTooltip"),
+                                        titleFallbackInput, page));
     layout->addStretch();
     return page;
   }
@@ -422,6 +457,14 @@ namespace ReplayBufferPro
     return inMemoryClipsCheckBox->isChecked();
   }
 
+  bool PropertiesDialog::customFilenames() const
+  {
+    return customFilenamesCheckBox->isChecked();
+  }
+
+  std::string PropertiesDialog::filenameTemplate() const { return filenameTemplateInput->text().toStdString(); }
+  std::string PropertiesDialog::titleFallback() const { return titleFallbackInput->text().toStdString(); }
+
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {
     std::vector<size_t> changed;
@@ -444,6 +487,16 @@ namespace ReplayBufferPro
 
   void PropertiesDialog::apply()
   {
+    // An empty field goes back to its default, and shows it
+    if (filenameTemplateInput->text().trimmed().isEmpty())
+    {
+      filenameTemplateInput->setText(Config::DEFAULT_FILENAME_TEMPLATE);
+    }
+    if (titleFallbackInput->text().trimmed().isEmpty())
+    {
+      titleFallbackInput->setText(Config::DEFAULT_TITLE_FALLBACK);
+    }
+
     // Only the hotkeys just applied; an edit on a hidden row stays pending
     // until its row is shown and applied
     std::vector<size_t> applying = changedHotkeys();

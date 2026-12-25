@@ -48,6 +48,9 @@ namespace ReplayBufferPro
 		pluginProperties = new PluginProperties();
 		pluginProperties->load();
 		replayManager->setInMemoryClips(pluginProperties->getInMemoryClips());
+		replayManager->setFilenameTemplate(
+			pluginProperties->getCustomFilenames() ? pluginProperties->getFilenameTemplate() : std::string(),
+			pluginProperties->getTitleFallback());
 		
 		// Create UI components with callbacks
 		ui = new UIComponents(this, 
@@ -231,7 +234,8 @@ namespace ReplayBufferPro
 
 		auto *mainWindow = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 		PropertiesDialog dialog(pluginProperties->getButtons(), hotkeys,
-							  pluginProperties->getInMemoryClips(), page,
+							  pluginProperties->getInMemoryClips(), pluginProperties->getCustomFilenames(),
+							  pluginProperties->getFilenameTemplate(), pluginProperties->getTitleFallback(), page,
 							  mainWindow ? static_cast<QWidget *>(mainWindow) : this);
 		dialog.restoreSize(pluginProperties->getWindowWidth(), pluginProperties->getWindowHeight());
 		connect(&dialog, &PropertiesDialog::applied, this, [this, &dialog]() { applyProperties(dialog); });
@@ -257,7 +261,12 @@ namespace ReplayBufferPro
 	{
 		pluginProperties->setButtons(dialog.buttons());
 		pluginProperties->setInMemoryClips(dialog.inMemoryClips());
+		pluginProperties->setCustomFilenames(dialog.customFilenames());
+		pluginProperties->setFilenameTemplate(dialog.filenameTemplate());
+		pluginProperties->setTitleFallback(dialog.titleFallback());
 		replayManager->setInMemoryClips(dialog.inMemoryClips());
+		replayManager->setFilenameTemplate(dialog.customFilenames() ? dialog.filenameTemplate() : std::string(),
+			dialog.titleFallback());
 		if (!pluginProperties->save())
 		{
 			Logger::warning("Failed to save properties");

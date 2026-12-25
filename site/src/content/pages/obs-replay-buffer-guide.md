@@ -36,7 +36,7 @@ Keep one long replay buffer and trim each save to the length you want. [Replay B
 1. Set the buffer to the longest clip you will want, for example 10 minutes.
 2. Start the replay buffer in OBS.
 3. Click a save button such as **Last 30 Seconds**, or press its hotkey.
-4. Replay Buffer Pro saves the buffer, trims it to the last 30 seconds, and keeps only the trimmed clip, named with a `_trimmed` suffix.
+4. Replay Buffer Pro saves the buffer, trims it to the last 30 seconds, and keeps only the trimmed clip, named with a `_trimmed` suffix unless [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) are on.
 
 Each save button can be set to any duration from 1 second to 6 hours. Hotkeys are bound in OBS under **Settings → Hotkeys** by searching for Replay Buffer Pro.
 

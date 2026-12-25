@@ -8,6 +8,8 @@ FROM ubuntu:${UBUNTU}
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# OBS draws its checkboxes and icons from SVGs. Ubuntu 26.04 moved Qt's SVG plugins into
+# qt6-svg-plugins, which is only a recommended package; 24.04 ships them in libqt6svg6.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates gpg-agent software-properties-common \
   && add-apt-repository -y ppa:obsproject/obs-studio \
@@ -19,6 +21,9 @@ RUN apt-get update \
     build-essential cmake ninja-build pkg-config ccache git jq zsh file \
     libgles2-mesa-dev libsimde-dev qt6-base-dev qt6-base-private-dev libqt6svg6-dev \
     libavformat-dev libavcodec-dev libavutil-dev libcurl4-openssl-dev \
+  && if apt-cache show qt6-svg-plugins >/dev/null 2>&1; then \
+    apt-get install -y --no-install-recommends qt6-svg-plugins; \
+  fi \
   && rm -rf /var/lib/apt/lists/*
 
 # OBS runs as the image's own "ubuntu" user, so its settings land in ~/.config/obs-studio

@@ -68,6 +68,8 @@ It returns a `TrimResult` carrying the source duration, requested start, actual 
 - `src/utils/obs-utils.cpp`
 - `src/utils/duration-format.hpp`
 - `src/utils/duration-format.cpp`
+- `src/utils/filename-format.hpp` (custom clip names, see [replay buffer flow](replay-buffer-flow.md#custom-filenames))
+- `src/utils/filename-format.cpp`
 - `src/utils/logger.hpp`
 - `src/utils/status-reporter.hpp`
 - `src/utils/status-reporter.cpp`
