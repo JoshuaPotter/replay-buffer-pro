@@ -31,11 +31,21 @@ struct Panel {
 
 const ROOM = 48.0;        // how far past its box a piece can draw; hero-field.ts and PluginDemo.astro have copies
 const LAMP_EM = 240.0;    // the footer's letters at full width; hero-field.ts has a copy
-const CLOUDS = 0.19;      // how much of the clouds shows through, as in the footer
+const CLOUDS = 0.1;       // how much of the clouds shows through: about half of the footer's, whose pieces are small
 const KEY_RADIUS = 10.0;  // PluginDemo.astro has a copy
-const KEY_BEVEL = 5.0;
-// Buttons at rest are quieter than the sheet, and brighten under the pointer.
-const KEY_REST = 0.4;
+const KEY_BEVEL = 10.0;
+// How much of the lamp's light a button's edge shows, at rest and under the pointer. Many edges light
+// up at once, so they are much quieter than the sheet's.
+const KEY_REST = 0.2;
+const KEY_AWAKE = 0.4;
+
+// The glass's surface `d` px in from an edge whose bevel is `bevel` px wide. It eases into the flat
+// face, so the bent light leaves no line where the bevel ends on a wide panel.
+fn surface(d: f32, inward: vec2f, bevel: f32) -> Facet {
+  let left = 1.0 - saturate(d / bevel);
+  if (left <= 0.0) { return FLAT; }
+  return bevelled(1.0 - left * left, inward, LAMP_EM);
+}
 
 // The fine bright line the lamp draws along an edge near it, `d` px away.
 fn outline(p: vec2f, d: f32) -> f32 {
@@ -58,9 +68,7 @@ fn sheet(p: vec2f, d: f32, away: vec2f, grain: f32) -> vec4f {
   let rays = raysAt(lightMap, linear, rayArea, p) * mix(1.0, 0.45, cover);
   let light = SILVER * (1.0 - exp(-rays) + outline(p, d));
   if (cover <= 0.0) { return vec4f(light * shadow, shadow); }
-  let x = saturate(-d / panel.bevel);
-  var facet = FLAT;
-  if (x < 1.0) { facet = bevelled(x, -away, LAMP_EM); }
+  let facet = surface(-d, -away, panel.bevel);
   let glass = glassLight(Lamp(panel.lamp, LAMP_EM), p, -d, facet, params.time, through(p, facet), 0.0) + grain;
   return vec4f(glass * cover + light * mix(shadow, 1.0, cover), mix(shadow, 1.0, cover));
 }
@@ -78,14 +86,12 @@ fn button(p: vec2f, i: u32, grain: f32) -> vec4f {
   let shadow = 0.25 * state.z * (1.0 - smoothstep(-2.0, 5.0, drop));
   let cover = 1.0 - smoothstep(-edge, edge, k.x);
 
-  let x = saturate(-k.x / KEY_BEVEL);
-  var facet = FLAT;
-  if (x < 1.0) { facet = bevelled(x, -k.yz, LAMP_EM); }
+  let facet = surface(-k.x, -k.yz, KEY_BEVEL);
   let behind = through(p, facet);
-  let plain = SILVER * (0.095 + behind);
+  let plain = SILVER * (0.095 + behind + 0.06 * (1.0 - smoothstep(0.0, 1.6, -k.x)));
   let lit = glassLight(Lamp(panel.lamp, LAMP_EM), p, -k.x, facet, params.time, behind + 0.02, 0.0) + SILVER * outline(p, k.x);
   let awake = saturate(max(state.x, state.y));
-  var body = mix(plain, lit, mix(KEY_REST, 0.8, awake)) + SILVER * 0.045 * state.y;
+  var body = mix(plain, lit, mix(KEY_REST, KEY_AWAKE, awake)) + SILVER * 0.045 * state.y;
   // The glow starts under the pointer and fills the button.
   let source = clamp(panel.lamp, box.xy, box.xy + box.zw);
   let spread = length(p - source) / (20.0 + 110.0 * max(state.x, 0.0));

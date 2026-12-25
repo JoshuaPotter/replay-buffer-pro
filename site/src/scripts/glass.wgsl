@@ -75,10 +75,12 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
     // The flat faces look straight out and bend nothing, so they need the lamp only once.
     through = vec3f(lampLight(lamp, p));
   }
-  through *= mix(1.0, face, facet.x);
+  // Squared, so the lamp's light is gone before the bevel ends and leaves no second band there.
+  let shown = mix((1.0 - facet.x) * (1.0 - facet.x), 1.0, face);
+  through *= shown;
 
   let ring = glint(lamp, p, n, LAMP);
-  let lampSpec = (ring.x + 0.6 * glint(lamp, p, n, INNER).x) * mix(1.0, face, facet.x);
+  let lampSpec = (ring.x + 0.6 * glint(lamp, p, n, INNER).x) * shown;
   // A soft light overhead catches the top edges.
   let topSpec = pow(saturate(dot(n, normalize(vec3f(0.12, -0.75, 0.65)))), 14.0);
   let rim = 1.0 - smoothstep(0.0, 1.6, d);
