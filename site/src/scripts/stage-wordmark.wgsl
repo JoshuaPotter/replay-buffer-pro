@@ -5,8 +5,8 @@
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
 import { dotAt, dotMask, SILVER_DARK, SILVER_LIGHT } from "./halftone.wgsl";
-import { SILVER, FLAT, Lamp, bevelled, glassLight } from "./glass.wgsl";
-import { fieldAt, lampReach, Letters } from "./stage-letters.wgsl";
+import { SILVER, FLAT, Lamp, bevelled, glassLight, lampReach } from "./glass.wgsl";
+import { fieldAt, Letters } from "./stage-letters.wgsl";
 
 struct Params {
   size: vec2f,  // canvas size
@@ -63,7 +63,7 @@ fn particles(p: vec2f) -> vec3f {
   let grain = unitFloat(pcg2d(vec2u(p * params.dpr)).x) - 0.5;
   let rays = textureSampleLevel(lightMap, linear, uv, 0.0).r * (1.0 + 0.16 * grain) * mix(1.0, 0.45, inside);
   var line = 0.0;
-  if (abs(d) < 2.5) { line = exp(-d * d * 1.1) * lampReach(letters, params.lamp, p); }
+  if (abs(d) < 2.5) { line = exp(-d * d * 1.1) * lampReach(Lamp(params.lamp, letters.em), p); }
   let light = SILVER * (1.0 - exp(-rays - line * 0.375)) + grain / 255.0;
   if (inside <= 0.0) { return vec4f(open + light, 1.0); }
 

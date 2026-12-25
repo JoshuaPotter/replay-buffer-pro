@@ -40,6 +40,13 @@ fn lampLight(lamp: Lamp, p: vec2f) -> f32 {
   return LAMP_POWER * (outer + inner);
 }
 
+// How brightly the lamp lights an outline at `p`.
+export fn lampReach(lamp: Lamp, p: vec2f) -> f32 {
+  let away = (p - lamp.at) / lamp.em;
+  let fall = 1.0 + dot(away, away) * 0.9;
+  return 1.0 / (fall * fall);
+}
+
 // The highlight one ring leaves on the glass, and how strongly it reaches this point. A ring is a
 // long curve, so both come from its nearest point.
 fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
@@ -53,6 +60,8 @@ fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
 // The glass's colour, `d` px in from its edge. `behind` is the light showing through it, and `face`
 // how much of the lamp its flat part shows, 0..1: at 0 the light only catches the edges.
 export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behind: f32, face: f32) -> vec3f {
+  // A flat face that shows none of the light is one plain colour.
+  if (face == 0.0 && facet.x >= 1.0) { return SILVER * (0.075 + behind); }
   let n = facet.n;
   var through: vec3f;
   if (facet.x < 1.0) {

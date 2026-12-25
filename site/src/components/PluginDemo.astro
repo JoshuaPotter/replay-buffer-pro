@@ -113,7 +113,7 @@ import {
     --glass-focus: #6ba3ff;
     /* hero-dock.wgsl has copies of both */
     --glass-radius: 1.5rem;
-    --glass-key-radius: 1.1875rem;
+    --glass-key-radius: .625rem;
   }
   .demo-root { width: 100%; }
   .demo-root :focus-visible { outline: 2px solid var(--glass-focus, #6ba3ff); outline-offset: 1px; }
@@ -163,7 +163,7 @@ import {
     padding: 0;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: var(--r-full);
+    border-radius: var(--glass-key-radius);
     color: var(--glass-text-muted);
     cursor: pointer;
   }
@@ -373,7 +373,7 @@ import {
     height: 1.75rem;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: var(--r-full);
+    border-radius: var(--glass-key-radius);
     background: transparent;
     color: var(--glass-text-muted);
     cursor: pointer;
@@ -383,7 +383,7 @@ import {
     min-height: 1.75rem;
     padding: 0 .875rem;
     border: 1px solid var(--glass-line);
-    border-radius: var(--r-full);
+    border-radius: var(--glass-key-radius);
     background: var(--glass-key);
     color: var(--glass-text);
     font: inherit;

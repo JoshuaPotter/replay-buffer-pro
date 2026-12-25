@@ -1,8 +1,9 @@
-import { clock, compute, draw, effect, frame, init, storage, surface, target as offscreen } from 'vgpu';
+import { clock, compute, draw, effect, frame, init, sampler, storage, surface, target as offscreen } from 'vgpu';
 import type { Frame } from 'vgpu';
 import dotsShader from './hero-dots.wgsl';
 import heroFieldShader from './hero-field.wgsl';
 import dockShader from './hero-dock.wgsl';
+import lightShader from './hero-light.wgsl';
 import gatherShader from './hero-gather.wgsl';
 import sparksShader from './hero-sparks.wgsl';
 import { followDock } from './hero-dock';
@@ -62,6 +63,9 @@ function contentBox(copy: HTMLElement): DOMRect {
 }
 
 const DOTS_EVERY = 0.025; // seconds between updates of the drifting dots, about 30 a second
+const LAMP_EM = 170; // as in hero-dock.wgsl
+const RAYS = 180; // CSS px the rays off the dock's outline can reach
+const LIGHT_TEXEL = 6; // CSS px per texel of the pass that draws them
 const MOTES = 6000; // most dots one save can take
 const REVEAL = 0.6; // seconds the hero takes to fade in
 
@@ -98,14 +102,20 @@ export async function initHeroField(
     if (still) redraw();
   });
   const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params, rings: dock.ripples, bursts: dock.bursts } });
-  const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap } });
+  const lightMap = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'hero-light' });
+  const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
+  const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap, rayArea: [0, 0, 1, 1], lightMap, linear, raysShown: 0 } });
+  const beams = effect(gpu, lightShader, {
+    label: 'hero-light',
+    set: { light: { area: [0, 0, 1, 1], sheet: [0, 0, 0, 0], lamp: [0, 0], em: LAMP_EM } },
+  });
   // The dock's sheet of glass, the light around a new clip, then the save buttons.
   const glass = draw(gpu, {
     label: 'hero-dock',
     shader: dockShader,
     geometry: { topology: 'triangle-strip', vertexCount: 4 },
     blend: 'premultiplied',
-    set: { params, dotMap, dock: dock.uniforms },
+    set: { params, dock: dock.uniforms, rayArea: [0, 0, 1, 1], lightMap, linear },
   });
   // One for each save that can be in flight at once: the dots it takes from the wave, and their flight.
   const flights = dock.bursts.map((burst) => {
@@ -124,7 +134,7 @@ export async function initHeroField(
     });
     return { call, gather, sparks, seed: 0 };
   });
-  await Promise.all([dots.compile(dotMap), field.compile(target), glass.compile(target), ...flights.flatMap((l) => [l.gather.compile(), l.sparks.compile(target)])]);
+  await Promise.all([dots.compile(dotMap), beams.compile(lightMap), field.compile(target), glass.compile(target), ...flights.flatMap((l) => [l.gather.compile(), l.sparks.compile(target)])]);
 
   // The flare sits behind the dock, a little above its middle; when the hero stacks (below
   // 48rem) it moves up to the dock's top edge, lighting the clouds between text and dock. The
@@ -161,6 +171,7 @@ export async function initHeroField(
     }
   };
 
+  let lit = Array<number>(6).fill(-Infinity); // the lamp and the sheet when the rays were last drawn
   let dotTime = -Infinity; // when the dots were last drawn
   let shownAt: number | undefined;
   // Draws one frame at time `t`, unless nothing would look different.
@@ -196,7 +207,19 @@ export async function initHeroField(
     // The glass draws what shows through it. The corners are round, so stay clear of them.
     const [x, y, w, h] = uniforms.sheet;
     const covered = uniforms.shown === 1 && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0];
-    field.set({ params: { time: t, reveal, covered } });
+    // The rays only change with the lamp and the glass, and are too soft to show a move under a pixel.
+    const { lamp, sheet } = uniforms;
+    const light = [...lamp, ...sheet];
+    if (uniforms.shown > 0 && light.some((v, i) => Math.abs(v - lit[i]) > 0.8)) {
+      lit = light;
+      const area = [sheet[0] - RAYS, sheet[1] - RAYS, sheet[2] + RAYS * 2, sheet[3] + RAYS * 2];
+      lightMap.resize([Math.ceil(area[2] / LIGHT_TEXEL), Math.ceil(area[3] / LIGHT_TEXEL)]);
+      beams.set({ light: { area, sheet, lamp } });
+      glass.set({ rayArea: area });
+      field.set({ rayArea: area });
+      f.pass(lightMap, beams);
+    }
+    field.set({ params: { time: t, reveal, covered }, raysShown: uniforms.shown });
     glass.set({ params: { time: t, reveal }, dock: uniforms });
     const flying = flights.filter((_, i) => bursts[i].reach && dock.flying(bursts[i].age));
     flights.forEach(({ sparks }, i) => sparks.set({ burst: bursts[i] }));

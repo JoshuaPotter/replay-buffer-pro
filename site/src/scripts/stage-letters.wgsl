@@ -32,10 +32,3 @@ export fn edgeDistance(glyphs: texture_2d<f32>, linear: sampler, l: Letters, p: 
     textureSampleLevel(glyphs, linear, first / size, 0.0).r - distance(q, first),
     textureSampleLevel(glyphs, linear, last / size, 0.0).r - distance(q - l.shift, last)) * l.em;
 }
-
-// How brightly the lamp lights an outline at `p`.
-export fn lampReach(l: Letters, lamp: vec2f, p: vec2f) -> f32 {
-  let away = (p - lamp) / l.em;
-  let fall = 1.0 + dot(away, away) * 0.9;
-  return 1.0 / (fall * fall);
-}

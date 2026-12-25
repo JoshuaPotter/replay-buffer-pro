@@ -184,11 +184,12 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       chipGlow = approach(chipGlow, glowing && age > 0.5 ? 1 : 0, glowing ? 12 : 3.5, dt);
       busy ||= ripples.length > 0 || age < BURST_LIFE || chipGlow !== wasGlow;
 
-      // Left alone, the lamp drifts slowly by the panel's top right corner.
+      // Left alone, the lamp drifts slowly by the glass's top right corner.
       const drift = still ? 0 : now;
+      const glass = windowShown > 0.5 ? windowBox : box;
       const rest = {
-        x: box[0] + box[2] * (0.86 + Math.sin(drift * 0.31) * 0.1),
-        y: box[1] + box[3] * (0.02 + Math.sin(drift * 0.43) * 0.1),
+        x: glass[0] + glass[2] * (0.86 + Math.sin(drift * 0.31) * 0.1),
+        y: glass[1] + glass[3] * (0.02 + Math.sin(drift * 0.43) * 0.1),
       };
       let goal = rest;
       if (pointer && !still) {

@@ -1,7 +1,7 @@
 // What the hero's shaders share: the dots (hero-dots.wgsl), the field (hero-field.wgsl) and the dock
 // on it (hero-dock.wgsl).
 import { saturate } from "@vgpu/wgsl-std/math";
-import { CELL, gridOf, dotCover } from "./halftone.wgsl";
+import { gridOf, dotCover } from "./halftone.wgsl";
 
 export struct Params {
   size: vec2f,     // canvas size in physical pixels
@@ -41,18 +41,10 @@ export fn calm(params: Params, p: vec2f) -> f32 {
 
 // The silver dot pattern at a point in CSS px, from the dots pass.
 export fn dotIn(dotMap: texture_2d<f32>, origin: vec2i, dpr: f32, p: vec2f) -> vec3f {
-  return dotThrough(dotMap, origin, dpr, p, vec2f(0.0), 1.0);
-}
-
-// The same through a lens that magnifies by 1 / `squeeze` along `axis`. The dots move apart but stay
-// round, instead of smearing.
-export fn dotThrough(dotMap: texture_2d<f32>, origin: vec2i, dpr: f32, p: vec2f, axis: vec2f, squeeze: f32) -> vec3f {
   let g = gridOf(p);
   let corner = floor(g);
   let cell = textureLoad(dotMap, vec2i(corner) - origin, 0);
-  let local = g - (corner + 0.5);
-  let along = gridOf(axis) * CELL;
-  return cell.rgb * dotCover(local + along * dot(local, along) * (1.0 / squeeze - 1.0), cell.a, dpr);
+  return cell.rgb * dotCover(g - (corner + 0.5), cell.a, dpr);
 }
 
 // The field dissolves into the page above the fact strip and, beside the copy, at the far edges.
@@ -60,4 +52,12 @@ export fn fade(params: Params, uv: vec2f) -> f32 {
   if (params.stacked > 0.5) { return 1.0 - saturate((uv.y - 0.75) / 0.21); }
   let out = length((uv - vec2f(0.5, 0.42)) / vec2f(1.5, 1.1));
   return (1.0 - saturate((uv.y - 0.6) / 0.32)) * (1.0 - saturate((out - 0.45) / 0.4));
+}
+
+// The rays off the dock's outline at a point in CSS px. `area` is what the pass covers: left, top,
+// width, height. They have faded out by its edge.
+export fn raysAt(lightMap: texture_2d<f32>, linear: sampler, area: vec4f, p: vec2f) -> f32 {
+  let at = (p - area.xy) / area.zw;
+  if (any(at < vec2f(0.0)) || any(at > vec2f(1.0))) { return 0.0; }
+  return textureSampleLevel(lightMap, linear, at, 0.0).r;
 }
