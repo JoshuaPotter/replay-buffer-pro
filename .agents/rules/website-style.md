@@ -19,10 +19,10 @@ Applies to everything under `site/`. The homepage (`site/src/pages/index.astro`)
 - Breakpoints: `48rem` (two-column grids, footer grid), `60rem` (header nav appears, wider grids), `30rem` (tighter gutters, stacked rows). Design mobile first.
 
 ## Components to reuse
-CSS classes: `.btn` with `.btn-primary` / `.btn-secondary` / `.btn-lg`, `.download-split`, `.surface` (+ `.surface-bar`), `.card` / `.card-lg` in `.card-grid` / `.card-grid-2` with `.card-eyebrow`, `.spec-list` / `.spec-row`, `.numbered-list`, `.check-list`, `.faq` (`details` / `summary`), `.issue-list` / `.issue`, `.tag`, `.log`, `.site-header`, `.site-footer`.
+CSS classes: `.btn` with `.btn-primary` / `.btn-secondary` / `.btn-lg`, `.download-split`, `.surface` (+ `.surface-bar`), `.card` / `.card-lg` in `.card-grid` / `.card-grid-2` with `.card-eyebrow`, `.spec-list` / `.spec-row`, `.numbered-list`, `.check-list`, `.faq` (`details` / `summary`), `.tag`, `.log`, `.site-header`, `.site-footer`.
 
 Where an Astro component renders a pattern, use the component instead of writing its class markup by hand:
-- Primitives in `site/src/components/ui/`: `Section` (`.section` + `.container`, with an optional `.section-intro` from `title` / `lead`), `Surface`, `Card`, `DataTable` (`.table-wrap` + `table.compare`; rows go in the slot), `ButtonLink` (`.btn` links), `ExternalLink` (adds `rel="noopener" target="_blank"`), `CopyCode` (`.click-to-copy`; the text goes in the slot so Windows backslashes stay literal), `Issue`, `JsonLd`, `Brand`.
+- Primitives in `site/src/components/ui/`: `Section` (`.section` + `.container`, with an optional `.section-intro` from `title` / `lead`), `Surface`, `Card`, `DataTable` (`.table-wrap` + `table.compare`; rows go in the slot), `ButtonLink` (`.btn` links), `ExternalLink` (adds `rel="noopener" target="_blank"`), `CopyCode` (`.click-to-copy`; the text goes in the slot so Windows backslashes stay literal), `JsonLd`, `Brand`.
 - Composed components in `site/src/components/`: `SiteHeader`, `SiteFooter`, `ClosingCta`, `DownloadSplit`, `SocialMeta` (Open Graph, Twitter, author and colour-scheme meta), `HeroField` (the hero's vgpu halftone cloud canvas; it lights from the element marked `data-hero-flare` and stays quiet behind the one marked `data-hero-calm`, the hero copy; it reaches up behind the sticky header, whose frosted backdrop blurs it, so it has no fade at the top), `StageWordmark` (the footer's closing wordmark: REPLAY BUFFER PRO in bevelled glass over the hero's particle clouds, which fill the container and build from loose, sparse dots at the top to the look of the hero's open field at the bottom (the clustering makes most of the ramp, balanced by eye, and the dots' brightness only fades a touch toward the top), so the footer runs into it without a border: the footer's last row goes in its slot, on top of the canvas, and the dots thin out behind it; an unseen lamp that follows the mouse lights the glass and the letters' outlines, which throw soft rays away from it, and the DOM text sets the letters' size and position and is the fallback), `CodeSample` (labelled `.log` panel; the page writes the `<code>`, so it can use `is:raw`), `FeatureRow`, `FactStrip`, `ConsentBanner` (the cookie banner: opt-in where the browser timezone is European, an opt-out notice elsewhere; any `[data-consent-open]` element reopens it; Accept pushes a `consent_granted` dataLayer event when the tags haven't run yet (no Clarity loader script on the page), which GTM's GA4 and Clarity tags also trigger on, so they start on the page where the visitor accepts; the tags must not be set to fire once per page, because GTM counts a consent-blocked attempt as that one firing).
 - Icons are SVG files in `site/src/icons/`, imported as components (`import Caret from '../icons/caret.svg'`). Don't paste SVG markup into pages.
 - Repo, release, issue and discussion URLs, the social image and screenshot URLs, the author name and the homepage section links are constants in `site/src/data/site.ts`.
@@ -30,7 +30,7 @@ Where an Astro component renders a pattern, use the component instead of writing
 
 Extract a new component when a pattern appears twice, or when it turns a long run of copied markup into a data array. Keep one-off markup in the page.
 
-When a new component is truly needed, give it a scoped `<style>` built from the tokens above and the spacing and border language of `.spec-list` and `.issue-list`. Add CSS to `global.css` only for the cases listed under Astro rules.
+When a new component is truly needed, give it a scoped `<style>` built from the tokens above and the spacing and border language of `.spec-list` and `.numbered-list`. Add CSS to `global.css` only for the cases listed under Astro rules.
 
 ## Page shell
 The layouts render the shell, so pages hold only their own content:
@@ -66,6 +66,8 @@ To add a page:
 
 ## Copy voice
 Short declarative sentences. Sentence-case headings. No emoji, no superlatives. Lead each section with a direct, self-contained answer; this is the text people and AI assistants quote.
+
+Give each question one page that answers it in full, and link to it from the others instead of repeating it. On that page, put what the reader needs first, then numbered steps, then limits. State a limit or tradeoff next to the feature it belongs to, with its number and what to do about it.
 
 ## Checking a new page
 Run `npm run check` and `npm run build` in `site/`, then open the page in the dev server (`npm run dev`, `http://localhost:4321/replay-buffer-pro/<slug>/` with the trailing slash) next to the homepage at desktop width and 375px. Confirm only tokens are used (grep new CSS and HTML for `#` colour literals), spacing and headings match, focus states and the skip link work, there is no horizontal scroll, and the console is clean.

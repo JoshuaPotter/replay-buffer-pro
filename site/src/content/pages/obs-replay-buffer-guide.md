@@ -42,7 +42,7 @@ Keep one long replay buffer and trim each save to the length you want. [Replay B
 1. Set the buffer to the longest clip you will want, for example 10 minutes.
 2. Start the replay buffer in OBS.
 3. Click a save button such as **Last 30 Seconds**, or press its hotkey.
-4. Replay Buffer Pro saves the buffer, trims it to the last 30 seconds, and keeps only the trimmed clip, named with a `_trimmed` suffix unless [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) are on.
+4. Replay Buffer Pro saves the buffer, trims it to the last 30 seconds, and keeps only the trimmed clip, named with a `_trimmed` suffix unless [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/) are on.
 
 Each save button can be set to any duration from 1 second to 6 hours. Set hotkeys in **Tools → Replay Buffer Pro Properties**, or in OBS under **Settings → Hotkeys**.
 
@@ -52,15 +52,13 @@ If you would rather not install a plugin, you can save the full replay and cut i
 
 No. Replay Buffer Pro trims with a stream copy through FFmpeg's libavformat, the equivalent of `-c copy`. The footage is repackaged rather than re-encoded, so the clip keeps the bitrate, codec, and quality of the original and is ready quickly.
 
-A stream copy can only cut on keyframes, so a very long encoder keyframe interval can make a trim fail. If the OBS log shows `failed reason=output-too-long`, set **Settings → Output → Keyframe Interval** to 2 seconds. A failed trim leaves the original full-length clip in place.
+A stream copy can only start on a keyframe, so a clip can run slightly longer than you asked for. Set the **Keyframe Interval** in OBS's encoder settings to 1 or 2 seconds for closer cuts.
 
 ## How much does saving write to disk?
 
-OBS Studio's own save always writes the whole replay buffer. By default, Replay Buffer Pro uses that save, so the full buffer is written first. The plugin then writes the shorter clip and deletes the full-length file. A 15-minute buffer at 40 Mbps is about 4.5 GB per save.
+The whole replay buffer, every time. A 15-minute buffer at 40 Mbps is about 4.5 GB per save. By default, Replay Buffer Pro uses OBS's save, then writes the shorter clip and deletes the full-length file.
 
-If you save often at high bitrates, keep the buffer length modest or point the Replay Buffer save directory at another drive.
-
-Replay Buffer Pro 1.10.0 and later also has an experimental option that writes only the clip, straight from the buffer's memory. It is off by default, and a clip that fails has no full-length file to fall back on. See [its formats and tradeoffs](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).
+If you save often at high bitrates, keep the buffer modest or record to another drive. Replay Buffer Pro also has an experimental option that [writes only the clip, straight from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).
 
 ## Which platforms and OBS versions are supported?
 

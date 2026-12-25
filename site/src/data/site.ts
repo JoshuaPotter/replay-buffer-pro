@@ -28,7 +28,6 @@ export const SECTION_LINKS = {
   howItWorks: { hash: '#how-it-works', label: 'How it works' },
   install: { hash: '#install', label: 'Install' },
   faq: { hash: '#faq', label: 'FAQ' },
-  troubleshooting: { hash: '#troubleshooting', label: 'Troubleshooting' },
 };
 
 export interface Page {
@@ -44,6 +43,9 @@ export interface Page {
 /** Content subpages, in footer and sitemap order. */
 export const PAGES: Page[] = [
   { slug: 'usage', label: 'Usage', changefreq: 'monthly', priority: '0.8', sources: ['site/src/content/pages/usage.md', 'site/src/pages/usage.astro'] },
+  { slug: 'troubleshooting', label: 'Troubleshooting', changefreq: 'monthly', priority: '0.8', sources: ['site/src/content/pages/troubleshooting.md'] },
+  { slug: 'custom-filenames', label: 'Custom filenames', changefreq: 'monthly', priority: '0.6', sources: ['site/src/content/pages/custom-filenames.md'] },
+  { slug: 'obs-websocket', label: 'obs-websocket', changefreq: 'monthly', priority: '0.6', sources: ['site/src/content/pages/obs-websocket.md'] },
   { slug: 'obs-replay-buffer-guide', label: 'Replay buffer guide', changefreq: 'monthly', priority: '0.8', sources: ['site/src/content/pages/obs-replay-buffer-guide.md', 'site/src/pages/obs-replay-buffer-guide.astro'] },
   { slug: 'compare', label: 'Compare', changefreq: 'monthly', priority: '0.8', sources: ['site/src/content/pages/compare.md', 'site/src/pages/compare.astro'] },
   { slug: 'integrations', label: 'Community integrations', changefreq: 'monthly', priority: '0.6', sources: ['site/src/content/pages/integrations.md', 'site/src/pages/integrations.astro'] },
