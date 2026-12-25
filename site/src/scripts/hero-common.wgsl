@@ -1,4 +1,6 @@
-// What the hero's two passes share: the dots pass (hero-dots.wgsl) and the field (hero-field.wgsl).
+// What the hero's shaders share: the dots (hero-dots.wgsl), the field (hero-field.wgsl) and the dock
+// on it (hero-dock.wgsl).
+import { gridOf, dotCover } from "./halftone.wgsl";
 
 export struct Params {
   size: vec2f,     // canvas size in physical pixels
@@ -8,6 +10,9 @@ export struct Params {
   dpr: f32,
   calmLevel: f32,  // how much of the field shows inside the calm box, 0..1
   origin: vec2i,   // the grid cell in the first texel of the dots pass
+  reveal: f32,     // 0..1 as the hero fades in
+  covered: vec4f,  // the box the dock paints over (x0, y0, x1, y1), CSS px
+  stacked: f32,    // 1 where the copy sits above the dock instead of beside it
 }
 
 const TAU = 6.2831853;
@@ -30,4 +35,12 @@ export fn calm(params: Params, p: vec2f) -> f32 {
   let box = params.calm / params.dpr;
   let outside = max(max(box.x - p.x, p.x - box.z), max(box.y - p.y, p.y - box.w));
   return mix(params.calmLevel, 1.0, smoothstep(-24.0, 140.0, outside));
+}
+
+// The silver dot pattern at a point in CSS px, from the dots pass.
+export fn dotIn(dotMap: texture_2d<f32>, origin: vec2i, dpr: f32, p: vec2f) -> vec3f {
+  let g = gridOf(p);
+  let corner = floor(g);
+  let cell = textureLoad(dotMap, vec2i(corner) - origin, 0);
+  return cell.rgb * dotCover(g - (corner + 0.5), cell.a, dpr);
 }

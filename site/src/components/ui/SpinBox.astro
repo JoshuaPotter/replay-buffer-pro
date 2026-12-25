@@ -1,0 +1,98 @@
+---
+// A number field with OBS's step arrows, side by side so each is a 24px target. The arrows
+// leave a read-only field alone. Colours come from the --obs-* properties around it.
+import ChevronDown from '../../icons/chevron-down.svg';
+import ChevronUp from '../../icons/chevron-up.svg';
+
+interface Props {
+  id: string;
+  value: number;
+  min: number;
+  max: number;
+  /** Accessible name of the field, when no <label> names it */
+  label?: string;
+  /** What the arrows change, for their accessible names */
+  stepName: string;
+  suffix?: string;
+  /** Arrow keys already step the field, so long forms leave the arrows out of the tab order */
+  tabStops?: boolean;
+  readonly?: boolean;
+  'aria-disabled'?: 'true';
+  'aria-describedby'?: string;
+  [attribute: `data-${string}`]: string | number | boolean | undefined;
+}
+const { id, value, min, max, label, stepName, suffix, tabStops = false, ...rest } = Astro.props;
+const tabindex = tabStops ? undefined : -1;
+---
+<span class="spin">
+  <input type="number" id={id} value={value} min={min} max={max} step="1" inputmode="numeric" aria-label={label} autocomplete="off" {...rest}>
+  {suffix && <span class="spin-suffix" aria-hidden="true">{suffix}</span>}
+  <button type="button" data-step="-1" tabindex={tabindex} aria-label={`Decrease ${stepName}`}><ChevronDown /></button>
+  <button type="button" data-step="1" tabindex={tabindex} aria-label={`Increase ${stepName}`}><ChevronUp /></button>
+</span>
+
+<style>
+  .spin {
+    display: inline-flex;
+    align-items: center;
+    gap: .125rem;
+    flex-shrink: 0;
+    padding: 1px 1px 1px .5rem;
+    background: var(--obs-field);
+    border: 1px solid var(--obs-line);
+    border-radius: .25rem;
+    color: var(--obs-text);
+  }
+  input {
+    width: 3rem;
+    min-width: 0;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: .125rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: right;
+    appearance: textfield;
+  }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  .spin-suffix { padding: 0 .25rem; }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: .1875rem;
+    background: none;
+    color: var(--obs-text-muted);
+    cursor: pointer;
+  }
+  button:hover { background: var(--obs-button-hover); color: var(--obs-text); }
+  input[aria-disabled='true'] { color: var(--obs-text-disabled); cursor: default; }
+  input[aria-disabled='true'] ~ * { color: var(--obs-text-disabled); }
+
+  @media (max-width: 47.99rem) {
+    .spin { padding-block: .4375rem; }
+    input { font-size: 1rem; }
+    button { height: 2.375rem; margin-block: -.4375rem; }
+  }
+</style>
+
+<script>
+  document.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLButtonElement>('.spin [data-step]');
+    const input = button?.parentElement?.querySelector('input');
+    if (!button || !input || input.readOnly) return;
+    const before = input.value;
+    if (Number(button.dataset.step) > 0) input.stepUp();
+    else input.stepDown();
+    if (input.value === before) return;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+</script>

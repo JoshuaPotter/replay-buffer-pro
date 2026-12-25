@@ -1,8 +1,12 @@
-import { clock, effect, frame, init, surface, target as offscreen } from 'vgpu';
+import { clock, draw, effect, frame, init, surface, target as offscreen } from 'vgpu';
 import type { Frame } from 'vgpu';
 import dotsShader from './hero-dots.wgsl';
 import heroFieldShader from './hero-field.wgsl';
+import dockShader from './hero-dock.wgsl';
+import sparksShader from './hero-sparks.wgsl';
+import { followDock } from './hero-dock';
 import { visibleLoop } from './visible-loop';
+import type { Step } from './visible-loop';
 
 // The dot grid's cell size and rotation. Must match CELL and ANGLE in halftone.wgsl.
 const CELL = 3.5;
@@ -44,13 +48,18 @@ function contentBox(copy: HTMLElement): DOMRect {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
-// Draws the hero's halftone field into `canvas`, lit from behind `anchor` (the dock) and kept
-// quiet behind `copy` (the headline, lead and buttons). Without WebGPU, init() throws and the
-// canvas stays hidden, leaving the flat black hero.
+const DOTS_EVERY = 0.025; // seconds between updates of the drifting dots, about 30 a second
+const REVEAL = 0.6; // seconds the hero takes to fade in
+
+// Draws the hero into `canvas`: the halftone field, lit from behind `anchor` and kept quiet behind
+// `copy` (the headline, lead and buttons), and the glass and light of the simulated dock, `demo`.
+// Without WebGPU, init() throws and the canvas stays hidden, leaving the flat black hero and a dock
+// that paints itself.
 export async function initHeroField(
   canvas: HTMLCanvasElement,
-  anchor: HTMLElement | null,
-  copy: HTMLElement | null,
+  anchor: HTMLElement,
+  copy: HTMLElement,
+  demo: HTMLElement,
 ): Promise<void> {
   let gpu;
   try {
@@ -59,62 +68,144 @@ export async function initHeroField(
     return;
   }
 
-  const target = surface(gpu, canvas, { dpr: [1, 2] });
-  const grid = dotGrid(target.size, target.dpr);
+  let maxDpr = 2;
+  const pixelRatio = () => Math.min(Math.max(devicePixelRatio, 1), maxDpr);
+  const target = surface(gpu, canvas, { autoResize: false });
   // Half floats: colours and radii differ from full floats by under 1/255 on screen, at half the memory.
-  const dotMap = offscreen(gpu, { size: grid.cells, format: 'rgba16float', label: 'hero-dots' });
-  const params = { size: target.size, flare: [0, 0], calm: [0, 0, 0, 0], time: 0, dpr: target.dpr, calmLevel: 1, origin: grid.origin };
-  const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params } });
-  const field = effect(gpu, heroFieldShader, { set: { params, dotMap } });
-  await Promise.all([dots.compile(dotMap), field.compile(target)]);
+  const dotMap = offscreen(gpu, { size: [1, 1], format: 'rgba16float', label: 'hero-dots' });
+  const params = {
+    size: [1, 1], flare: [0, 0], calm: [0, 0, 0, 0], time: 0, dpr: 1, calmLevel: 1, origin: [0, 0],
+    reveal: 0, stacked: 0, covered: [0, 0, 0, 0],
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let changed = true;
+  const dock = followDock(demo, canvas, still, () => {
+    changed = true;
+    if (still) redraw();
+  });
+  const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params, rings: dock.ripples } });
+  const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap } });
+  // The dock, the light around a new clip, the properties window's frame, then the save buttons.
+  const glass = draw(gpu, {
+    label: 'hero-dock',
+    shader: dockShader,
+    geometry: { topology: 'triangle-strip', vertexCount: 4 },
+    blend: 'premultiplied',
+    set: { params, dotMap, dock: dock.uniforms },
+  });
+  const sparks = draw(gpu, {
+    label: 'hero-sparks',
+    shader: sparksShader,
+    geometry: { topology: 'triangle-strip', vertexCount: 4 },
+    blend: 'additive',
+    set: { burst: { size: [1, 1], dpr: 1, age: 0, dock: [0, 0, 0, 0], chip: [0, 0, 0, 0], seed: 0 } },
+  });
+  await Promise.all([dots.compile(dotMap), field.compile(target), glass.compile(target), sparks.compile(target)]);
 
   // The flare sits behind the dock, a little above its middle; when the hero stacks (below
   // 48rem) it moves up to the dock's top edge, lighting the clouds between text and dock. The
   // copy stays calm: faint clouds behind it side by side, none at all when stacked, where the
   // field would otherwise sit right behind the buttons.
   const wide = matchMedia('(min-width: 48rem)');
+  let size: [number, number] = [1, 1]; // the canvas in CSS px
+  let stale = true;
   const place = () => {
+    stale = false;
     const box = canvas.getBoundingClientRect();
-    const dpr = target.size[0] / Math.max(box.width, 1);
-    const dock = (anchor ?? canvas).getBoundingClientRect();
-    const x = dock.left + dock.width / 2 - box.left;
-    const y = dock.top + dock.height * (wide.matches ? 0.4 : 0.05) - box.top;
-    const text = copy ? contentBox(copy) : undefined;
-    const calm = text
-      ? [(text.left - box.left) * dpr, (text.top - box.top) * dpr, (text.right - box.left) * dpr, (text.bottom - box.top) * dpr]
-      : [0, 0, 0, 0];
-    const { origin, cells } = dotGrid(target.size, dpr);
+    size = [Math.max(box.width, 1), Math.max(box.height, 1)];
+    const dpr = pixelRatio();
+    const pixels: [number, number] = [Math.round(size[0] * dpr), Math.round(size[1] * dpr)];
+    target.resize(pixels);
+    const flare = anchor.getBoundingClientRect();
+    const x = flare.left + flare.width / 2 - box.left;
+    const y = flare.top + flare.height * (wide.matches ? 0.3 : 0.05) - box.top;
+    const text = contentBox(copy);
+    const calm = [text.left - box.left, text.top - box.top, text.right - box.left, text.bottom - box.top].map((v) => v * dpr);
+    const { origin, cells } = dotGrid(pixels, dpr);
     dotMap.resize(cells); // reallocates only when the number of cells changes
-    const params = { size: target.size, flare: [x * dpr, y * dpr], calm, dpr, calmLevel: wide.matches ? 0.5 : 0, origin };
+    const params = {
+      size: pixels, flare: [x * dpr, y * dpr], calm, dpr, origin,
+      calmLevel: wide.matches ? 0.5 : 0,
+      stacked: wide.matches ? 0 : 1,
+    };
     dots.set({ params });
     field.set({ params });
+    glass.set({ params });
   };
-  target.onResize(place);
-  for (const el of [anchor, copy]) if (el) new ResizeObserver(place).observe(el);
-  void document.fonts.ready.then(place); // web fonts rewrap the text lines
 
-  const time = clock(gpu);
-  const draw = (f: Frame, t: number) => {
-    dots.set({ params: { time: t } });
-    field.set({ params: { time: t } });
-    f.pass(dotMap, dots);
-    f.pass(target, field);
+  let dotTime = -Infinity; // when the dots were last drawn
+  let shownAt: number | undefined;
+  // Draws one frame at time `t`, unless nothing would look different.
+  const render = (f: Frame, t: number) => {
+    if (stale) {
+      place();
+      dotTime = -Infinity;
+    }
+    const busy = dock.step(t) || changed;
+    changed = false;
+    shownAt ??= t;
+    const reveal = still ? 1 : Math.min((t - shownAt) / REVEAL, 1);
+    const ripples = dock.ripples;
+    // The dots drift slowly, so they need no more than 30 updates a second unless a ring is passing.
+    const dotsDue = t - dotTime > DOTS_EVERY || ripples.some((r) => r[3] > 0);
+    if (!dotsDue && !busy && reveal === 1) return;
+    if (dotsDue) {
+      dotTime = t;
+      dots.set({ params: { time: t }, rings: ripples });
+      f.pass(dotMap, dots);
+    }
+    const { uniforms, burst } = dock;
+    // Nothing of the field shows through a painted panel. The corners are round, so stay clear of them.
+    const [x, y, w, h] = uniforms.box;
+    const covered = uniforms.painted === 1 && uniforms.shown === 1 ? [x + 4, y + 4, x + w - 4, y + h - 4] : [0, 0, 0, 0];
+    field.set({ params: { time: t, reveal, covered } });
+    glass.set({ params: { time: t, reveal }, dock: uniforms });
+    if (burst) {
+      const { count: _, ...path } = burst;
+      sparks.set({ burst: { ...path, size, dpr: pixelRatio() } });
+    }
+    f.pass(target, (pass) => {
+      pass.draw(field);
+      if (uniforms.shown > 0) pass.draw(glass, { firstInstance: 0 });
+      if (uniforms.shown > 0 && uniforms.painted > 0) pass.draw(glass, { firstInstance: 3, instances: uniforms.keys.length });
+      if (uniforms.chipGlow > 0) pass.draw(glass, { firstInstance: 1 });
+      if (burst) pass.draw(sparks, { instances: burst.count });
+      if (uniforms.windowShown > 0) pass.draw(glass, { firstInstance: 2 });
+    });
   };
-  const render = (f: Frame) => draw(f, time.time);
+  function redraw() {
+    // Once per task, after the page has settled into its new state.
+    requestAnimationFrame(() => frame(gpu!, (f) => render(f, 2.5)));
+  }
 
-  const reveal = () => requestAnimationFrame(() => canvas.classList.add('is-ready'));
+  const restale = () => {
+    stale = true;
+    dock.wake();
+  };
+  for (const el of [canvas, anchor, copy]) new ResizeObserver(restale).observe(el);
+  void document.fonts.ready.then(restale); // web fonts rewrap the text lines
+  void gpu.lost.then(() => {
+    canvas.classList.remove('is-ready');
+    demo.classList.remove('is-lit');
+  });
 
-  // Reduced motion: one still frame, redrawn only when the hero resizes.
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const still = () => frame(gpu, (f) => draw(f, 2.5));
-    still();
-    reveal();
-    new ResizeObserver(() => still()).observe(canvas);
+  // The dock hands its painting over in the frame that first paints it, so it never blinks.
+  const show = () => canvas.classList.add('is-ready');
+  // Reduced motion: still frames, drawn only when the page changes.
+  if (still) {
+    redraw();
+    requestAnimationFrame(show);
     return;
   }
 
-  visibleLoop(gpu, canvas, render);
-  reveal();
-
-  void gpu.lost.then(() => canvas.classList.remove('is-ready'));
+  // As in the footer: 100 draws every tick up to 100 Hz and never under 60 above that, and 38 gives
+  // about 30. It only draws that often while something moves.
+  const steps: Step[] = [{ fps: 100, floor: 55 }];
+  if (devicePixelRatio > 1) steps.push({ fps: 100, floor: 55, enter: () => { maxDpr = 1; restale(); } });
+  steps.push({ fps: 38 });
+  const time = clock(gpu);
+  visibleLoop(gpu, canvas, (f: Frame) => {
+    render(f, time.time);
+    show();
+  }, steps);
 }

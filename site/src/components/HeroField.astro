@@ -1,8 +1,10 @@
 ---
-// The homepage hero's animated halftone field, rendered with vgpu (WebGPU). It fills the
-// nearest positioned ancestor and the header above it, lights from the element marked
-// [data-hero-flare] in it and stays quiet behind the one marked [data-hero-calm].
-// Browsers without WebGPU never reveal the canvas, so the hero stays flat black.
+// The homepage hero's graphics, rendered with vgpu (WebGPU): an animated halftone field, and the
+// glass and light of the simulated dock on it. The canvas fills the nearest positioned ancestor and
+// the header above it. The field lights from the element marked [data-hero-flare] and stays quiet
+// behind the one marked [data-hero-calm]; [data-demo] is the dock (PluginDemo.astro).
+// Browsers without WebGPU never reveal the canvas, so the hero stays flat black and the dock
+// paints itself.
 ---
 <canvas class="hero-field" data-hero-field aria-hidden="true"></canvas>
 
@@ -18,23 +20,10 @@
     width: 100%;
     height: calc(100% + var(--under-header));
     pointer-events: none;
-    opacity: 0;
-    transition: opacity .6s ease;
-    /* Dissolve into the page above the fact strip and at the far edges. */
-    mask-image:
-      linear-gradient(to bottom, black 60%, transparent 92%),
-      radial-gradient(150% 110% at 50% 42%, black 45%, transparent 85%);
-    mask-composite: intersect;
+    visibility: hidden;
   }
-  /* Overall strength of the effect; the canvas fades in to this. */
-  .hero-field.is-ready { opacity: .6; }
-
-  @media (max-width: 48rem) {
-    .hero-field {
-      /* The shader keeps the copy itself clear, so the field can reach beside it. */
-      mask-image: linear-gradient(to bottom, black 75%, transparent 96%);
-    }
-  }
+  /* The shader fades it in, and dissolves it into the page at its edges. */
+  .hero-field.is-ready { visibility: visible; }
 </style>
 
 <script>
@@ -43,8 +32,9 @@
   if ('gpu' in navigator && canvases.length) {
     const { initHeroField } = await import('../scripts/hero-field');
     canvases.forEach((canvas) => {
-      const find = (name: string) => canvas.parentElement?.querySelector<HTMLElement>(`[${name}]`) ?? null;
-      void initHeroField(canvas, find('data-hero-flare'), find('data-hero-calm'));
+      const find = (name: string) => canvas.parentElement?.querySelector<HTMLElement>(`[${name}]`);
+      const [anchor, copy, demo] = [find('data-hero-flare'), find('data-hero-calm'), find('data-demo')];
+      if (anchor && copy && demo) void initHeroField(canvas, anchor, copy, demo);
     });
   }
 </script>

@@ -1,0 +1,304 @@
+---
+// The plugin's properties window, a copy of PropertiesDialog (src/ui/properties-dialog.cpp).
+// scripts/demo/properties.ts drives it. Rendered by PluginDemo, which holds the OBS colours.
+import SpinBox from './ui/SpinBox.astro';
+import ExternalLink from './ui/ExternalLink.astro';
+import Close from '../icons/close.svg';
+import { saveButtonSlots, DEFAULT_BUTTON_COUNT, MAX_BUFFER_LENGTH, MAX_LABEL_LENGTH } from '../data/demo';
+import { ISSUES_URL, VERSION } from '../data/site';
+
+const pages = [
+  { id: 'buttons', name: 'Save Buttons' },
+  { id: 'experimental', name: 'Experimental' },
+  { id: 'about', name: 'About' },
+];
+
+const formatTooltip = [
+  '%TITLE or %WINDOW_TITLE: title of the game or window on screen (Windows only), otherwise the Default title below',
+  '%EXECUTABLE: its program file (Windows only)',
+  '%CAPTURE_SOURCE: name of the game, window or display capture source',
+  '%SCENE: active scene',
+  '%CCYY %MM %DD: year, month, day',
+  '%hh %mm %ss: hour, minute, second',
+  "The other patterns from OBS's own Filename Formatting setting work too.",
+  'Tokens and patterns are case-sensitive.',
+  'Leave it empty to reset it.',
+].join('\n');
+const fallbackTooltip = [
+  'Used for %TITLE when there is no window title, such as with a display capture.',
+  'On macOS and Linux, set this to choose what %TITLE says, because window titles are only available on Windows. Try the name of your game or %SCENE.',
+  'Leave it empty to reset it.',
+].join('\n');
+---
+<dialog id="demo-properties" class="obs-window" aria-labelledby="demo-properties-title">
+  <div class="title-bar" data-title-bar>
+    <span class="title" id="demo-properties-title">Replay Buffer Pro Properties</span>
+    <button type="button" class="close" data-dismiss aria-label="Close"><Close /></button>
+  </div>
+
+  <div class="content">
+    <div class="page-list" role="tablist" aria-orientation="vertical" aria-label="Properties pages">
+      {pages.map(({ id, name }, i) => (
+        <button type="button" role="tab" id={`demo-tab-${id}`} aria-controls={`demo-page-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{name}</button>
+      ))}
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-buttons" aria-labelledby="demo-tab-buttons">
+      <div class="setting-row">
+        <div class="setting-text">
+          <label for="demo-count">Number of buttons</label>
+          <p class="note" id="demo-count-note">1 to 12, shown 3 per row in the dock. Removed buttons keep their hotkeys if you add them back.</p>
+        </div>
+        <SpinBox id="demo-count" value={DEFAULT_BUTTON_COUNT} min={1} max={saveButtonSlots.length} stepName="number of buttons" data-count aria-describedby="demo-count-note" />
+      </div>
+      <hr>
+
+      <div class="grid">
+        <div class="row columns" aria-hidden="true">
+          <span></span><span>Duration</span><span>Label</span><span>Hotkey</span><span></span>
+        </div>
+        {saveButtonSlots.map(({ seconds, label }, i) => (
+          <div class="row" role="group" aria-label={`Button ${i + 1}`} data-slot-row hidden={i >= DEFAULT_BUTTON_COUNT}>
+            <span class="row-name">Button {i + 1}</span>
+            <span class="field field-duration">
+              <span class="field-label" aria-hidden="true">Duration</span>
+              <SpinBox id={`demo-duration-${i}`} value={seconds} min={1} max={MAX_BUFFER_LENGTH} label={`Button ${i + 1} duration in seconds`} stepName={`button ${i + 1} duration`} suffix="sec" data-duration />
+            </span>
+            <span class="field field-text">
+              <span class="field-label" aria-hidden="true">Label</span>
+              <input type="text" maxlength={MAX_LABEL_LENGTH} placeholder={label} aria-label={`Button ${i + 1} label`} autocomplete="off" data-label>
+            </span>
+            <span class="field field-hotkey">
+              <span class="field-label" aria-hidden="true">Hotkey</span>
+              <input type="text" readonly placeholder="Press a key" aria-label={`Button ${i + 1} hotkey`} aria-describedby="demo-hotkey-hint" data-hotkey={i}>
+            </span>
+            <button type="button" class="push clear" data-clear={i} aria-label={`Clear button ${i + 1} hotkey`}>Clear</button>
+          </div>
+        ))}
+      </div>
+      <p class="note">More bindings per button can be added in OBS Settings → Hotkeys.</p>
+      <p class="sr-only" id="demo-hotkey-hint">Press a key or key combination to record it.</p>
+      <hr>
+
+      <div class="setting-row full-buffer">
+        <div class="setting-text">
+          <label for="demo-full-hotkey">Save Replay Buffer hotkey</label>
+          <p class="note" id="demo-full-note">OBS's own Save Replay hotkey, the same one as in OBS Settings → Hotkeys, kept per profile. Saves the full replay buffer, without trimming.</p>
+        </div>
+        <span class="full-input">
+          <input type="text" id="demo-full-hotkey" readonly placeholder="Press a key" aria-describedby="demo-full-note demo-hotkey-hint" data-hotkey={saveButtonSlots.length}>
+          <button type="button" class="push" data-clear={saveButtonSlots.length} aria-label="Clear Save Replay Buffer hotkey">Clear</button>
+        </span>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-experimental" aria-labelledby="demo-tab-experimental" hidden>
+      <div class="setting-row">
+        <div class="setting-text">
+          <label for="demo-memory">Write clips straight from memory (experimental)</label>
+          <p class="note" id="demo-memory-note">Saves only the clip's length to disk instead of writing the whole buffer and trimming it. Unsupported formats, and Save Replay Buffer, still save through OBS. Other tools are not notified of these saves.</p>
+        </div>
+        <span class="check"><input type="checkbox" id="demo-memory" aria-describedby="demo-memory-note" data-memory></span>
+      </div>
+      <div class="setting-row">
+        <div class="setting-text">
+          <label for="demo-custom">Custom filenames</label>
+          <p class="note" id="demo-custom-note">Names clips with the format below instead of adding _trimmed to OBS's name. If another tool looks for _trimmed files, leave this off, or end the format with _trimmed if the tool accepts any name before it.</p>
+        </div>
+        <span class="check"><input type="checkbox" id="demo-custom" aria-describedby="demo-custom-note" data-custom></span>
+      </div>
+      <div class="wide-setting">
+        <label for="demo-template">Filename format</label>
+        <p class="note" id="demo-template-note">{formatTooltip}</p>
+        <input type="text" id="demo-template" aria-describedby="demo-template-note" autocomplete="off" spellcheck="false" disabled data-template>
+      </div>
+      <div class="wide-setting">
+        <label for="demo-fallback">Default title</label>
+        <p class="note" id="demo-fallback-note">{fallbackTooltip}</p>
+        <input type="text" id="demo-fallback" aria-describedby="demo-fallback-note" autocomplete="off" spellcheck="false" disabled data-fallback>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-about" aria-labelledby="demo-tab-about" hidden>
+      <p class="about-title">Replay Buffer Pro</p>
+      <p>Version {VERSION}</p>
+      <div class="update">
+        <button type="button" class="push" data-check>Check for updates</button>
+        <span role="status" data-update-status></span>
+      </div>
+      <ul class="links">
+        <li><a href="usage/">Usage guide</a></li>
+        <li><a href="changelog/">Changelog</a></li>
+        <li><a href="./">Website</a></li>
+        <li><ExternalLink href={ISSUES_URL}>Report an issue</ExternalLink></li>
+      </ul>
+      <p class="note">When reporting a problem, attach your OBS log (Help → Log Files → Upload Current Log File) and quote the TRIM VERDICT line for the save.</p>
+    </div>
+  </div>
+
+  <div class="button-box">
+    <button type="button" class="push" data-ok>OK</button>
+    <button type="button" class="push" data-dismiss>Cancel</button>
+    <button type="button" class="push" data-apply>Apply</button>
+  </div>
+</dialog>
+
+<style>
+  /* The frame, title bar and push buttons shared with the message box are in PluginDemo */
+  dialog {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: 51.25rem;
+    max-width: none;
+    height: 35rem;
+    max-height: none;
+    margin: 0;
+  }
+  dialog[open] { display: flex; flex-direction: column; }
+  .content { display: flex; flex: 1; min-height: 0; gap: .5rem; padding: .625rem .625rem 0; }
+  .page-list {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 10rem;
+    padding: .25rem;
+    background: var(--obs-bar);
+    border-radius: .25rem;
+  }
+  [role='tab'] {
+    min-height: 2rem;
+    padding: .375rem .625rem;
+    border: 1px solid transparent;
+    border-radius: .25rem;
+    background: transparent;
+    color: var(--obs-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  [role='tab']:hover { background: var(--obs-field); }
+  [role='tab'][aria-selected='true'] { background: var(--obs-button); border-color: var(--obs-line-light); }
+  .page {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: .25rem .75rem .75rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--obs-button-hover) transparent;
+  }
+  .page[hidden] { display: none; }
+  p { margin: 0; }
+  hr { margin: .75rem 0; border: 0; border-top: 1px solid var(--obs-line-light); }
+  .note { color: var(--obs-text-muted); font-size: .75rem; white-space: pre-line; text-wrap: pretty; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .setting-row + .setting-row { margin-top: .875rem; }
+  .setting-text { display: grid; gap: .125rem; min-width: 0; }
+  .wide-setting { display: grid; gap: .125rem; margin-top: .875rem; }
+  .wide-setting input { margin-top: .25rem; width: 100%; }
+  input[type='text'] {
+    min-width: 0;
+    height: 1.75rem;
+    padding: 0 .5rem;
+    border: 1px solid var(--obs-line);
+    border-radius: .25rem;
+    background: var(--obs-field);
+    color: var(--obs-text);
+    font: inherit;
+  }
+  input[type='text']::placeholder { color: var(--obs-text-muted); opacity: 1; }
+  input[type='text']:disabled { color: var(--obs-text-disabled); background: var(--obs-field-disabled); }
+  .check { display: flex; flex-shrink: 0; }
+  input[type='checkbox'] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--obs-focus); }
+  .grid {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: .375rem .5rem;
+    margin-bottom: .625rem;
+  }
+  .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+  .row[hidden] { display: none; }
+  .row-name { white-space: nowrap; }
+  .field { display: grid; min-width: 0; }
+  .field input[type='text'] { width: 100%; }
+  .field-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .field-duration { position: relative; }
+  .full-input { display: flex; gap: .5rem; flex-shrink: 0; }
+  .full-input input[type='text'] { width: 12.5rem; }
+  .about-title { font-size: 1.25rem; font-weight: 600; }
+  .update { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0 1rem; }
+  .push[aria-disabled='true'] { color: var(--obs-text-disabled); cursor: default; }
+  .links { margin: 0 0 1rem; padding: 0; list-style: none; }
+  .links :global(a) {
+    display: inline-block;
+    min-height: 1.5rem;
+    color: var(--obs-link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .button-box { display: flex; justify-content: flex-end; gap: .5rem; padding: .625rem; }
+  .button-box .push { min-width: 5.5rem; }
+
+  /* A sheet along the bottom of a phone */
+  @media (max-width: 47.99rem) {
+    dialog {
+      position: fixed;
+      top: auto;
+      bottom: 0;
+      width: 100%;
+      height: auto;
+      max-height: 88dvh;
+      border-radius: .75rem .75rem 0 0;
+    }
+    .content { flex-direction: column; }
+    .page-list { flex: none; flex-direction: row; }
+    [role='tab'] { flex: 1; min-height: 2.5rem; text-align: center; }
+    .page { flex: 0 1 auto; height: 60dvh; padding-inline: .25rem; }
+    input[type='text'] { height: 2.5rem; font-size: 1rem; }
+    .push { min-height: 2.5rem; }
+    .columns { display: none; }
+    .grid { display: block; }
+    .row {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        'name name'
+        'duration label'
+        'hotkey hotkey';
+      gap: .375rem .5rem;
+      align-items: end;
+      margin-bottom: .875rem;
+    }
+    .row-name { grid-area: name; font-weight: 600; }
+    .field-duration { grid-area: duration; }
+    .field-text { grid-area: label; }
+    .field-hotkey { grid-area: hotkey; margin-right: 5rem; }
+    .clear { grid-area: hotkey; justify-self: end; width: 4.5rem; }
+    .field-label {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      color: var(--obs-text-muted);
+      font-size: .75rem;
+    }
+    .full-buffer { flex-direction: column; align-items: stretch; gap: .5rem; }
+    .full-input input[type='text'] { flex: 1; width: auto; }
+    .links :global(a) { min-height: 2.5rem; line-height: 2.5rem; }
+    .check { padding: .5rem; }
+  }
+</style>

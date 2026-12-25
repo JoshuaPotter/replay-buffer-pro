@@ -1,403 +1,402 @@
 /**
- * The homepage's interactive dock demo (components/PluginDemo.astro).
+ * The homepage's simulation of the plugin (components/PluginDemo.astro): the dock, a stand-in
+ * replay buffer, the clips it saves and the properties window. Everything is kept in memory.
  */
-import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
+import { messages, START_BUFFER_LENGTH, START_HELD_SECONDS } from '../data/demo';
+import { clamp, makeDraggable } from './demo/drag';
+import { createEmitter } from './demo/events';
+import { createNamer } from './demo/filename';
+import { listenHotkeys, sameCombo } from './demo/hotkeys';
+import { createPropertiesWindow } from './demo/properties';
+import {
+  clampDuration,
+  defaultSettings,
+  formatClock,
+  formatDurationLabel,
+  formatDurationValue,
+  FULL_BUFFER,
+  ReplayBuffer,
+  type Settings,
+} from './demo/state';
 
-type SaveButton = { seconds: number; label: string };
+const WRITE_MS = 450;
+const MEMORY_WRITE_MS = 120;
+const FLOAT_MS = 240;
+const KEYFRAME_SECONDS = 2;
+const MAX_CLIPS = 2; // rows .clip-list has room for
 
-/** Live save buttons (set by the properties modal); custom labels are empty by default */
-let buttons: SaveButton[] = saveButtonSlots
-  .slice(0, DEFAULT_BUTTON_COUNT)
-  .map(({ seconds }) => ({ seconds, label: '' }));
+const ACHIEVEMENTS = [
+  { threshold: 1, title: 'FIRST CLIP', message: 'You have entered the arena.' },
+  { threshold: 5, title: 'CURIOUS ONE', message: 'Impressive. You hunger for more.' },
+  { threshold: 10, title: 'CONTENT CREATOR', message: 'Ten clips. Rampage.' },
+  { threshold: 25, title: 'CLIP ADDICT', message: 'Twenty-five clips. Unstoppable.' },
+  { threshold: 50, title: 'ARE YOU OKAY?', message: 'Fifty clicks? MONSTER KILL.' },
+  { threshold: 100, title: 'ABSOLUTE LEGEND', message: 'One hundred clips. GODLIKE.' },
+];
+const COLLECTOR = { title: 'BUTTON COLLECTOR', message: 'You have tagged every button. Perfect.' };
 
-/**
- * Formats a duration in seconds to a human-readable label.
- * Mirrors the C++ formatDurationLabel / formatDurationValue logic.
- * @param {number} seconds
- * @returns {string} e.g. "Last 15 Seconds", "Last 5 Minutes", "Last 1 Hour"
- */
-function formatDurationLabel(seconds: number): string {
-  if (seconds >= 3600 && seconds % 3600 === 0) {
-    const hours = seconds / 3600;
-    return `Last ${hours} ${hours === 1 ? 'Hour' : 'Hours'}`;
+function initDemo(root: HTMLElement) {
+  const find = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+
+  const stage = find('[data-demo]');
+  const dock = find('.plugin-ui-demo');
+  const titleBar = find('.plugin-header');
+  const lengthInput = find<HTMLInputElement>('#buffer-length-input');
+  const lengthSteps = [...dock.querySelectorAll<HTMLButtonElement>('[data-step]')];
+  const clipButtons = [...dock.querySelectorAll<HTMLButtonElement>('.clip-btn')];
+  const fullButton = find<HTMLButtonElement>('.save-buffer-btn');
+  const gear = find<HTMLButtonElement>('#properties-btn');
+  const floatButton = find<HTMLButtonElement>('[data-float]');
+  const showButton = find<HTMLButtonElement>('[data-show-dock]');
+  const strip = find('#demo-buffer');
+  const stateText = find('[data-buffer-state]');
+  const timeText = find('[data-buffer-time]');
+  const toggleButton = find<HTMLButtonElement>('[data-buffer-toggle]');
+  const fill = find('[data-buffer-fill]');
+  const lit = find('[data-buffer-lit]');
+  const list = find('#demo-clips');
+  const emptyLine = find('.clip-empty');
+  const status = find('[role="status"]');
+  const messageBox = find<HTMLDialogElement>('#demo-message');
+
+  const emitter = createEmitter(stage);
+  const buffer = new ReplayBuffer(START_BUFFER_LENGTH, START_HELD_SECONDS, performance.now());
+  const nameClip = createNamer();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const narrow = matchMedia('(max-width: 47.99rem)');
+  const coarse = matchMedia('(pointer: coarse)');
+  let settings: Settings = defaultSettings();
+
+  function announce(text: string) {
+    // Emptied first, so the same message is read again
+    status.textContent = '';
+    requestAnimationFrame(() => (status.textContent = text));
   }
-  if (seconds >= 60 && seconds % 60 === 0) {
-    const minutes = seconds / 60;
-    return `Last ${minutes} ${minutes === 1 ? 'Minute' : 'Minutes'}`;
+
+  // Message box
+
+  let messageReturn: Element | null = null;
+  function showMessage(title: string, text: string) {
+    if (messageBox.open) return;
+    messageReturn = document.activeElement;
+    messageBox.querySelector('[data-message-title]')!.textContent = title;
+    messageBox.querySelector('[data-message-text]')!.textContent = text;
+    messageBox.showModal();
   }
-  return `Last ${seconds} ${seconds === 1 ? 'Second' : 'Seconds'}`;
-}
-
-/**
- * Clamps a value to [min, max] and returns an integer, or fallback when it isn't a number.
- * Mirrors normalizeButtons in the real plugin.
- */
-function clampInt(value: string, min: number, max: number, fallback: number): number {
-  const n = parseInt(value, 10);
-  if (isNaN(n)) return fallback;
-  return Math.max(min, Math.min(max, n));
-}
-
-/**
- * Shows as many dock buttons as there are save buttons, with their labels.
- * A custom label keeps the duration as its tooltip, as in the plugin.
- */
-function applyButtonsToDock() {
-  document.querySelectorAll<HTMLButtonElement>('.clip-btn').forEach((btn, i) => {
-    const button = buttons[i];
-    btn.hidden = !button;
-    if (!button) return;
-    btn.textContent = button.label || formatDurationLabel(button.seconds);
-    btn.title = button.label ? formatDurationLabel(button.seconds) : '';
+  messageBox.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => messageBox.close()));
+  messageBox.addEventListener('close', () => {
+    if (messageReturn instanceof HTMLElement) messageReturn.focus({ preventScroll: true });
   });
-}
 
-/**
- * Updates clip button enabled/disabled states based on buffer length.
- * Reads durations from buttons (not button text) for accuracy.
- * @param {number} bufferLengthSeconds
- */
-function updateClipButtonStates(bufferLengthSeconds: number) {
-  document.querySelectorAll<HTMLButtonElement>('.clip-btn').forEach((btn, i) => {
-    const clipDuration = buttons[i]?.seconds ?? 0;
-    if (clipDuration > bufferLengthSeconds) {
-      btn.disabled = true;
-      btn.classList.add('disabled');
-    } else {
-      btn.disabled = false;
-      btn.classList.remove('disabled');
+  // Buffer strip
+
+  function renderBuffer() {
+    const held = buffer.held(performance.now());
+    timeText.textContent = `${formatClock(held)} / ${formatClock(buffer.length)}`;
+    fill.style.transform = `scaleX(${held / buffer.length})`;
+  }
+
+  function renderLock() {
+    const locked = buffer.running;
+    lengthInput.readOnly = locked;
+    for (const control of [lengthInput, ...lengthSteps]) {
+      if (locked) control.setAttribute('aria-disabled', 'true');
+      else control.removeAttribute('aria-disabled');
     }
-  });
-}
-
-/**
- * Initializes the properties modal, opened by the dock footer's gear button.
- * Like the Save Buttons page of the real window: a button count, and a duration and
- * label per button. Apply updates the dock, OK applies and closes, Cancel closes.
- */
-function initializePropertiesModal() {
-  const overlay = document.getElementById('properties-modal');
-  const openBtn = document.getElementById('properties-btn');
-  const closeBtn = document.getElementById('modal-close');
-  const cancelBtn = document.getElementById('modal-cancel');
-  const applyBtn = document.getElementById('modal-apply');
-  const okBtn = document.getElementById('modal-ok');
-  const countInput = document.getElementById('btn-count') as HTMLInputElement | null;
-  const panel = document.getElementById('plugin-ui-demo');
-
-  if (!overlay || !openBtn || !countInput) return;
-  const modal = overlay;
-  const count = countInput;
-
-  const rows = Array.from(modal.querySelectorAll<HTMLElement>('[data-slot-row]'));
-  const durations = saveButtonSlots.map((_, i) =>
-    document.getElementById(`btn-input-${i}`) as HTMLInputElement
-  );
-  const labels = saveButtonSlots.map((_, i) =>
-    document.getElementById(`btn-label-${i}`) as HTMLInputElement
-  );
-
-  function currentCount(): number {
-    return clampInt(count.value, 1, saveButtonSlots.length, buttons.length);
+    strip.classList.toggle('is-running', locked);
+    stateText.textContent = locked ? 'running' : 'stopped';
+    toggleButton.textContent = locked ? 'Stop buffer' : 'Start buffer';
   }
 
-  function showRows(visible: number) {
-    rows.forEach((row, i) => { row.hidden = i >= visible; });
+  let stripVisible = false;
+  let ticker = 0;
+  function syncTicker() {
+    clearInterval(ticker);
+    if (!stripVisible || document.hidden) return;
+    renderBuffer();
+    ticker = window.setInterval(renderBuffer, 1000);
   }
+  new IntersectionObserver(([entry]) => {
+    stripVisible = entry.isIntersecting;
+    syncTicker();
+  }).observe(strip);
+  document.addEventListener('visibilitychange', syncTicker);
 
-  // An empty label shows the default "Last ..." text as its placeholder
-  function updatePlaceholder(i: number) {
-    const seconds = clampInt(durations[i].value, 1, 21600, saveButtonSlots[i].seconds);
-    labels[i].placeholder = formatDurationLabel(seconds);
-  }
-
-  function openModal() {
-    // Fill every slot: buttons in use from their settings, the rest from their defaults
-    count.value = String(buttons.length);
-    saveButtonSlots.forEach((slot, i) => {
-      const button = buttons[i] ?? { seconds: slot.seconds, label: '' };
-      durations[i].value = String(button.seconds);
-      labels[i].value = button.label;
-      updatePlaceholder(i);
-    });
-    showRows(buttons.length);
-    modal.setAttribute('aria-hidden', 'false');
-
-    // Recede the panel first, then reveal the modal after a beat
-    // so the push-back is visible before focus shifts to the card.
-    if (panel) panel.classList.add('panel-recessed');
-    setTimeout(() => {
-      modal.classList.add('show');
-      count.focus();
-    }, 60);
-  }
-
-  function closeModal() {
-    modal.classList.remove('show');
-    modal.setAttribute('aria-hidden', 'true');
-    if (panel) panel.classList.remove('panel-recessed');
-    openBtn!.focus();
-  }
-
-  function apply() {
-    const visible = currentCount();
-    count.value = String(visible);
-    buttons = saveButtonSlots.slice(0, visible).map((slot, i) => ({
-      seconds: clampInt(durations[i].value, 1, 21600, slot.seconds),
-      label: labels[i].value.trim(),
-    }));
-
-    // Reflect clamped values back into the inputs
-    buttons.forEach((button, i) => {
-      durations[i].value = String(button.seconds);
-      labels[i].value = button.label;
-      updatePlaceholder(i);
-    });
-
-    applyButtonsToDock();
-
-    // Re-evaluate disabled states against the current buffer length value
-    const bufferInput = document.getElementById('buffer-length-input') as HTMLInputElement | null;
-    const bufferLength = bufferInput ? parseInt(bufferInput.value, 10) : 21600;
-    updateClipButtonStates(bufferLength);
-  }
-
-  openBtn.addEventListener('click', openModal);
-  if (closeBtn) closeBtn.addEventListener('click', closeModal);
-  if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
-  if (applyBtn) applyBtn.addEventListener('click', apply);
-  if (okBtn) okBtn.addEventListener('click', () => {
-    apply();
-    closeModal();
-  });
-
-  count.addEventListener('input', () => showRows(currentCount()));
-  count.addEventListener('blur', () => { count.value = String(currentCount()); });
-  durations.forEach((input, i) => input.addEventListener('input', () => updatePlaceholder(i)));
-
-  // Close on backdrop click (click directly on overlay, not the modal card)
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
-  });
-
-  // Close on Escape key
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('show')) {
-      closeModal();
+  toggleButton.addEventListener('click', () => {
+    if (buffer.running) buffer.stop();
+    else {
+      commitLength();
+      buffer.start(performance.now());
     }
+    renderLock();
+    renderBuffer();
   });
 
-  // Enter in any field is OK, as in the real window
-  modal.querySelectorAll('input').forEach(input => {
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        apply();
-        closeModal();
-      }
-    });
+  // Buffer length
+
+  function updateButtonStates() {
+    clipButtons.forEach((button, i) => (button.disabled = (settings.buttons[i]?.seconds ?? 0) > buffer.length));
+  }
+
+  function setLength(seconds: number) {
+    buffer.length = seconds;
+    updateButtonStates();
+    renderBuffer();
+    emitter.layout();
+  }
+
+  function commitLength() {
+    setLength(clampDuration(lengthInput.value, buffer.length));
+    lengthInput.value = String(buffer.length);
+  }
+
+  const warnLocked = () => showMessage(messages.warning, messages.bufferActive);
+  lengthInput.addEventListener('click', () => {
+    if (buffer.running) warnLocked();
   });
+  lengthInput.addEventListener('keydown', (e) => {
+    const edits = e.key.length === 1 || ['Backspace', 'Delete', 'ArrowUp', 'ArrowDown'].includes(e.key);
+    if (buffer.running && edits && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      warnLocked();
+    } else if (e.key === 'Enter') commitLength();
+  });
+  lengthInput.addEventListener('input', () => {
+    const value = Number.parseInt(lengthInput.value, 10);
+    if (value >= 1) setLength(clampDuration(lengthInput.value, buffer.length));
+  });
+  lengthInput.addEventListener('blur', commitLength);
+  // The spin box component leaves a read-only field alone
+  lengthSteps.forEach((step) =>
+    step.addEventListener('click', () => {
+      if (buffer.running) warnLocked();
+    }),
+  );
+
+  // Saving
+
+  let saves = 0;
+  const used = new Set<HTMLElement>();
+  const awarded = new Set<string>();
+  let awardChip: HTMLElement | null = null;
+  let awardTimer = 0;
+  let litTimer = 0;
+
+  function chip(className: string, main: string, side: string) {
+    const item = document.createElement('li');
+    item.className = `clip-chip ${className}`.trim();
+    const name = document.createElement('span');
+    name.className = 'clip-name';
+    name.textContent = main;
+    name.title = main;
+    const aside = document.createElement('span');
+    aside.className = 'clip-length';
+    aside.textContent = side;
+    item.append(name, aside);
+    return item;
+  }
+
+  function trimList() {
+    const clips = [...list.querySelectorAll('.clip-chip:not(.is-award)')];
+    clips.slice(MAX_CLIPS).forEach((old) => old.remove());
+  }
+
+  function award({ title, message }: { title: string; message: string }) {
+    if (awarded.has(title)) return;
+    awarded.add(title);
+    window.setTimeout(() => {
+      clearTimeout(awardTimer);
+      awardChip?.remove();
+      awardChip = chip('is-award', title, message);
+      list.append(awardChip);
+      announce(`${title}. ${message}`);
+      awardTimer = window.setTimeout(() => awardChip?.remove(), 4000);
+    }, 1600);
+  }
+
+  function countSave(key: HTMLElement) {
+    used.add(key);
+    saves++;
+    ACHIEVEMENTS.filter((a) => saves >= a.threshold).forEach(award);
+    const usable = [...clipButtons, fullButton].filter((b) => !b.hidden && !b.disabled);
+    if (usable.every((b) => used.has(b))) award(COLLECTOR);
+  }
+
+  function lightTrack(held: number, seconds: number) {
+    const part = Math.max(seconds / buffer.length, 2 / (lit.offsetWidth || 1));
+    lit.style.transform = `translateX(${Math.max(0, held / buffer.length - part) * 100}%) scaleX(${part})`;
+    lit.classList.add('is-on');
+    clearTimeout(litTimer);
+    litTimer = window.setTimeout(() => lit.classList.remove('is-on'), 900);
+  }
+
+  /** `slot` is a save button's index, or FULL_BUFFER */
+  function save(slot: number) {
+    const full = slot === FULL_BUFFER;
+    const key = full ? fullButton : clipButtons[slot];
+    emitter.emit('demo:press', { key });
+
+    const refuse = (title: string, text: string) => {
+      emitter.emit('demo:refused', { key });
+      showMessage(title, text);
+    };
+    // The plugin calls this an error for Save Replay Buffer and a warning for a save button
+    if (!buffer.running) return refuse(full ? messages.error : messages.warning, messages.bufferNotActive);
+    const requested = full ? buffer.length : settings.buttons[slot].seconds;
+    if (requested > buffer.length) {
+      return refuse(messages.warning, messages.cannotSaveSegment(requested, buffer.length));
+    }
+
+    const held = buffer.held(performance.now());
+    // A clip starts on the keyframe before the point asked for, here up to KEYFRAME_SECONDS early.
+    // A buffer that just started still saves what little it has.
+    const cut = requested + Math.random() * KEYFRAME_SECONDS;
+    const seconds = Math.max(1, Math.floor(full ? held : Math.min(cut, held)));
+    const delay = reducedMotion.matches ? 0 : !full && settings.inMemoryClips ? MEMORY_WRITE_MS : WRITE_MS;
+    const request = {
+      at: new Date(),
+      segment: !full,
+      custom: settings.customFilenames
+        ? { format: settings.filenameTemplate, titleFallback: settings.titleFallback }
+        : null,
+    };
+    emitter.emit('demo:save', { key, seconds: full ? seconds : requested, held, delay });
+    countSave(key);
+
+    window.setTimeout(() => {
+      const item = chip('', nameClip(request), formatClock(seconds));
+      emptyLine.hidden = true;
+      list.prepend(item);
+      trimList();
+      lightTrack(held, seconds);
+      emitter.emit('demo:saved', { chip: item, seconds });
+      announce(full ? messages.replaySaved : messages.trimSuccess(formatDurationValue(requested)));
+    }, delay);
+  }
+
+  clipButtons.forEach((button, i) => button.addEventListener('click', () => save(i)));
+  fullButton.addEventListener('click', () => save(FULL_BUFFER));
+
+  listenHotkeys(root.closest('.hero') ?? stage, (combo) => {
+    const slots = settings.hotkeys.flatMap((bound, slot) =>
+      bound && sameCombo(bound, combo) && (slot === FULL_BUFFER || slot < settings.buttons.length) ? [slot] : [],
+    );
+    for (const slot of slots) {
+      const key = slot === FULL_BUFFER ? fullButton : clipButtons[slot];
+      key.classList.add('is-pressed');
+      window.setTimeout(() => key.classList.remove('is-pressed'), 150);
+      save(slot);
+    }
+    return slots.length > 0;
+  });
+
+  // Properties
+
+  function renderButtons() {
+    clipButtons.forEach((button, i) => {
+      const config = settings.buttons[i];
+      button.hidden = !config;
+      if (!config) return;
+      button.textContent = config.label || formatDurationLabel(config.seconds);
+      button.title = config.label ? formatDurationLabel(config.seconds) : '';
+    });
+    updateButtonStates();
+    emitter.layout();
+  }
+
+  const properties = createPropertiesWindow({
+    dialog: find<HTMLDialogElement>('#demo-properties'),
+    dock,
+    opener: gear,
+    emitter,
+    current: () => settings,
+    apply: (next) => {
+      settings = next;
+      renderButtons();
+    },
+  });
+  gear.addEventListener('click', () => {
+    emitter.emit('demo:press', { key: gear });
+    properties.open();
+  });
+
+  // Floating, closing and reopening the dock
+
+  let floating = false;
+  let offset = { x: 0, y: 0 };
+  let settle = 0;
+
+  function moveDock(x: number, y: number) {
+    offset = { x, y };
+    dock.style.transform = x || y ? `translate(${x}px, ${y}px)` : '';
+    emitter.layout();
+  }
+
+  function bounds() {
+    const area = (root.closest('.hero') ?? document.body).getBoundingClientRect();
+    const rect = dock.getBoundingClientRect();
+    return {
+      minX: area.left + 8 - (rect.left - offset.x),
+      maxX: area.right - 8 - (rect.right - offset.x),
+      minY: area.top + 8 - (rect.top - offset.y),
+      maxY: area.bottom - 8 - (rect.bottom - offset.y),
+    };
+  }
+
+  function setFloating(next: boolean) {
+    floating = next;
+    floatButton.setAttribute('aria-pressed', String(next));
+    floatButton.setAttribute('aria-label', next ? 'Re-dock' : 'Float dock');
+    floatButton.title = next ? 'Re-dock' : 'Float dock';
+    dock.classList.toggle('is-floating', next);
+    const limit = bounds();
+    // Lifted a little, so floating is visible before the first drag
+    moveDock(next ? clamp(-16, limit.minX, limit.maxX) : 0, next ? clamp(-16, limit.minY, limit.maxY) : 0);
+    clearTimeout(settle);
+    settle = window.setTimeout(() => emitter.layout(), reducedMotion.matches ? 0 : FLOAT_MS + 20);
+  }
+  floatButton.addEventListener('click', () => setFloating(!floating));
+
+  makeDraggable(
+    titleBar,
+    () => {
+      if (!floating) return null;
+      dock.classList.add('is-dragging');
+      return { ...offset, ...bounds() };
+    },
+    moveDock,
+    () => dock.classList.remove('is-dragging'),
+  );
+
+  const redockWhereFloatIsHidden = () => {
+    if (floating && (narrow.matches || coarse.matches)) setFloating(false);
+  };
+  narrow.addEventListener('change', redockWhereFloatIsHidden);
+  coarse.addEventListener('change', redockWhereFloatIsHidden);
+  addEventListener('resize', () => {
+    if (!floating) return emitter.layout();
+    const limit = bounds();
+    moveDock(clamp(offset.x, limit.minX, limit.maxX), clamp(offset.y, limit.minY, limit.maxY));
+  });
+
+  find('[data-close-dock]').addEventListener('click', () => {
+    dock.classList.add('is-closed');
+    showButton.hidden = false;
+    showButton.focus({ preventScroll: true });
+    emitter.layout();
+  });
+  showButton.addEventListener('click', () => {
+    dock.classList.remove('is-closed');
+    showButton.hidden = true;
+    find('[data-close-dock]').focus({ preventScroll: true });
+    emitter.layout();
+  });
+
+  renderLock();
+  renderButtons();
+  renderBuffer();
 }
 
-/**
- * Initializes the plugin UI demo buffer length number-input interactions
- */
 export function initPluginDemo() {
-  const bufferInput = document.getElementById('buffer-length-input') as HTMLInputElement | null;
-  const stepUpBtn = document.getElementById('buffer-step-up');
-  const stepDownBtn = document.getElementById('buffer-step-down');
-
-  if (!bufferInput) return;
-
-  const input = bufferInput;
-  const min = parseInt(input.min);
-  const max = parseInt(input.max);
-
-  function clampToRange(value: number): number {
-    if (isNaN(value)) return min;
-    return Math.max(min, Math.min(max, value));
-  }
-
-  function validateAndClampInput() {
-    const value = clampToRange(parseInt(input.value));
-    input.value = String(value);
-    updateClipButtonStates(value);
-  }
-
-  function step(delta: number) {
-    const value = clampToRange(parseInt(input.value) + delta);
-    input.value = String(value);
-    updateClipButtonStates(value);
-  }
-
-  // Apply initial button labels
-  applyButtonsToDock();
-
-  // Update button states as the user types (without clamping mid-edit)
-  input.addEventListener('input', () => {
-    updateClipButtonStates(parseInt(input.value));
-  });
-
-  // Validate and clamp only when done editing
-  input.addEventListener('blur', validateAndClampInput);
-
-  // Wire the up/down step buttons
-  if (stepUpBtn) stepUpBtn.addEventListener('click', () => step(1));
-  if (stepDownBtn) stepDownBtn.addEventListener('click', () => step(-1));
-
-  // Initialize button states based on the current buffer length
-  updateClipButtonStates(parseInt(input.value));
-
-  // Initialize properties modal
-  initializePropertiesModal();
-
-  // Initialize easter egg
-  initializeClipButtonEasterEgg();
-}
-
-/**
- * Easter egg: Clip button interactions with toast notifications and achievements
- */
-function initializeClipButtonEasterEgg() {
-const adjectives = ['excellent', 'impressive', 'unstoppable', 'dominating', 'monster', 'ultra', 'unreal', 'rampage'];
-  const achievements = [
-    { id: 'first', threshold: 1, title: 'FIRST CLIP', message: 'You have entered the arena.' },
-    { id: 'curious', threshold: 5, title: 'CURIOUS ONE', message: 'Impressive. You hunger for more.' },
-    { id: 'collector', threshold: 6, title: 'BUTTON COLLECTOR', message: 'You have tagged every button. Perfect.' },
-    { id: 'enthusiast', threshold: 10, title: 'CONTENT CREATOR', message: 'Ten clips. Rampage.' },
-    { id: 'addict', threshold: 25, title: 'CLIP ADDICT', message: 'Twenty-five clips. Unstoppable.' },
-    { id: 'insane', threshold: 50, title: 'ARE YOU OKAY?', message: 'Fifty clicks? MONSTER KILL.' },
-    { id: 'legend', threshold: 100, title: 'ABSOLUTE LEGEND', message: 'One hundred clips. GODLIKE.' }
-  ];
-
-  let clickCount = parseInt(localStorage.getItem('rbp-demo-clicks') || '0');
-  let clickedButtons = new Set<number>(JSON.parse(localStorage.getItem('rbp-demo-buttons') || '[]'));
-  let shownAchievements = new Set<string>(JSON.parse(localStorage.getItem('rbp-demo-achievements') || '[]'));
-
-  // Create toast container
-  let toastContainer = document.getElementById('toast-container');
-  if (!toastContainer) {
-    toastContainer = document.createElement('div');
-    toastContainer.id = 'toast-container';
-    toastContainer.className = 'toast-container';
-    document.body.appendChild(toastContainer);
-  }
-  const toasts = toastContainer;
-
-  function createToast(icon: string, title: string, subtitle: string, isAchievement = false) {
-    const toast = document.createElement('div');
-    toast.className = `clip-toast ${isAchievement ? 'achievement-toast' : ''}`;
-    toast.innerHTML = `
-      ${!isAchievement ? `<div class="toast-icon">${icon}</div>` : ''}
-      <div class="toast-content">
-        <strong class="toast-title"></strong>
-        ${subtitle ? `<div class="toast-subtitle"></div>` : ''}
-      </div>
-    `;
-    // The file name comes from the button text, so set it as text, never as HTML
-    toast.querySelector('.toast-title')!.textContent = title;
-    if (subtitle) toast.querySelector('.toast-subtitle')!.textContent = subtitle;
-    
-    toasts.appendChild(toast);
-    
-    // Trigger animation
-    requestAnimationFrame(() => {
-      toast.classList.add('show');
-    });
-
-    // Auto-remove after delay
-    setTimeout(() => {
-      toast.classList.add('fade-out');
-      setTimeout(() => {
-        toast.remove();
-      }, 300);
-    }, isAchievement ? 4000 : 3000);
-  }
-
-  function showClipToast(buttonText: string) {
-    const timestamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-    const isReplayBuffer = buttonText.includes('Replay Buffer');
-    
-    let filename;
-    let title;
-    
-    if (isReplayBuffer) {
-      filename = `replay-buffer-${timestamp}.mp4`;
-      title = 'Replay buffer saved!';
-    } else {
-      // Extract duration from button text (e.g., "Last 15 Seconds" -> "15s")
-      const durationMatch = buttonText.match(/(\d+)\s+(Second|Minute|Hour)/i);
-      let durationStr = '';
-      
-      if (durationMatch) {
-        const value = durationMatch[1];
-        const unit = durationMatch[2].toLowerCase();
-        if (unit.startsWith('hour')) {
-          durationStr = `${value}h`;
-        } else if (unit.startsWith('minute')) {
-          durationStr = `${value}m`;
-        } else {
-          durationStr = `${value}s`;
-        }
-      }
-      
-      const randomAdj = adjectives[Math.floor(Math.random() * adjectives.length)];
-      filename = `${randomAdj}-clip-${durationStr}-${timestamp}.mp4`;
-      title = 'Clip saved!';
-    }
-    
-    const checkIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-      <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
-    </svg>`;
-
-    createToast(checkIcon, title, filename, false);
-  }
-
-  function checkAchievements() {
-    achievements.forEach(achievement => {
-      if (clickCount >= achievement.threshold && !shownAchievements.has(achievement.id)) {
-        shownAchievements.add(achievement.id);
-        localStorage.setItem('rbp-demo-achievements', JSON.stringify([...shownAchievements]));
-        
-        // Show achievement toast after a brief delay
-        setTimeout(() => {
-          createToast(achievement.title.split(' ')[0], achievement.title, achievement.message, true);
-        }, 500);
-      }
-    });
-  }
-
-  // Add click handlers to all clip buttons
-  document.querySelectorAll<HTMLButtonElement>('.clip-btn, .save-buffer-btn').forEach((btn, index) => {
-    btn.addEventListener('click', () => {
-      // A custom label keeps its duration in the tooltip, which names the clip file
-      const buttonText = (btn.title || btn.textContent || '').trim();
-
-      // Button press animation
-      btn.style.transform = 'scale(0.95)';
-      setTimeout(() => btn.style.transform = '', 100);
-
-      // Track stats
-      clickCount++;
-      clickedButtons.add(index);
-      localStorage.setItem('rbp-demo-clicks', clickCount.toString());
-      localStorage.setItem('rbp-demo-buttons', JSON.stringify([...clickedButtons]));
-
-      // Check for button collector achievement
-      if (clickedButtons.size === 6 && !shownAchievements.has('collector')) {
-        clickCount = Math.max(clickCount, 6); // Ensure we trigger collector achievement
-      }
-
-      // Show clip saved toast
-      showClipToast(buttonText);
-
-      // Check for achievements
-      checkAchievements();
-    });
-  });
-
-  // Debug: Log current stats on load
-  if (clickCount > 0) {
-    console.log(`🎮 Easter Egg Stats: ${clickCount} clips saved, ${clickedButtons.size}/7 buttons clicked, ${shownAchievements.size} achievements unlocked`);
-  }
+  document.querySelectorAll<HTMLElement>('[data-demo-root]').forEach(initDemo);
 }

@@ -1,7 +1,12 @@
 /**
- * Every save button slot of the homepage dock demo, matching Config::SAVE_BUTTON_DEFAULTS
- * in the plugin. The first DEFAULT_BUTTON_COUNT are the default buttons; the rest are what
- * a button starts at when the properties modal raises the count.
+ * Data for the homepage dock demo (components/PluginDemo.astro and PluginProperties.astro).
+ * Defaults mirror src/config/config.hpp and the strings data/locale/en-US.ini.
+ */
+
+/**
+ * Every save button slot, matching Config::SAVE_BUTTON_DEFAULTS. The first
+ * DEFAULT_BUTTON_COUNT are the default buttons; the rest are what a button starts
+ * at when the properties window raises the count.
  */
 export const saveButtonSlots = [
   { seconds: 15, label: 'Last 15 Seconds' },
@@ -23,3 +28,31 @@ export const DEFAULT_BUTTON_COUNT = 6;
 
 /** The homepage dock demo's default save buttons */
 export const clipButtons = saveButtonSlots.slice(0, DEFAULT_BUTTON_COUNT);
+
+export const MAX_BUFFER_LENGTH = 21600;
+export const MAX_LABEL_LENGTH = 40;
+export const DEFAULT_FILENAME_TEMPLATE = '%TITLE %CCYY-%MM-%DD %hh-%mm-%ss';
+export const DEFAULT_TITLE_FALLBACK = '%CAPTURE_SOURCE';
+
+/** The simulated buffer starts already running, with this length and this much held. */
+export const START_BUFFER_LENGTH = 7200;
+export const START_HELD_SECONDS = 47 * 60 + 12;
+
+/** The program the simulated OBS is capturing. */
+export const DEMO_PROGRAM = {
+  title: 'Hades II',
+  executable: 'Hades2.exe',
+  captureSource: 'Game Capture',
+  scene: 'Gameplay',
+};
+
+export const messages = {
+  warning: 'Warning',
+  error: 'Error',
+  bufferActive: 'The replay buffer is currently active. Please stop the replay buffer first.',
+  bufferNotActive: 'The replay buffer is not currently active. Please start the replay buffer first.',
+  cannotSaveSegment: (seconds: number, length: number) =>
+    `Cannot save last ${seconds} seconds - the replay buffer is only ${length} seconds long. Please increase buffer length or choose a shorter duration.`,
+  trimSuccess: (duration: string) => `Replay Buffer Pro: saved last ${duration}`,
+  replaySaved: 'Replay buffer saved',
+};

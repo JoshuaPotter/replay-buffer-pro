@@ -5,6 +5,7 @@ import { Params, breath, flareDistance, calm } from "./hero-common.wgsl";
 import { CELL, clouds, cellDot, dotRadius, SILVER_DARK, SILVER_LIGHT } from "./halftone.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var<uniform> rings: array<vec4f, 4>; // spreading from pressed buttons: centre in CSS px, radius, strength
 
 struct Field {
   lum: f32,   // overall brightness, 0..1
@@ -29,6 +30,19 @@ fn field(p: vec2f, t: f32) -> Field {
   return out;
 }
 
+// Light from the presses' rings as they pass. Clouds catch more of it than the gaps between them.
+fn ripples(p: vec2f, n: f32) -> f32 {
+  var sum = 0.0;
+  for (var i = 0; i < 4; i++) {
+    let ring = rings[i];
+    if (ring.w <= 0.0) { continue; }
+    let d = (length(p - ring.xy) - ring.z) / 46.0;
+    // Steep at the front, with a tail behind it.
+    sum += ring.w * exp(-d * d * select(0.35, 2.5, d > 0.0));
+  }
+  return sum * (0.3 + 0.7 * n);
+}
+
 // A cell's dot: its silver colour, and its radius in cells.
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let t = params.time;
@@ -39,7 +53,7 @@ fn field(p: vec2f, t: f32) -> Field {
     return vec4f(0.0);
   }
   let f = field(cell.centre, t);
-  let lum = saturate(f.lum) * calm(params, cell.centre);
+  let lum = saturate(f.lum + ripples(cell.centre, f.n)) * calm(params, cell.centre);
 
   // Small sparse dots read dimmer than their tone, so it peaks bright.
   let tone = mix(0.3, 0.75, lum);
