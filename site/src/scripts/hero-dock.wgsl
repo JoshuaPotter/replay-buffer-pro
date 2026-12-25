@@ -26,8 +26,9 @@ struct Dock {
 @group(0) @binding(2) var<uniform> rayArea: vec4f; // what lightMap covers: left, top, width, height
 @group(0) @binding(3) var lightMap: texture_2d<f32>; // rays off the dock's outline, from hero-light.wgsl
 @group(0) @binding(4) var linear: sampler;
+@group(0) @binding(5) var<uniform> origin: vec2f; // where on the hero the canvas starts: not 0 on a floating dock's own
 
-const ROOM = 48.0;         // how far past its box a piece can draw
+const ROOM = 48.0;         // how far past its box a piece can draw; hero-field.ts and PluginDemo.astro have copies
 const LAMP_EM = 170.0;    // hero-field.ts has a copy
 const KEY_RADIUS = 10.0;   // PluginDemo.astro has a copy
 // As wide for their size as the bevel on the footer's letters.
@@ -108,7 +109,7 @@ struct Piece {
   let corner = vec2f(f32(vi & 1u), f32(vi >> 1u));
   var out: Piece;
   out.at = box.xy - room + corner * (box.zw + room * 2.0);
-  let clip = out.at * params.dpr / params.size * 2.0 - 1.0;
+  let clip = (out.at - origin) * params.dpr / params.size * 2.0 - 1.0;
   out.position = vec4f(clip.x, -clip.y, 0.0, 1.0);
   out.piece = piece;
   return out;
@@ -118,7 +119,7 @@ struct Piece {
 @fragment fn fs_main(in: Piece) -> @location(0) vec4f {
   let p = in.at;
   if (in.piece == 1u) {
-    let d = max(boxField(p, dock.chip, 6.0).x, 0.0);
+    let d = abs(boxField(p, dock.chip, 6.0).x);
     return vec4f(SILVER * dock.chipGlow * (0.3 * exp(-d * d * 0.5) + 0.05 * exp(-d / 9.0)), 0.0);
   }
   // A little grain keeps the soft light from banding.

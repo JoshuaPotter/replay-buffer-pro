@@ -40,6 +40,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   const panel = demo.querySelector<HTMLElement>('.plugin-ui-demo')!;
   const clips = demo.querySelector<HTMLElement>('#demo-clips')!;
   const window_ = document.querySelector<HTMLDialogElement>('#demo-properties')!;
+  const floatCanvas = panel.querySelector<HTMLCanvasElement>('.dock-glass')!;
   const buttons = [...panel.querySelectorAll<HTMLButtonElement>('.clip-btn, .save-buffer-btn')].slice(0, KEYS);
 
   let now = 0;
@@ -50,6 +51,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let clipBox = NONE;
   let keys: Box[] = Array.from({ length: KEYS }, () => NONE);
   let windowShown = 0;
+  let apart = false; // whether the dock floats, on a canvas of its own
   let chipGlow = 0;
   let hovered: Element | null = null;
   const states = buttons.map(() => ({ press: 0, speed: 0, hover: 0, on: 1, held: 0 }));
@@ -146,8 +148,9 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       const moving = now <= movingUntil || still;
       if (moving) read();
 
-      const floating = panel.classList.contains('is-floating');
-      demo.classList.toggle('is-lit', !floating);
+      demo.classList.add('is-lit');
+      apart = panel.matches('.is-floating, .is-settling');
+      demo.classList.toggle('is-apart', apart);
       window_.classList.add('is-lit');
       const wasWindow = windowShown;
       windowShown = approach(windowShown, window_.open && onHero && windowBox[2] > 0 ? 1 : 0, 13, dt);
@@ -192,14 +195,15 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     },
 
     get uniforms() {
-      // The dock's glass stretches into the window's. A floating dock paints itself.
+      // The dock's glass stretches into the window's. A floating dock is on a canvas of its own, so
+      // the hero's shows only the window's.
       const open = smooth(windowShown);
-      const lit = demo.classList.contains('is-lit');
       return {
-        box, keys, chipGlow,
+        box, keys,
+        chipGlow: chipGlow * (1 - open),
         sheet: box.map((v, i) => v + (windowBox[i] - v) * open),
-        shown: lit ? 1 : Math.min(open * 4, 1),
-        keysShown: lit ? Math.max(1 - open * 4, 0) : 0,
+        shown: apart ? Math.min(open * 4, 1) : 1,
+        keysShown: apart ? 0 : Math.max(1 - open * 4, 0),
         chip: clipBox,
         lamp: [lamp.x, lamp.y],
         states: Array.from({ length: KEYS }, (_, i) => {
@@ -208,6 +212,11 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
         }),
       };
     },
+    // A floating dock's own sheet of glass, for the canvas that moves with it. Nothing while docked.
+    get floating() {
+      return apart ? { sheet: box } : undefined;
+    },
+    floatCanvas,
     get ripples() {
       return Array.from({ length: RIPPLES }, (_, i) => {
         const r = ripples[i];

@@ -51,6 +51,7 @@ function contentBox(copy: HTMLElement): DOMRect {
 const DOTS_EVERY = 0.025; // seconds between updates of the drifting dots, about 30 a second
 const LAMP_EM = 170; // as in hero-dock.wgsl
 const RAYS = 180; // CSS px the rays off the dock's outline can reach
+const DOCK_ROOM = 48; // CSS px a floating dock's canvas reaches past it, ROOM in hero-dock.wgsl
 const LIGHT_TEXEL = 6; // CSS px per texel of the pass that draws them
 const REVEAL = 0.6; // seconds the hero takes to fade in
 
@@ -89,20 +90,24 @@ export async function initHeroField(
   const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params, rings: dock.ripples } });
   const lightMap = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'hero-light' });
   const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
-  const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap, rayArea: [0, 0, 1, 1], lightMap, linear, raysShown: 0 } });
+  const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap, rayArea: [0, 0, 1, 1], lightMap, linear } });
   const beams = effect(gpu, lightShader, {
     label: 'hero-light',
     set: { light: { area: [0, 0, 1, 1], sheet: [0, 0, 0, 0], lamp: [0, 0], em: LAMP_EM } },
   });
   // The dock's sheet of glass, the light around a new clip, then the save buttons.
-  const glass = draw(gpu, {
-    label: 'hero-dock',
+  const dockGlass = (label: string) => draw(gpu, {
+    label,
     shader: dockShader,
     geometry: { topology: 'triangle-strip', vertexCount: 4 },
     blend: 'premultiplied',
-    set: { params, dock: dock.uniforms, rayArea: [0, 0, 1, 1], lightMap, linear },
+    set: { params, dock: dock.uniforms, rayArea: [0, 0, 1, 1], lightMap, linear, origin: [0, 0] },
   });
-  await Promise.all([dots.compile(dotMap), beams.compile(lightMap), field.compile(target), glass.compile(target)]);
+  const glass = dockGlass('hero-dock');
+  // A floating dock can lie over the hero's text, so its glass is on a canvas inside it.
+  const floatTarget = surface(gpu, dock.floatCanvas, { autoResize: false, alphaMode: 'premultiplied', clearColor: [0, 0, 0, 0] });
+  const floatGlass = dockGlass('hero-dock-floating');
+  await Promise.all([dots.compile(dotMap), beams.compile(lightMap), field.compile(target), glass.compile(target), floatGlass.compile(floatTarget)]);
 
   // The flare sits behind the dock, a little above its middle; when the hero stacks (below
   // 48rem) it moves up to the dock's top edge, lighting the clouds between text and dock. The
@@ -164,16 +169,17 @@ export async function initHeroField(
     // The rays only change with the lamp and the glass, and are too soft to show a move under a pixel.
     const { lamp, sheet } = uniforms;
     const light = [...lamp, ...sheet];
-    if (uniforms.shown > 0 && light.some((v, i) => Math.abs(v - lit[i]) > 0.8)) {
+    if (light.some((v, i) => Math.abs(v - lit[i]) > 0.8)) {
       lit = light;
       const area = [sheet[0] - RAYS, sheet[1] - RAYS, sheet[2] + RAYS * 2, sheet[3] + RAYS * 2];
       lightMap.resize([Math.ceil(area[2] / LIGHT_TEXEL), Math.ceil(area[3] / LIGHT_TEXEL)]);
       beams.set({ light: { area, sheet, lamp } });
       glass.set({ rayArea: area });
+      floatGlass.set({ rayArea: area });
       field.set({ rayArea: area });
       f.pass(lightMap, beams);
     }
-    field.set({ params: { time: t, reveal, covered }, raysShown: uniforms.shown });
+    field.set({ params: { time: t, reveal, covered } });
     glass.set({ params: { time: t, reveal }, dock: uniforms });
     f.pass(target, (pass) => {
       pass.draw(field);
@@ -181,6 +187,22 @@ export async function initHeroField(
       if (uniforms.keysShown > 0) pass.draw(glass, { firstInstance: 2, instances: uniforms.keys.length });
       if (uniforms.chipGlow > 0) pass.draw(glass, { firstInstance: 1 });
     });
+    const { floating } = dock;
+    if (floating) {
+      const dpr = pixelRatio();
+      const [left, top, width, height] = floating.sheet;
+      const pixels = [width, height].map((v) => Math.round((v + DOCK_ROOM * 2) * dpr)) as [number, number];
+      if (pixels.some((v, i) => v !== floatTarget.size[i])) floatTarget.resize(pixels);
+      floatGlass.set({
+        params: { size: pixels, dpr, time: t, reveal },
+        origin: [left - DOCK_ROOM, top - DOCK_ROOM],
+        dock: { ...uniforms, sheet: floating.sheet, shown: 1, keysShown: 1 },
+      });
+      f.pass(floatTarget, (pass) => {
+        pass.draw(floatGlass, { firstInstance: 0 });
+        pass.draw(floatGlass, { firstInstance: 2, instances: uniforms.keys.length });
+      });
+    }
   };
   function redraw() {
     // Once per task, after the page has settled into its new state.
@@ -195,7 +217,7 @@ export async function initHeroField(
   void document.fonts.ready.then(restale); // web fonts rewrap the text lines
   void gpu.lost.then(() => {
     canvas.classList.remove('is-ready');
-    demo.classList.remove('is-lit');
+    demo.classList.remove('is-lit', 'is-apart');
   });
 
   // The dock hands its painting over in the frame that first paints it, so it never blinks.

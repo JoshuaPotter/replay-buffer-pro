@@ -337,11 +337,15 @@ function initDemo(root: HTMLElement) {
     floatButton.setAttribute('aria-label', next ? 'Re-dock' : 'Float dock');
     floatButton.title = next ? 'Re-dock' : 'Float dock';
     dock.classList.toggle('is-floating', next);
+    dock.classList.toggle('is-settling', !next); // still above the page on its way back
     const limit = bounds();
     // Lifted a little, so floating is visible before the first drag
     moveDock(next ? clamp(-16, limit.minX, limit.maxX) : 0, next ? clamp(-16, limit.minY, limit.maxY) : 0);
     clearTimeout(settle);
-    settle = window.setTimeout(() => emitter.layout(), reducedMotion.matches ? 0 : FLOAT_MS + 20);
+    settle = window.setTimeout(() => {
+      dock.classList.remove('is-settling');
+      emitter.layout();
+    }, reducedMotion.matches ? 0 : FLOAT_MS + 20);
   }
   floatButton.addEventListener('click', () => setFloating(!floating));
 
