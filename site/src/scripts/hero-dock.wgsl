@@ -1,11 +1,11 @@
 // A panel of the hero's plugin demo in the footer's glass: one bevelled sheet, and buttons of the same
 // glass on it. The dock, the buffer's strip, the saved clips, the properties window and the message box
-// each draw with it. Text, fields and icons are HTML on top of the canvas. The clouds show through the glass, and an
+// each draw with it. Text, fields and icons are HTML on top of the canvas. The field's dots show through the frosted glass, and an
 // unseen lamp that follows the mouse lights its edges. Each piece is a quad of its own, so the rest of
 // the hero costs nothing extra. All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
-import { Params, frostIn, raysAt } from "./hero-common.wgsl";
+import { Params, frostedDots, raysAt } from "./hero-common.wgsl";
 import { SILVER, FLAT, Facet, panelLamp, bevelled, glassLight, lampReach } from "./glass.wgsl";
 import { boxField } from "./hero-shapes.wgsl";
 
@@ -29,11 +29,12 @@ struct Panel {
 @group(0) @binding(3) var lightMap: texture_2d<f32>; // rays off the panels' outlines, from hero-light.wgsl
 @group(0) @binding(4) var linear: sampler;
 @group(0) @binding(5) var<uniform> origin: vec2f; // where on the hero the canvas starts: not 0 on a panel's own
-@group(0) @binding(6) var frost: texture_2d<f32>; // the clouds, from hero-frost.wgsl
+@group(0) @binding(6) var dotMap: texture_2d<f32>; // the dots, from hero-dots.wgsl
 
 const ROOM = 48.0;        // how far past its box a piece can draw; hero-field.ts and PluginDemo.astro have copies
 const LAMP_EM = 240.0;    // the footer's letters at full width; hero-field.ts has a copy
-const CLOUDS = 0.1;       // how much of the clouds shows through: about half of the footer's, whose pieces are small
+const DOTS = 0.42;        // brightness of the field's dots behind the glass
+const FROST = 0.28;       // how far the glass blurs them, in cells
 const KEY_RADIUS = 10.0;  // PluginDemo.astro has a copy
 const KEY_BEVEL = 10.0;
 // How much of the lamp's light a button's edge shows, at rest and under the pointer. Many edges light
@@ -55,9 +56,10 @@ fn outline(p: vec2f, d: f32) -> f32 {
   return 1.0 - exp(-0.19 * exp(-d * d * 1.1) * lampReach(panelLamp(panel.lamp, LAMP_EM), p));
 }
 
-// The light of the clouds behind the frosted glass, bent by its bevel.
-fn through(p: vec2f, facet: Facet) -> f32 {
-  return frostIn(frost, linear, params, p + facet.bend) * CLOUDS;
+// The field's dots behind the frosted glass. The bevel moves them by up to a
+// fifth of its width; further, and it would smear them into streaks.
+fn through(p: vec2f, facet: Facet, bevel: f32) -> f32 {
+  return frostedDots(dotMap, params.origin, p + facet.bend / (LAMP_EM * 0.3) * bevel * 0.2, FROST) * DOTS;
 }
 
 // The sheet, `d` px outside its edge, and its soft shadow, which keeps the dots clear of it.
@@ -71,7 +73,7 @@ fn sheet(p: vec2f, d: f32, away: vec2f, grain: f32) -> vec4f {
   let light = SILVER * (1.0 - exp(-rays) + outline(p, d));
   if (cover <= 0.0) { return vec4f(light * shadow, shadow); }
   let facet = surface(-d, -away, panel.bevel);
-  let glass = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -d, facet, params.time, through(p, facet), 0.0) + grain;
+  let glass = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -d, facet, params.time, through(p, facet, panel.bevel), 0.0) + grain;
   return vec4f(glass * cover + light * mix(shadow, 1.0, cover), mix(shadow, 1.0, cover));
 }
 
@@ -89,7 +91,7 @@ fn button(p: vec2f, i: u32, grain: f32) -> vec4f {
   let cover = 1.0 - smoothstep(-edge, edge, k.x);
 
   let facet = surface(-k.x, -k.yz, KEY_BEVEL);
-  let behind = through(p, facet);
+  let behind = through(p, facet, KEY_BEVEL);
   let plain = SILVER * (0.095 + behind + 0.06 * (1.0 - smoothstep(0.0, 1.6, -k.x)));
   let lit = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -k.x, facet, params.time, behind + 0.02, 0.0) + SILVER * outline(p, k.x);
   let awake = saturate(max(state.x, state.y));

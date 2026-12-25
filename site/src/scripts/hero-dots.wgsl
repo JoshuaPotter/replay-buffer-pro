@@ -45,8 +45,7 @@ fn ripples(p: vec2f, n: f32) -> f32 {
   return sum * (0.3 + 0.7 * n);
 }
 
-// A cell's dot: its brightness, how light its silver is, the light of the cloud there (which
-// hero-dock.wgsl shows through the glass), and its radius in cells.
+// A cell's dot: its brightness, how light its silver is, and in alpha its radius in cells.
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let t = params.time;
   // Each dot samples the field at its centre.
@@ -56,13 +55,12 @@ fn ripples(p: vec2f, n: f32) -> f32 {
     return vec4f(0.0);
   }
   let f = field(cell.centre, t);
-  let pulse = ripples(cell.centre, f.n);
-  let lum = saturate(f.lum + pulse) * calm(params, cell.centre);
+  let lum = saturate(f.lum + ripples(cell.centre, f.n)) * calm(params, cell.centre);
 
   // Small sparse dots read dimmer than their tone, so it peaks bright.
   let tone = mix(0.3, 0.75, lum);
   // A soft diagonal glint that sweeps slowly across the clouds, like light on brushed metal.
   let band = dot(cell.centre, vec2f(0.0035, 0.0018)) - t * 0.12 + f.n * 1.5 + cell.grain * 0.2;
   let sheen = pow(0.5 + 0.5 * sin(band), 8.0) * (0.25 + 0.35 * f.core) * (0.85 + 0.3 * breath(t));
-  return vec4f(tone * (1.0 + sheen), lum, f.n + pulse, dotRadius(cell.grain, lum));
+  return vec4f(tone * (1.0 + sheen), lum, 0.0, dotRadius(cell.grain, lum));
 }
