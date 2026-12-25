@@ -39,6 +39,27 @@
 namespace ReplayBufferPro
 {
   /**
+   * @brief What OBS is showing: the captured program and the active scene
+   */
+  struct ProgramInfo
+  {
+    std::string title;
+    std::string executable;
+    std::string captureSource; ///< Name of the OBS source that captures the program or display
+    std::string scene;
+  };
+
+  /**
+   * @brief What a clip's custom name is made from, recorded at the press
+   */
+  struct CustomName
+  {
+    std::string format;        ///< Date and time already filled in; empty when custom filenames are off
+    std::string titleFallback; ///< Title when the program has none, date and time already filled in
+    ProgramInfo program;
+  };
+
+  /**
    * @brief Manages replay buffer operations including saving and trimming
    *
    * OBS gives no way to tie a save request to the file it produces, and it does
@@ -130,6 +151,13 @@ namespace ReplayBufferPro
     void setInMemoryClips(bool enabled);
 
     /**
+     * @brief Sets the filename format of clips saved from now on
+     * @param value Format, or empty to keep the _trimmed names
+     * @param fallback Title for clips without a window title, may hold tokens
+     */
+    void setFilenameTemplate(const std::string &value, const std::string &fallback);
+
+    /**
      * @brief Disconnects from OBS and abandons any live request
      *
      * Idempotent. Call on OBS_FRONTEND_EVENT_EXIT, while the frontend API is
@@ -158,6 +186,7 @@ namespace ReplayBufferPro
       uint64_t armedAtNs = 0;     ///< When save was issued to OBS (or the placeholder made)
       uint64_t graceStartNs = 0;  ///< Watchdog: start of the grace period, restarted by pauses
       uint64_t generation = 0;    ///< Monotonic id, only for log correlation
+      CustomName name;            ///< Recorded at the press; empty when custom filenames are off
       bool foreign = false;       ///< Placeholder for a save this plugin did not issue
       bool stallWarned = false;   ///< Watchdog: long-write warning already logged
     };
@@ -170,6 +199,7 @@ namespace ReplayBufferPro
       std::string sourcePath;
       int duration;
       double endOffsetSeconds; ///< How far before the file's end the clip should end
+      CustomName name;
     };
 
     /**
@@ -181,6 +211,7 @@ namespace ReplayBufferPro
       int duration = 0;
       uint64_t generation = 0;
       ClipStreams streams; ///< Read at the press, while the encoders are known to be live
+      CustomName name;     ///< Recorded at the press; empty when custom filenames are off
     };
 
     /**
@@ -212,7 +243,7 @@ namespace ReplayBufferPro
     /**
      * @brief Creates a request stamped with the current time as its press time
      */
-    static SaveRequest newRequest(int duration, uint64_t generation = 0);
+    SaveRequest newRequest(int duration, uint64_t generation = 0) const;
 
     /**
      * @brief Total time the replay buffer's video encoder has spent paused
@@ -423,11 +454,20 @@ namespace ReplayBufferPro
     static bool removeFileWithRetry(const std::string &path);
 
     /**
+     * @brief Moves a file over another, retrying while another process still holds it
+     * @param from File to move
+     * @param to File to replace
+     * @return true if the file was replaced
+     */
+    static bool replaceFileWithRetry(const std::string &from, const std::string &to);
+
+    /**
      * @brief Picks a path no existing or queued clip uses, and reserves it
      *
      * OBS names files to the second, so presses in the same second would share
-     * a name. Both trims and clips from memory reserve their final name; the
-     * reservation lasts until releasePath().
+     * a name. Both trims and clips from memory reserve their final name, except
+     * a trim that replaces its own original; the reservation lasts until
+     * releasePath().
      *
      * @param path Preferred path
      * @return path, or path with _2, _3... before the extension
@@ -473,6 +513,8 @@ namespace ReplayBufferPro
 
     // In-memory clips, Qt main thread only
     bool inMemoryClips = false;
+    std::string filenameTemplate;
+    std::string titleFallback;
     std::vector<PendingCapture> captures;   ///< Waiting for their last packet
     PacketRing ring;                        ///< Attached only while inMemoryClips is on
 

@@ -7,6 +7,7 @@
 #include "managers/settings-manager.hpp"
 #include "config/config.hpp"
 #include "utils/duration-format.hpp"
+#include "utils/filename-format.hpp"
 #include "utils/logger.hpp"
 #include "utils/status-reporter.hpp"
 #include "utils/video-trimmer.hpp"
@@ -22,6 +23,8 @@
 // STL includes
 #include <algorithm>
 #include <chrono>
+#include <initializer_list>
+#include <string_view>
 
 namespace ReplayBufferPro
 {
@@ -49,6 +52,166 @@ namespace ReplayBufferPro
         *stem = path;
         extension->clear();
       }
+    }
+
+    /**
+     * @brief Fills in the date, time and OBS's other patterns, and leaves the plugin's tokens for later
+     */
+    std::string expandObsPatterns(const std::string &format)
+    {
+      char *formatted = os_generate_formatted_filename(nullptr, true, escapeFilenameTokens(format).c_str());
+      const std::string expanded = formatted ? formatted : "";
+      bfree(formatted);
+      return expanded;
+    }
+
+    /**
+     * @brief Applies the custom filename format to a clip's path
+     * @param path Path the clip gets without a custom name
+     * @param custom What the custom name is made from
+     * @return Path in the same folder with the same extension; path itself when
+     *         custom filenames are off or the format expands to nothing
+     */
+    std::string renamedPath(const std::string &path, const CustomName &custom)
+    {
+      if (custom.format.empty())
+      {
+        return path;
+      }
+
+      std::string stem;
+      std::string extension;
+      splitExtension(path, &stem, &extension);
+      const size_t slash = stem.find_last_of("/\\");
+      const size_t nameStart = slash == std::string::npos ? 0 : slash + 1;
+      const std::string directory = stem.substr(0, nameStart);
+
+      FilenameTokens tokens;
+      tokens.title = custom.program.title;
+      tokens.executable = custom.program.executable;
+      tokens.captureSource = custom.program.captureSource;
+      tokens.scene = custom.program.scene;
+      if (tokens.title.empty())
+      {
+        tokens.title = expandFilenameFormat(custom.titleFallback, tokens, Config::MAX_FILENAME_LENGTH);
+      }
+
+      // The clip is numbered and written as a partial file under this name, so
+      // leave room for both. Windows counts a path in UTF-16 units, never more
+      // than the name's UTF-8 bytes. A deep folder can leave less room than the
+      // normal name takes, and that name is known to work there.
+      const int directoryLength = static_cast<int>(QString::fromStdString(directory).size());
+      const int room = std::min(Config::MAX_FILENAME_LENGTH, Config::MAX_PATH_LENGTH - directoryLength) -
+                       static_cast<int>(extension.size() + std::char_traits<char>::length(Config::TRIM_PARTIAL_SUFFIX)) -
+                       Config::FILENAME_NUMBER_RESERVE;
+      const int normalLength = static_cast<int>(stem.size() - nameStart);
+
+      const std::string name =
+          expandFilenameFormat(custom.format, tokens, static_cast<size_t>(std::max(room, normalLength)));
+      if (name.empty())
+      {
+        return path;
+      }
+      return directory + name + extension;
+    }
+
+    /**
+     * @brief Reads a capture source's name, and the program it shows if it can tell ("get_hooked")
+     * @return false when the source reports that it is capturing nothing
+     */
+    bool readCapturedProgram(obs_source_t *source, ProgramInfo *program)
+    {
+      calldata_t data;
+      calldata_init(&data);
+      // Display captures, and macOS's and PipeWire's window captures, can't tell
+      const bool canTell = proc_handler_call(obs_source_get_proc_handler(source), "get_hooked", &data);
+      const bool capturing = !canTell || calldata_bool(&data, "hooked");
+      if (capturing)
+      {
+        // Null when the source can't tell, or the window has no title
+        const char *title = calldata_string(&data, "title");
+        const char *executable = calldata_string(&data, "executable");
+        const char *sourceName = obs_source_get_name(source);
+        program->title = title ? title : "";
+        program->executable = executable ? executable : "";
+        program->captureSource = sourceName ? sourceName : "";
+      }
+      calldata_free(&data);
+      return capturing;
+    }
+
+    /**
+     * @brief Finds the program on screen in OBS right now, and the active scene
+     *
+     * Only looks at what is visible in the live scene, and skips sources that
+     * say they capture nothing. macOS's and PipeWire's window captures can't
+     * say, so theirs count after the window closes. The lowest game capture wins,
+     * then the lowest window capture: windows on top are often chat or other overlays.
+     * Display captures come last, because they are often behind a game or window.
+     *
+     * @return Empty title, executable and capture source when nothing is being captured
+     */
+    ProgramInfo capturedProgram()
+    {
+      // Channel 0 is what viewers see, through the scene transition. During a
+      // transition the active source is the new scene. Scenes are locked while they list their
+      // sources, bottom to top, so ask the sources only once that is done.
+      std::vector<OBSSourceAutoRelease> visible;
+      OBSSourceAutoRelease transition = obs_get_output_source(0);
+      OBSSourceAutoRelease live = obs_transition_get_active_source(transition);
+      if (live)
+      {
+        obs_source_enum_active_tree(
+            live,
+            [](obs_source_t *, obs_source_t *source, void *param) {
+              static_cast<std::vector<OBSSourceAutoRelease> *>(param)->emplace_back(obs_source_get_ref(source));
+            },
+            &visible);
+      }
+
+      ProgramInfo program;
+      auto readLowest = [&](std::initializer_list<std::string_view> ids) {
+        return std::any_of(visible.begin(), visible.end(), [&](const OBSSourceAutoRelease &source) {
+          const char *sourceId = obs_source_get_unversioned_id(source);
+          return sourceId && std::find(ids.begin(), ids.end(), sourceId) != ids.end() &&
+                 readCapturedProgram(source, &program);
+        });
+      };
+      // Windows and macOS share window_capture; the rest of each list is macOS's and Linux's own.
+      // macOS's screen_capture and PipeWire's screen capture can also show a single window.
+      if (!readLowest({"game_capture"}) &&
+          !readLowest({"window_capture", "xcomposite_input", "pipewire-window-capture-source"}))
+      {
+        readLowest({"monitor_capture", "screen_capture", "display_capture", "xshm_input", "xshm_input_v2",
+                    "pipewire-screen-capture-source", "pipewire-desktop-capture-source"});
+      }
+
+      // In studio mode this is the live scene, not the preview
+      OBSSourceAutoRelease scene = obs_frontend_get_current_scene();
+      const char *sceneName = obs_source_get_name(scene);
+      program.scene = sceneName ? sceneName : "";
+      return program;
+    }
+
+    /**
+     * @brief Records what a clip's custom name is made from, at the moment of the press
+     *
+     * OBS can take a long time to write the file, so the date and the program on
+     * screen are read now rather than when the clip gets its name.
+     *
+     * @param format Filename format, empty when custom filenames are off
+     * @param titleFallback Title for clips without a window title, may be empty
+     */
+    CustomName customNameAtPress(const std::string &format, const std::string &titleFallback)
+    {
+      CustomName custom;
+      if (!format.empty())
+      {
+        custom.format = expandObsPatterns(format);
+        custom.titleFallback = expandObsPatterns(titleFallback);
+        custom.program = capturedProgram();
+      }
+      return custom;
     }
 
     /**
@@ -212,6 +375,12 @@ namespace ReplayBufferPro
     }
   }
 
+  void ReplayBufferManager::setFilenameTemplate(const std::string &value, const std::string &fallback)
+  {
+    filenameTemplate = value;
+    titleFallback = fallback;
+  }
+
   void ReplayBufferManager::shutdown()
   {
     if (shutDown)
@@ -287,6 +456,7 @@ namespace ReplayBufferPro
       outstanding->requestedAtNs = press.requestedAtNs;
       outstanding->pauseAtRequestNs = press.pauseAtRequestNs;
       outstanding->heldNs = 0;
+      outstanding->name = press.name;
       logState("folded", *outstanding, " previous=" + std::to_string(previous) + "s");
       return true;
     }
@@ -300,13 +470,14 @@ namespace ReplayBufferPro
     return true;
   }
 
-  ReplayBufferManager::SaveRequest ReplayBufferManager::newRequest(int duration, uint64_t generation)
+  ReplayBufferManager::SaveRequest ReplayBufferManager::newRequest(int duration, uint64_t generation) const
   {
     SaveRequest request;
     request.duration = duration;
     request.requestedAtNs = os_gettime_ns();
     request.pauseAtRequestNs = encoderPauseOffsetNs();
     request.generation = generation;
+    request.name = customNameAtPress(filenameTemplate, titleFallback);
     return request;
   }
 
@@ -755,6 +926,7 @@ namespace ReplayBufferPro
 
     pending.duration = duration;
     pending.generation = nextGeneration++;
+    pending.name = customNameAtPress(filenameTemplate, titleFallback);
     pending.captureId = ring.beginCapture(static_cast<int64_t>(os_gettime_ns() / 1000));
 
     Logger::info("SAVE STATE: capturing gen=%llu duration=%ds",
@@ -805,7 +977,7 @@ namespace ReplayBufferPro
     ClipJob job;
     job.packets = std::move(capture.packets);
     job.streams = std::move(pending.streams);
-    job.finalPath = reserveUniquePath(getTrimmedOutputPath(path));
+    job.finalPath = reserveUniquePath(renamedPath(getTrimmedOutputPath(path), pending.name));
     job.duration = pending.duration;
     job.clipSeconds = capture.clipSeconds;
     job.bufferedSeconds = capture.bufferedSeconds;
@@ -923,11 +1095,13 @@ namespace ReplayBufferPro
     // A request issued at once has exactly 0 and keeps the last N seconds.
     const double endOffsetSeconds = static_cast<double>(request.heldNs) / 1e9;
 
+    TrimJob job{savedPath, request.duration, endOffsetSeconds, request.name};
+
     // Shutdown cannot interleave here: handleSaveCompleted returns once
     // shutDown is set, and stopping is only set after that, on this thread.
     {
       std::lock_guard<std::mutex> lock(jobMutex);
-      jobQueue.emplace_back(TrimJob{savedPath, request.duration, endOffsetSeconds});
+      jobQueue.emplace_back(std::move(job));
     }
     jobCv.notify_one();
   }
@@ -978,9 +1152,15 @@ namespace ReplayBufferPro
     const auto startedAt = std::chrono::steady_clock::now();
 
     const std::string partialPath = getPartialOutputPath(job.sourcePath);
-    // Reserved like a clip from memory, so a trim never replaces one, or a
-    // clip from memory written the same second, that took this name first
-    const std::string finalPath = reserveUniquePath(getTrimmedOutputPath(job.sourcePath));
+    std::string finalPath = renamedPath(getTrimmedOutputPath(job.sourcePath), job.name);
+    // A custom name can be the original's own; the clip then replaces it.
+    // Any other name is reserved like a clip from memory, so a trim never
+    // replaces one, or a clip from memory written the same second, that took
+    // this name first
+    if (finalPath != job.sourcePath)
+    {
+      finalPath = reserveUniquePath(finalPath);
+    }
     const ScopeExit release{[this, &finalPath]() { releasePath(finalPath); }};
     const std::string requested = std::to_string(job.duration) + "s";
 
@@ -1041,7 +1221,17 @@ namespace ReplayBufferPro
 
     // Only now is the trim allowed to take the final name, so nothing watching
     // the recordings folder ever sees a half-written clip.
-    if (os_rename(partialPath.c_str(), finalPath.c_str()) != 0)
+    bool replacedOriginal = false;
+    if (finalPath == job.sourcePath)
+    {
+      replacedOriginal = replaceFileWithRetry(partialPath, finalPath);
+      if (!replacedOriginal)
+      {
+        // Something still has the original open; keep the clip under a number
+        finalPath = reserveUniquePath(finalPath);
+      }
+    }
+    if (!replacedOriginal && os_rename(partialPath.c_str(), finalPath.c_str()) != 0)
     {
       fail("rename-failed", "could not rename to " + finalPath);
       return;
@@ -1061,7 +1251,7 @@ namespace ReplayBufferPro
               " end_offset=" + QString::number(job.endOffsetSeconds, 'f', 1).toStdString() + "s";
     }
 
-    if (!removeFileWithRetry(job.sourcePath))
+    if (!replacedOriginal && !removeFileWithRetry(job.sourcePath))
     {
       // The clip is correct, but the untrimmed original is still sitting next to
       // it and the user will notice. Say so rather than reporting a clean success.
@@ -1236,6 +1426,27 @@ namespace ReplayBufferPro
     }
 
     return !os_file_exists(path.c_str());
+  }
+
+  bool ReplayBufferManager::replaceFileWithRetry(const std::string &from, const std::string &to)
+  {
+    int delayMs = Config::TRIM_UNLINK_RETRY_DELAY_MS;
+
+    for (int attempt = 1; attempt <= Config::TRIM_UNLINK_RETRY_COUNT; attempt++)
+    {
+      if (os_rename(from.c_str(), to.c_str()) == 0)
+      {
+        return true;
+      }
+
+      if (attempt < Config::TRIM_UNLINK_RETRY_COUNT)
+      {
+        os_sleep_ms(delayMs);
+        delayMs *= 2;
+      }
+    }
+
+    return false;
   }
 
   std::string ReplayBufferManager::reserveUniquePath(const std::string &path)

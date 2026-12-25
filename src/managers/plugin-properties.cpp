@@ -28,6 +28,9 @@ namespace ReplayBufferPro
     constexpr const char *kLabelKey = "label";
     constexpr const char *kVersionKey = "version";
     constexpr const char *kInMemoryClipsKey = "in_memory_clips";
+    constexpr const char *kCustomFilenamesKey = "custom_filenames";
+    constexpr const char *kFilenameTemplateKey = "filename_template";
+    constexpr const char *kTitleFallbackKey = "title_fallback";
     constexpr const char *kWindowWidthKey = "properties_window_width";
     constexpr const char *kWindowHeightKey = "properties_window_height";
     // 2 added labels and a variable button count; version 1 files (six
@@ -73,6 +76,21 @@ namespace ReplayBufferPro
     inMemoryClips = enabled;
   }
 
+  bool PluginProperties::getCustomFilenames() const
+  {
+    return customFilenames;
+  }
+
+  void PluginProperties::setCustomFilenames(bool enabled)
+  {
+    customFilenames = enabled;
+  }
+
+  const std::string &PluginProperties::getFilenameTemplate() const { return filenameTemplate; }
+  void PluginProperties::setFilenameTemplate(const std::string &value) { filenameTemplate = value; }
+  const std::string &PluginProperties::getTitleFallback() const { return titleFallback; }
+  void PluginProperties::setTitleFallback(const std::string &value) { titleFallback = value; }
+
   int PluginProperties::getWindowWidth() const
   {
     return windowWidth;
@@ -93,6 +111,9 @@ namespace ReplayBufferPro
   {
     buttons = getDefaultButtons();
     inMemoryClips = false;
+    customFilenames = false;
+    filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
+    titleFallback = Config::DEFAULT_TITLE_FALLBACK;
     windowWidth = 0;
     windowHeight = 0;
 
@@ -125,6 +146,11 @@ namespace ReplayBufferPro
   void PluginProperties::loadFrom(obs_data_t *data)
   {
     inMemoryClips = obs_data_get_bool(data, kInMemoryClipsKey);
+    customFilenames = obs_data_get_bool(data, kCustomFilenamesKey);
+    const char *format = obs_data_get_string(data, kFilenameTemplateKey);
+    if (format && *format) filenameTemplate = format;
+    const char *fallback = obs_data_get_string(data, kTitleFallbackKey);
+    if (fallback && *fallback) titleFallback = fallback;
     setWindowSize(static_cast<int>(obs_data_get_int(data, kWindowWidthKey)),
                   static_cast<int>(obs_data_get_int(data, kWindowHeightKey)));
 
@@ -165,6 +191,9 @@ namespace ReplayBufferPro
 
     obs_data_set_int(data.get(), kVersionKey, kPropertiesVersion);
     obs_data_set_bool(data.get(), kInMemoryClipsKey, inMemoryClips);
+    obs_data_set_bool(data.get(), kCustomFilenamesKey, customFilenames);
+    obs_data_set_string(data.get(), kFilenameTemplateKey, filenameTemplate.c_str());
+    obs_data_set_string(data.get(), kTitleFallbackKey, titleFallback.c_str());
     if (windowWidth > 0 && windowHeight > 0)
     {
       obs_data_set_int(data.get(), kWindowWidthKey, windowWidth);

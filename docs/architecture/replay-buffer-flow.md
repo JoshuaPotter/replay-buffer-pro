@@ -127,6 +127,17 @@ Trims run on a single worker thread owned by `ReplayBufferManager`, joined in it
 
 Any failure deletes the partial and leaves the original untouched.
 
+### Custom filenames
+With custom filenames on, `renamedPath(...)` replaces the `<name>_trimmed` part of the final path, for trims and clips from memory alike. The rest of the flow, including the numbering of taken names, is the same, except when the name is the original's own (last point below).
+
+- OBS's own `os_generate_formatted_filename(...)` fills in the date, time and its other patterns at the press (`customNameAtPress(...)`), so the name has the time of the press however long OBS and earlier trims take. `escapeFilenameTokens(...)` first turns the plugin's tokens into `%%TITLE` and so on, which OBS writes out as `%TITLE`; without that it would read `%SCENE` as `%S`. OBS runs before the title goes in, because it cuts names at 255 bytes from the end, which would lose the date.
+- `expandFilenameFormat(...)` (`src/utils/filename-format.*`) then expands the plugin's tokens in one pass, so a `%` in a title or scene name stays as it is. Both functions are pure C++ with unit tests in `tests/filename-format-test.cpp`.
+- `capturedProgram()` supplies `%TITLE` (also `%WINDOW_TITLE`), `%EXECUTABLE`, `%CAPTURE_SOURCE` (the name of the source that won) and `%SCENE`. It runs at the press and the result travels with the `SaveRequest` or `PendingCapture` in a `CustomName`, because OBS can take a long time to write the file and the game may be closed by then. A folded press replaces it. It looks at the capture sources that are visible in the live scene (`obs_source_enum_active_tree(...)` on the active source of output channel 0's transition, which includes groups and nested scenes), and skips those whose `get_hooked` procedure says they are capturing nothing, so a program that is closed or outside the live scene is not reported. macOS's capture sources and PipeWire's have no `get_hooked`, so their window captures count even after the window is closed. A game capture that is capturing a game wins, wherever it is in the scene; going by order alone, a window listed below the game would name the clip. Otherwise the lowest window capture wins, because windows on top are often chat or other overlays. Display captures come last, because they are often behind a game or window. Several game or display captures are also read lowest first. Other source kinds, such as webcams and browser sources, are skipped. The source's name is read on every platform. Titles and executables are read on Windows only: display captures have none, macOS's capture sources and PipeWire report neither, and X11 window capture reports a title under another name (`name`), which the plugin does not read. The scene comes from `obs_frontend_get_current_scene()`, which is the live scene in studio mode, and works on every platform.
+- Without a title, `%TITLE` becomes the user's fallback title (`title_fallback`, expanded like the format). It is `%CAPTURE_SOURCE` by default, so a display capture's clips are named after the source. Any token with nothing to show becomes `Unknown`.
+- A name is limited to 255 bytes and its path to Windows' 259 characters, minus room for the extension, `.rbp-partial` and a number. A longer name loses characters from the title, so the date stays. When the title is no longer than the excess, it is left whole and the end of the name is cut instead, date included.
+- The custom name can be the original's own, for example when the user copies OBS's format and its replay buffer filename prefix. The verified partial is then renamed over the original (`replaceFileWithRetry(...)`), which replaces steps 3 and 4 above. If something, such as OBS's automatic remux, keeps the original open past the retries, the clip is numbered and the original is deleted as usual.
+- OBS overwrites any file that has the name it generates for a replay (`replay_buffer_save()` calls `generate_filename(..., true)`). A clip named with a format that OBS also uses can be overwritten by a later save if the format has no time in it. OBS does the same to its own replays, so the plugin does not guard against it; the usage page mentions it.
+
 ### Cut point selection
 
 `VideoTrimmer::trimToWindow(...)` seeks backwards to the requested start, which lands on the closest keyframe at or before it, and takes the first key video packet from there as the cut point. Timestamps are compared as DTS, which is monotonic; comparing PTS lets a reordered B-frame end the search early and drag the cut back by a whole GOP.
@@ -186,6 +197,7 @@ Successes and failures also surface briefly in the OBS status bar via `StatusRep
 - [Smart Replay Mover](https://github.com/SlonickLab/Smart-Replay-Mover) (SlonickLab) is a third-party OBS Lua script that waits for this plugin to finish trimming, then moves the final `_trimmed` file into per-game folders. See [issue #23](https://github.com/JoshuaPotter/replay-buffer-pro/issues/23).
 - The `_trimmed` suffix and the deletion of the original are unchanged. Trims are now written to a `.rbp-partial.<ext>` scratch file and renamed into place, so the `_trimmed` file appears atomically and is complete the moment it exists — previously a watcher could observe it partially written.
 - A `_trimmed` name that is already taken is now numbered (`_trimmed_2`) instead of replaced.
+- With custom filenames on (off by default), `_trimmed` is not added, so tools that wait for that suffix find clips only if the format ends with it. That is not enough for Smart Replay Mover, which waits for OBS's name plus `_trimmed` (https://github.com/SlonickLab/Smart-Replay-Mover/issues/44).
 - In-memory clips also appear atomically as `_trimmed` files, but OBS fires no saved event for them and there is no original to delete. Watchers that wait for OBS's event will not see them.
 - If the `_trimmed` suffix, the original-file deletion, or the timing of when the final file appears changes, open an issue at https://github.com/SlonickLab/Smart-Replay-Mover so they can update their compatibility handling.
 
@@ -225,6 +237,8 @@ Successes and failures also surface briefly in the OBS status bar via `StatusRep
 - `src/managers/packet-ring.hpp`
 - `src/managers/packet-ring.cpp`
 - `src/utils/packet-window.hpp`
+- `src/utils/filename-format.hpp`
+- `src/utils/filename-format.cpp`
 - `src/utils/clip-writer.hpp`
 - `src/utils/clip-writer.cpp`
 - `src/utils/status-reporter.hpp`
