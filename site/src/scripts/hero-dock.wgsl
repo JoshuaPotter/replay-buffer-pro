@@ -5,7 +5,7 @@
 // the hero costs nothing extra. All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
-import { Params, cloudIn, raysAt } from "./hero-common.wgsl";
+import { Params, frostIn, raysAt } from "./hero-common.wgsl";
 import { SILVER, FLAT, Facet, Lamp, bevelled, glassLight, lampReach } from "./glass.wgsl";
 import { boxField } from "./hero-shapes.wgsl";
 
@@ -27,7 +27,7 @@ struct Panel {
 @group(0) @binding(3) var lightMap: texture_2d<f32>; // rays off the panels' outlines, from hero-light.wgsl
 @group(0) @binding(4) var linear: sampler;
 @group(0) @binding(5) var<uniform> origin: vec2f; // where on the hero the canvas starts: not 0 on a panel's own
-@group(0) @binding(6) var dotMap: texture_2d<f32>; // the clouds, from hero-dots.wgsl
+@group(0) @binding(6) var frost: texture_2d<f32>; // the clouds, from hero-frost.wgsl
 
 const ROOM = 48.0;        // how far past its box a piece can draw; hero-field.ts and PluginDemo.astro have copies
 const LAMP_EM = 240.0;    // the footer's letters at full width; hero-field.ts has a copy
@@ -43,9 +43,9 @@ fn outline(p: vec2f, d: f32) -> f32 {
   return 1.0 - exp(-0.375 * exp(-d * d * 1.1) * lampReach(Lamp(panel.lamp, LAMP_EM), p));
 }
 
-// The light of the clouds behind the glass, bent by its bevel.
+// The light of the clouds behind the frosted glass, bent by its bevel.
 fn through(p: vec2f, facet: Facet) -> f32 {
-  return cloudIn(dotMap, linear, params.origin, p + facet.bend) * CLOUDS;
+  return frostIn(frost, linear, params, p + facet.bend) * CLOUDS;
 }
 
 // The sheet, `d` px outside its edge, and its soft shadow, which keeps the dots clear of it.

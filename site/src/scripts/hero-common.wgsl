@@ -11,6 +11,7 @@ export struct Params {
   dpr: f32,
   calmLevel: f32,  // how much of the field shows inside the calm box, 0..1
   origin: vec2i,   // the grid cell in the first texel of the dots pass
+  cells: vec2f,    // how many cells the dots pass covers
   reveal: f32,     // 0..1 as the hero fades in
   covered: vec4f,  // the box the dock's glass paints over (x0, y0, x1, y1), CSS px
   stacked: f32,    // 1 where the copy sits above the dock instead of beside it
@@ -47,10 +48,10 @@ export fn dotIn(dotMap: texture_2d<f32>, origin: vec2i, dpr: f32, p: vec2f) -> v
   return cell.r * mix(SILVER_DARK, SILVER_LIGHT, cell.g) * dotCover(g - (corner + 0.5), cell.a, dpr);
 }
 
-// The light of the clouds at a point in CSS px, without the dots: what shows through the glass.
-export fn cloudIn(dotMap: texture_2d<f32>, linear: sampler, origin: vec2i, p: vec2f) -> f32 {
-  let at = (gridOf(p) - vec2f(origin)) / vec2f(textureDimensions(dotMap));
-  return saturate(textureSampleLevel(dotMap, linear, at, 0.0).b);
+// The blurred light of the clouds at a point in CSS px, from hero-frost.wgsl.
+export fn frostIn(frost: texture_2d<f32>, linear: sampler, params: Params, p: vec2f) -> f32 {
+  let at = (gridOf(p) - vec2f(params.origin)) / params.cells;
+  return saturate(textureSampleLevel(frost, linear, at, 0.0).r);
 }
 
 // The field dissolves into the page above the fact strip and, beside the copy, at the far edges.
