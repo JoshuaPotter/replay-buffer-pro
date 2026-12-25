@@ -143,9 +143,10 @@ namespace ReplayBufferPro
     /**
      * @brief Finds the program on screen in OBS right now, and the active scene
      *
-     * Only looks at what is visible in the live scene, so a closed or
-     * off-screen program is never reported. The lowest game capture wins, then
-     * the lowest window capture: windows on top are often chat or other overlays.
+     * Only looks at what is visible in the live scene, and skips sources that
+     * say they capture nothing. macOS's and PipeWire's window captures can't
+     * say, so theirs count after the window closes. The lowest game capture wins,
+     * then the lowest window capture: windows on top are often chat or other overlays.
      * Display captures come last, because they are often behind a game or window.
      *
      * @return Empty title, executable and capture source when nothing is being captured

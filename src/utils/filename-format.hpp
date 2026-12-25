@@ -31,8 +31,8 @@ namespace ReplayBufferPro
    *
    * Runs after OBS has filled in its patterns, and never looks for tokens in a
    * value, so a percent sign in a title stays as it is. Characters Windows does not allow become underscores. A name over the limit
-   * gets a shorter title, so the date and time survive, and is cut at the end
-   * only when that is not enough.
+   * gets a shorter title, so the date and time survive. A title no longer than
+   * the excess is left whole, and the name is cut at the end instead.
    *
    * @param format Text with the plugin's tokens
    * @param tokens Values for the tokens

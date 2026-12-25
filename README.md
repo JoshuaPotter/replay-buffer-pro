@@ -19,7 +19,7 @@ The project website is currently hosted via GitHub Pages.
 
 Full guide: [How to use Replay Buffer Pro](https://joshuapotter.github.io/replay-buffer-pro/usage/).
 
-Start the Replay Buffer in OBS, then save a clip any of these ways. Each one is trimmed to its duration without re-encoding, and the trimmed `_trimmed` file replaces the original.
+Start the Replay Buffer in OBS, then save a clip any of these ways. Each one is trimmed to its duration without re-encoding, and the clip, which gets a `_trimmed` suffix unless [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) are on, replaces the original.
 
 - **Dock buttons.** **Docks → Replay Buffer Pro** has six save buttons by default, up to 12. Use the properties (gear) button in the dock's footer (or **Tools → Replay Buffer Pro Properties**) to choose how many, set each to any length from 1 second to 6 hours, and give it a label if you like, and the numeric field to set the buffer length (while the buffer is stopped).
 - **Hotkeys.** Bind each save button's hotkey in **Replay Buffer Pro Properties**, or bind its **Replay Buffer Pro: Save …** entry in **Settings → Hotkeys**.

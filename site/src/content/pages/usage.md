@@ -144,15 +144,17 @@ The other patterns from OBS's own **Filename Formatting** setting work too, such
 2. If not, the lowest Window Capture in the source list does, so a chat window on top of your main window does not name the clip. Reorder the sources to change that.
 3. If there is neither, the lowest display capture does. A **macOS Screen Capture** or **Screen Capture (PipeWire)** source counts as a display capture, even when it shows a single window.
 
-Sources that are switched off, or in a scene that isn't live, don't count. Other kinds, such as webcams and browser sources, are skipped.
+Sources that are switched off, or in a scene that isn't live, don't count. Other kinds, such as webcams and browser sources, are skipped. A **Window Capture** on macOS, or a **Window Capture (PipeWire)**, still counts after its window is closed.
 
-`%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` only work for a game or window on Windows. OBS reports neither for display captures, or on macOS and Linux.
+`%CAPTURE_SOURCE` works on every system. `%TITLE` and `%EXECUTABLE` only work for a game or window on Windows. Replay Buffer Pro gets neither for display captures, or on macOS and Linux.
+
+A Window Capture's title is read when you press save. A Game Capture's title can be older, and depends on its mode. With **Capture any fullscreen application**, OBS reads it when the capture starts. With **Capture foreground window with hotkey**, OBS reads it when you press that hotkey. With **Capture specific window**, OBS keeps the title saved in the source's settings.
 
 Without a window title, `%TITLE` becomes the text in **Default title**. That is `%CAPTURE_SOURCE` to begin with, so clips of a display capture are named after the source, such as `Display Capture 2026-08-14 21-04-33.mkv`. On macOS and Linux, set it to choose what `%TITLE` says: type the name of your game, or use `%SCENE` to name clips after the scene. With a scene for each game, `%SCENE` names every clip after the right one. Any token with nothing to show becomes `Unknown`.
 
 `%SCENE` works on every system. It is the scene that is live when you press save, not the preview in studio mode.
 
-Characters that file names can't contain become underscores. If a name is too long, the title is shortened. A name that is already taken is numbered `_2`, `_3` and so on. An empty field goes back to its default. The date and time are when you press save.
+Characters that file names can't contain become underscores. If a name is too long, the title is shortened. When the title is too short to make up the difference, for example next to a long scene name, the end of the name is cut off instead, which can remove the date or a `_trimmed` ending. A name that is already taken is numbered `_2`, `_3` and so on. The one exception is a format that gives exactly the name OBS gave the replay, prefix included: the clip replaces the full-length file, or is numbered if that file can't be replaced. Keep the time in such a format, because OBS overwrites files that have the name it picks for a replay. An empty field goes back to its default. The date and time are when you press save.
 
 If another tool looks for files ending in `_trimmed`, end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names are then numbered `_trimmed_2`, `_trimmed_3` and so on. This is not enough for Smart Replay Mover, which looks for OBS's name plus `_trimmed`, so leave the option off if you rely on that tool. [Smart Replay Mover issue #44](https://github.com/SlonickLab/Smart-Replay-Mover/issues/44) tracks support for custom names.
 
