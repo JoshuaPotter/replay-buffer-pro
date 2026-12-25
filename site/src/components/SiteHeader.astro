@@ -30,6 +30,7 @@ const menuGroups = [
   { heading: 'Explore', links: PAGES.map(({ slug, label }) => ({ href: `${root}${slug}/`, label })) },
 ];
 ---
+<div class="header-sentinel" data-header-sentinel aria-hidden="true"></div>
 <header class="site-header" data-site-header>
   <div class="container header-inner">
     <Brand root={root} />
@@ -81,11 +82,27 @@ const menuGroups = [
     background: color-mix(in srgb, var(--bg) 72%, transparent);
     backdrop-filter: saturate(180%) blur(12px);
   }
+  /* Clearer at the top of the page, where only the hero's field is behind it. Page content
+     would make the links unreadable through this, so the bar turns denser before any reaches it. */
+  .site-header[data-at-top]::before {
+    background: color-mix(in srgb, var(--bg) 40%, transparent);
+    backdrop-filter: saturate(180%) blur(6px);
+  }
   .site-header::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
+    transition: background-color .2s ease;
+  }
+  /* Scrolls away with the page, before any content reaches the bar. */
+  .header-sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 2rem;
+    pointer-events: none;
   }
   .header-inner {
     display: flex;
@@ -173,6 +190,11 @@ const menuGroups = [
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-site-header]').forEach((header) => {
+    const sentinel = document.querySelector('[data-header-sentinel]');
+    if (sentinel) {
+      new IntersectionObserver(([entry]) => header.toggleAttribute('data-at-top', entry.isIntersecting)).observe(sentinel);
+    }
+
     const toggle = header.querySelector<HTMLButtonElement>('[data-menu-toggle]');
     const menu = header.querySelector<HTMLElement>('[data-menu]');
     if (!toggle || !menu) return;
