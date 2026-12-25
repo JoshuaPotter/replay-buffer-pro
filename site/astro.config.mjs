@@ -25,6 +25,6 @@ export default defineConfig({
   },
   vite: {
     // Prepares imported .wgsl shaders at build time for vgpu (HeroField and StageWordmark).
-    plugins: [wgslVitePlugin()],
+    plugins: [wgslVitePlugin({ minify: true })],
   },
 });
