@@ -1,6 +1,6 @@
 ---
 // A number field with OBS's step arrows, side by side so each is a 24px target. The arrows
-// leave a read-only field alone. Colours come from the --obs-* properties around it.
+// leave a read-only field alone. Colours come from the --glass-* properties around it.
 import ChevronDown from '../../icons/chevron-down.svg';
 import ChevronUp from '../../icons/chevron-up.svg';
 
@@ -38,10 +38,10 @@ const tabindex = tabStops ? undefined : -1;
     gap: .125rem;
     flex-shrink: 0;
     padding: 1px 1px 1px .5rem;
-    background: var(--obs-field);
-    border: 1px solid var(--obs-line);
-    border-radius: .25rem;
-    color: var(--obs-text);
+    background: var(--glass-field);
+    border: 1px solid var(--glass-line);
+    border-radius: .5rem;
+    color: var(--glass-text);
   }
   input {
     width: 3rem;
@@ -67,14 +67,14 @@ const tabindex = tabStops ? undefined : -1;
     height: 1.5rem;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: .1875rem;
+    border-radius: .375rem;
     background: none;
-    color: var(--obs-text-muted);
+    color: var(--glass-text-muted);
     cursor: pointer;
   }
-  button:hover { background: var(--obs-button-hover); color: var(--obs-text); }
-  input[aria-disabled='true'] { color: var(--obs-text-disabled); cursor: default; }
-  input[aria-disabled='true'] ~ * { color: var(--obs-text-disabled); }
+  button:hover { background: var(--glass-key-hover); color: var(--glass-text); }
+  input[aria-disabled='true'] { color: var(--glass-text-disabled); cursor: default; }
+  input[aria-disabled='true'] ~ * { color: var(--glass-text-disabled); }
 
   @media (max-width: 47.99rem) {
     .spin { padding-block: .4375rem; }

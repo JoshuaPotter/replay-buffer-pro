@@ -1,8 +1,5 @@
-// Shapes the dock (hero-dock.wgsl) and the particles passing behind it (hero-sparks.wgsl) share.
-export const SILVER = vec3f(0.9, 0.94, 1.0);
-export const FRAME = 10.0; // width in CSS px of the glass around the dock and the properties window
-
-// Distance to a rounded box, negative inside, and the direction away from it.
+// Distance to a rounded box, negative inside, and the direction away from it, for the dock
+// (hero-dock.wgsl) and the particles passing behind it (hero-burst.wgsl).
 export fn boxField(p: vec2f, box: vec4f, radius: f32) -> vec3f {
   let q = p - box.xy - box.zw * 0.5;
   let a = abs(q) - box.zw * 0.5 + radius;

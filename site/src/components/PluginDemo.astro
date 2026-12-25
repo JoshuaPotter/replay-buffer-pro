@@ -91,30 +91,32 @@ import {
 </div>
 
 <style>
-  /* The dock and its windows copy OBS Studio's own dark theme rather than the site's
-     tokens, so they read as the real plugin. These are the only hex colours. */
+  /* The dock and its windows are the plugin's own controls and layout, made of the site's dark
+     glass. Where WebGPU runs, hero-dock.wgsl paints the glass; this is the same look in CSS, for
+     everything it can't reach. These are the only hex colours. */
   .plugin-ui-stage,
   .demo-root :global(.obs-window) {
-    --obs-panel: #2b2f38;
-    --obs-bar: #1e2229;
-    --obs-button: #4a5060;
-    --obs-button-hover: #555c6e;
-    --obs-button-disabled: #2d3139;
-    --obs-field: #3a3f4a;
-    --obs-field-disabled: #30343d;
-    --obs-text: #e8eaed;
-    --obs-text-muted: #b4bec9;
-    --obs-text-disabled: #a9b0bb;
-    --obs-line: rgba(0, 0, 0, .3);
-    --obs-line-light: rgba(255, 255, 255, .12);
-    --obs-hover: rgba(255, 255, 255, .08);
-    --obs-shadow: rgba(0, 0, 0, .5);
-    --obs-link: #8ab8ff;
-    --obs-focus: #6ba3ff;
-    --obs-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --glass-pane: rgba(20, 22, 26, .78);
+    --glass-solid: #1b1d21;
+    --glass-key: rgba(255, 255, 255, .1);
+    --glass-key-hover: rgba(255, 255, 255, .16);
+    --glass-field: rgba(255, 255, 255, .06);
+    --glass-field-disabled: rgba(255, 255, 255, .03);
+    --glass-text: #f5f7fa;
+    --glass-text-muted: #b9c0ca;
+    --glass-text-disabled: #969eaa;
+    --glass-line: rgba(255, 255, 255, .1);
+    --glass-rim: rgba(255, 255, 255, .22);
+    --glass-hover: rgba(255, 255, 255, .1);
+    --glass-shadow: rgba(0, 0, 0, .5);
+    --glass-link: #8ab8ff;
+    --glass-focus: #6ba3ff;
+    /* hero-dock.wgsl has copies of both */
+    --glass-radius: 1.5rem;
+    --glass-key-radius: 1.1875rem;
   }
   .demo-root { width: 100%; }
-  .demo-root :focus-visible { outline: 2px solid var(--obs-focus, #6ba3ff); outline-offset: 1px; }
+  .demo-root :focus-visible { outline: 2px solid var(--glass-focus, #6ba3ff); outline-offset: 1px; }
   .plugin-ui-stage {
     width: 100%;
     max-width: 27.5rem;
@@ -122,19 +124,21 @@ import {
     transition: opacity .2s ease;
   }
   :global(.hero) :global(.hero-copy) { transition: opacity .2s ease; }
-  :global(.hero.has-window) :global(.hero-copy) { opacity: .25; }
-  :global(.hero.has-window) .plugin-ui-stage { opacity: .35; }
+  /* The window is clear glass, so what it covers makes way for it */
+  :global(.hero.has-window) :global(.hero-copy),
+  :global(.hero.has-window) .plugin-ui-stage { opacity: 0; }
 
   .plugin-ui-demo {
     position: relative;
     overflow: hidden;
-    background: var(--obs-panel);
-    border: 1px solid var(--obs-line);
-    border-radius: .5rem;
-    box-shadow: 0 1.25rem 3.125rem var(--obs-shadow);
-    font-family: var(--obs-font);
+    background: var(--glass-pane);
+    border: 1px solid var(--glass-rim);
+    border-radius: var(--glass-radius);
+    box-shadow: 0 1.25rem 3.125rem var(--glass-shadow);
+    backdrop-filter: blur(1.25rem);
+    font-family: var(--font-sans);
     font-size: .8125rem;
-    color: var(--obs-text);
+    color: var(--glass-text);
     transition: transform .24s ease;
   }
   .plugin-ui-demo.is-floating { z-index: 3; }
@@ -146,11 +150,9 @@ import {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: .5rem .625rem .5rem 1rem;
-    background: var(--obs-bar);
-    border-bottom: 1px solid var(--obs-line);
+    padding: .75rem .75rem .25rem 1.25rem;
   }
-  .plugin-title { font-size: .9375rem; font-weight: 600; }
+  .plugin-title { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
   .plugin-controls { display: flex; gap: .25rem; }
   .plugin-control-btn {
     display: flex;
@@ -161,21 +163,20 @@ import {
     padding: 0;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: .25rem;
-    color: var(--obs-text-muted);
+    border-radius: var(--r-full);
+    color: var(--glass-text-muted);
     cursor: pointer;
   }
   .plugin-control-btn:hover,
-  .plugin-control-btn[aria-pressed='true'] { background: var(--obs-hover); color: var(--obs-text); }
-  .plugin-body { padding: 1rem; }
+  .plugin-control-btn[aria-pressed='true'] { background: var(--glass-hover); color: var(--glass-text); }
+  .plugin-body { padding: .75rem 1.25rem 1rem; }
   .plugin-section + .plugin-section { margin-top: 1.125rem; }
-  .plugin-section-title { margin: 0 0 .75rem; font-size: .9375rem; font-weight: 600; }
+  .plugin-section-title { margin: 0 0 .625rem; font-size: .8125rem; font-weight: 500; color: var(--glass-text-muted); }
   .buffer-length {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
-    color: var(--obs-text-muted);
     font-size: .84375rem;
   }
   .clip-buttons-grid {
@@ -187,29 +188,29 @@ import {
   .clip-btn,
   .save-buffer-btn {
     min-height: 2.375rem;
-    padding: .5rem .375rem;
-    background: var(--obs-button);
-    border: 1px solid var(--obs-line);
-    border-radius: .25rem;
-    color: var(--obs-text);
+    padding: .5625rem .375rem .4375rem;
+    background: var(--glass-key);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--glass-key-radius);
+    color: var(--glass-text);
     font: inherit;
-    font-size: .84375rem;
+    font-size: .8125rem;
     font-weight: 500;
     overflow-wrap: anywhere;
     cursor: pointer;
-    transition: transform .1s ease, background-color .15s ease;
+    transition: transform .3s cubic-bezier(.3, 1.9, .5, 1), background-color .15s ease;
   }
   .save-buffer-btn { width: 100%; }
   .clip-btn:hover,
-  .save-buffer-btn:hover { background: var(--obs-button-hover); border-color: var(--obs-line-light); }
+  .save-buffer-btn:hover { background: var(--glass-key-hover); border-color: var(--glass-rim); }
   .clip-btn:active,
   .save-buffer-btn:active,
   .clip-btn.is-pressed,
-  .save-buffer-btn.is-pressed { transform: scale(.97); }
+  .save-buffer-btn.is-pressed { transform: scale(1.025); }
   .clip-btn:disabled {
-    background: var(--obs-button-disabled);
-    border-color: var(--obs-line);
-    color: var(--obs-text-disabled);
+    background: var(--glass-field-disabled);
+    border-color: var(--glass-line);
+    color: var(--glass-text-disabled);
     cursor: not-allowed;
     transform: none;
   }
@@ -219,19 +220,19 @@ import {
     align-items: center;
     justify-content: flex-end;
     gap: .375rem;
-    padding: .25rem .5rem;
-    border-top: 1px solid var(--obs-line);
+    margin: 0 1.25rem;
+    padding: .375rem 0 .5rem;
+    border-top: 1px solid var(--glass-line);
   }
-  .plugin-footer-separator { width: 1px; height: 1.125rem; background: var(--obs-line-light); }
+  .plugin-footer-separator { width: 1px; height: 1.125rem; background: var(--glass-line); }
 
-  /* The graphics behind the dock paint the panel, header and save buttons */
+  /* The graphics behind the dock paint the glass */
   .plugin-ui-stage:global(.is-lit) .plugin-ui-demo {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
+    backdrop-filter: none;
   }
-  .plugin-ui-stage:global(.is-lit) .plugin-ui-demo .plugin-header,
-  .plugin-ui-stage:global(.is-lit) .plugin-ui-demo .plugin-footer { background: transparent; }
   .plugin-ui-stage:global(.is-lit) .plugin-ui-demo .plugin-body .clip-btn,
   .plugin-ui-stage:global(.is-lit) .plugin-ui-demo .plugin-body .save-buffer-btn {
     background: transparent;
@@ -240,8 +241,7 @@ import {
 
   /* The strip and clips are the site's, so they use its tokens */
   .buffer-strip {
-    /* Clear of the glass around the dock */
-    margin-top: 1.25rem;
+    margin-top: 1rem;
     border: 1px solid var(--border);
     border-radius: var(--r-lg);
     background: var(--bg-raised);
@@ -325,21 +325,6 @@ import {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
-  /* Lies over the oldest row, so nothing moves when it comes and goes */
-  .clip-list :global(.is-award) {
-    position: absolute;
-    inset: auto 0 0;
-    border-color: var(--gray-500);
-  }
-  .clip-list :global(.is-award .clip-name) { flex-shrink: 0; font-family: var(--font-sans); font-weight: 600; }
-  .clip-list :global(.is-award .clip-length) {
-    flex-shrink: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-sans);
-  }
   .sr-only {
     position: absolute;
     width: 1px;
@@ -354,14 +339,15 @@ import {
   .demo-root :global(.obs-window) {
     padding: 0;
     overflow: hidden;
-    background: var(--obs-panel);
-    border: 1px solid var(--obs-line-light);
-    border-radius: .5rem;
-    box-shadow: 0 1.25rem 3.125rem var(--obs-shadow);
-    color: var(--obs-text);
-    font-family: var(--obs-font);
+    background: var(--glass-pane);
+    border: 1px solid var(--glass-rim);
+    border-radius: var(--glass-radius);
+    box-shadow: 0 1.25rem 3.125rem var(--glass-shadow);
+    color: var(--glass-text);
+    font-family: var(--font-sans);
     font-size: .8125rem;
     line-height: 1.45;
+    backdrop-filter: blur(1.25rem);
   }
   .demo-root :global(.obs-window::backdrop) { background: transparent; }
   .demo-root :global(.obs-window[open]) { animation: window-in .18s ease-out; }
@@ -374,13 +360,11 @@ import {
     align-items: center;
     justify-content: space-between;
     gap: .75rem;
-    padding: .375rem .5rem .375rem .875rem;
-    background: var(--obs-bar);
-    border-bottom: 1px solid var(--obs-line);
+    padding: .75rem .75rem .25rem 1.25rem;
     user-select: none;
     touch-action: none;
   }
-  .demo-root :global(.title) { font-weight: 600; }
+  .demo-root :global(.title) { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
   .demo-root :global(.close) {
     display: flex;
     align-items: center;
@@ -389,26 +373,26 @@ import {
     height: 1.75rem;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: .25rem;
+    border-radius: var(--r-full);
     background: transparent;
-    color: var(--obs-text-muted);
+    color: var(--glass-text-muted);
     cursor: pointer;
   }
-  .demo-root :global(.close:hover) { background: var(--obs-hover); color: var(--obs-text); }
+  .demo-root :global(.close:hover) { background: var(--glass-hover); color: var(--glass-text); }
   .demo-root :global(.push) {
     min-height: 1.75rem;
     padding: 0 .875rem;
-    border: 1px solid var(--obs-line);
-    border-radius: .25rem;
-    background: var(--obs-button);
-    color: var(--obs-text);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-full);
+    background: var(--glass-key);
+    color: var(--glass-text);
     font: inherit;
     cursor: pointer;
   }
-  .demo-root :global(.push:hover) { background: var(--obs-button-hover); }
+  .demo-root :global(.push:hover) { background: var(--glass-key-hover); }
   #demo-message { width: min(26rem, calc(100% - 2rem)); }
-  .message-text { margin: 0; padding: 1rem .875rem; }
-  .message-buttons { display: flex; justify-content: flex-end; padding: 0 .875rem .875rem; }
+  .message-text { margin: 0; padding: .5rem 1.25rem 1.25rem; }
+  .message-buttons { display: flex; justify-content: flex-end; padding: 0 1.25rem 1.25rem; }
   .message-buttons .push { min-width: 5.5rem; }
 
   @media (pointer: coarse), (max-width: 47.99rem) {

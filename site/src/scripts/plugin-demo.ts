@@ -25,16 +25,6 @@ const FLOAT_MS = 240;
 const KEYFRAME_SECONDS = 2;
 const MAX_CLIPS = 2; // rows .clip-list has room for
 
-const ACHIEVEMENTS = [
-  { threshold: 1, title: 'FIRST CLIP', message: 'You have entered the arena.' },
-  { threshold: 5, title: 'CURIOUS ONE', message: 'Impressive. You hunger for more.' },
-  { threshold: 10, title: 'CONTENT CREATOR', message: 'Ten clips. Rampage.' },
-  { threshold: 25, title: 'CLIP ADDICT', message: 'Twenty-five clips. Unstoppable.' },
-  { threshold: 50, title: 'ARE YOU OKAY?', message: 'Fifty clicks? MONSTER KILL.' },
-  { threshold: 100, title: 'ABSOLUTE LEGEND', message: 'One hundred clips. GODLIKE.' },
-];
-const COLLECTOR = { title: 'BUTTON COLLECTOR', message: 'You have tagged every button. Perfect.' };
-
 function initDemo(root: HTMLElement) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
 
@@ -175,16 +165,11 @@ function initDemo(root: HTMLElement) {
 
   // Saving
 
-  let saves = 0;
-  const used = new Set<HTMLElement>();
-  const awarded = new Set<string>();
-  let awardChip: HTMLElement | null = null;
-  let awardTimer = 0;
   let litTimer = 0;
 
-  function chip(className: string, main: string, side: string) {
+  function chip(main: string, side: string) {
     const item = document.createElement('li');
-    item.className = `clip-chip ${className}`.trim();
+    item.className = 'clip-chip';
     const name = document.createElement('span');
     name.className = 'clip-name';
     name.textContent = main;
@@ -197,29 +182,8 @@ function initDemo(root: HTMLElement) {
   }
 
   function trimList() {
-    const clips = [...list.querySelectorAll('.clip-chip:not(.is-award)')];
+    const clips = [...list.querySelectorAll('.clip-chip')];
     clips.slice(MAX_CLIPS).forEach((old) => old.remove());
-  }
-
-  function award({ title, message }: { title: string; message: string }) {
-    if (awarded.has(title)) return;
-    awarded.add(title);
-    window.setTimeout(() => {
-      clearTimeout(awardTimer);
-      awardChip?.remove();
-      awardChip = chip('is-award', title, message);
-      list.append(awardChip);
-      announce(`${title}. ${message}`);
-      awardTimer = window.setTimeout(() => awardChip?.remove(), 4000);
-    }, 1600);
-  }
-
-  function countSave(key: HTMLElement) {
-    used.add(key);
-    saves++;
-    ACHIEVEMENTS.filter((a) => saves >= a.threshold).forEach(award);
-    const usable = [...clipButtons, fullButton].filter((b) => !b.hidden && !b.disabled);
-    if (usable.every((b) => used.has(b))) award(COLLECTOR);
   }
 
   function lightTrack(held: number, seconds: number) {
@@ -261,10 +225,9 @@ function initDemo(root: HTMLElement) {
         : null,
     };
     emitter.emit('demo:save', { key, seconds: full ? seconds : requested, held, delay });
-    countSave(key);
 
     window.setTimeout(() => {
-      const item = chip('', nameClip(request), formatClock(seconds));
+      const item = chip(nameClip(request), formatClock(seconds));
       emptyLine.hidden = true;
       list.prepend(item);
       trimList();

@@ -27,6 +27,18 @@ function dotGrid(size: readonly [number, number], dpr: number) {
   return { origin, cells };
 }
 
+// The cells within `reach` CSS px of a box: the first, and how many each way.
+function cellsAround([x, y, w, h]: readonly number[], reach: number): [number, number, number, number] {
+  const cos = Math.cos(ANGLE) / CELL;
+  const sin = Math.sin(ANGLE) / CELL;
+  const xs = [x - reach, x + w + reach];
+  const ys = [y - reach, y + h + reach];
+  const us = xs.flatMap((px) => ys.map((py) => px * cos - py * sin));
+  const vs = xs.flatMap((px) => ys.map((py) => px * sin + py * cos));
+  const first = [Math.floor(Math.min(...us)), Math.floor(Math.min(...vs))];
+  return [first[0], first[1], Math.ceil(Math.max(...us)) - first[0], Math.ceil(Math.max(...vs)) - first[1]];
+}
+
 // The box the copy's text lines and controls actually cover. Block elements span the whole
 // column, so their own boxes would leave the space beside short lines dark.
 function contentBox(copy: HTMLElement): DOMRect {
@@ -83,9 +95,9 @@ export async function initHeroField(
     changed = true;
     if (still) redraw();
   });
-  const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params, rings: dock.ripples } });
+  const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params, rings: dock.ripples, bursts: dock.bursts } });
   const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap } });
-  // The dock, the light around a new clip, the properties window's frame, then the save buttons.
+  // The dock's sheet of glass, the light around a new clip, then the save buttons.
   const glass = draw(gpu, {
     label: 'hero-dock',
     shader: dockShader,
@@ -93,14 +105,15 @@ export async function initHeroField(
     blend: 'premultiplied',
     set: { params, dotMap, dock: dock.uniforms },
   });
-  const sparks = draw(gpu, {
+  // One for each save that can be in flight at once.
+  const sparks = dock.bursts.map((burst) => draw(gpu, {
     label: 'hero-sparks',
     shader: sparksShader,
     geometry: { topology: 'triangle-strip', vertexCount: 4 },
     blend: 'additive',
-    set: { burst: { size: [1, 1], dpr: 1, age: 0, dock: [0, 0, 0, 0], chip: [0, 0, 0, 0], seed: 0 } },
-  });
-  await Promise.all([dots.compile(dotMap), field.compile(target), glass.compile(target), sparks.compile(target)]);
+    set: { params, burst, cells: [0, 0, 1, 1], dotMap },
+  }));
+  await Promise.all([dots.compile(dotMap), field.compile(target), glass.compile(target), ...sparks.map((s) => s.compile(target))]);
 
   // The flare sits behind the dock, a little above its middle; when the hero stacks (below
   // 48rem) it moves up to the dock's top edge, lighting the clouds between text and dock. The
@@ -131,6 +144,7 @@ export async function initHeroField(
     dots.set({ params });
     field.set({ params });
     glass.set({ params });
+    sparks.forEach((s) => s.set({ params }));
   };
 
   let dotTime = -Infinity; // when the dots were last drawn
@@ -148,29 +162,31 @@ export async function initHeroField(
     const ripples = dock.ripples;
     // The dots drift slowly, so they need no more than 30 updates a second unless a ring is passing.
     const dotsDue = t - dotTime > DOTS_EVERY || ripples.some((r) => r[3] > 0);
+    const { uniforms, bursts } = dock;
     if (!dotsDue && !busy && reveal === 1) return;
     if (dotsDue) {
       dotTime = t;
-      dots.set({ params: { time: t }, rings: ripples });
+      dots.set({ params: { time: t }, rings: ripples, bursts });
       f.pass(dotMap, dots);
     }
-    const { uniforms, burst } = dock;
-    // Nothing of the field shows through a painted panel. The corners are round, so stay clear of them.
-    const [x, y, w, h] = uniforms.box;
-    const covered = uniforms.painted === 1 && uniforms.shown === 1 ? [x + 4, y + 4, x + w - 4, y + h - 4] : [0, 0, 0, 0];
+    // The glass draws what shows through it. The corners are round, so stay clear of them.
+    const [x, y, w, h] = uniforms.sheet;
+    const covered = uniforms.shown === 1 && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0];
     field.set({ params: { time: t, reveal, covered } });
     glass.set({ params: { time: t, reveal }, dock: uniforms });
-    if (burst) {
-      const { count: _, ...path } = burst;
-      sparks.set({ burst: { ...path, size, dpr: pixelRatio() } });
-    }
+    const flights = sparks.flatMap((spark, i) => {
+      const burst = bursts[i];
+      if (!burst.reach || !dock.flying(burst.age)) return [];
+      const cells = cellsAround(burst.dock, burst.reach);
+      spark.set({ burst, cells });
+      return [{ spark, instances: cells[2] * cells[3] }];
+    });
     f.pass(target, (pass) => {
       pass.draw(field);
       if (uniforms.shown > 0) pass.draw(glass, { firstInstance: 0 });
-      if (uniforms.shown > 0 && uniforms.painted > 0) pass.draw(glass, { firstInstance: 3, instances: uniforms.keys.length });
+      if (uniforms.keysShown > 0) pass.draw(glass, { firstInstance: 2, instances: uniforms.keys.length });
       if (uniforms.chipGlow > 0) pass.draw(glass, { firstInstance: 1 });
-      if (burst) pass.draw(sparks, { instances: burst.count });
-      if (uniforms.windowShown > 0) pass.draw(glass, { firstInstance: 2 });
+      for (const { spark, instances } of flights) pass.draw(spark, { instances });
     });
   };
   function redraw() {

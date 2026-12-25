@@ -5,7 +5,9 @@ const RIPPLES = 4; // and `rings` in hero-dots.wgsl
 const RIPPLE_SPEED = 620; // CSS px per second
 const RIPPLE_LIFE = 1.3; // seconds
 const GLINT = 0.6; // seconds a button's glint takes to cross it
-const BURST_LIFE = 0.85; // FLIGHT + STAGGER in hero-sparks.wgsl, and a frame to spare
+const BURSTS = 2; // and `bursts` in hero-dots.wgsl
+const FLYING = 0.95; // SPREAD in hero-burst.wgsl + FLIGHT in hero-sparks.wgsl, and a frame to spare
+const BURST_LIFE = 2.2; // until the wave has closed again
 const MOVE_TIME = 0.35; // seconds the page may still animate after a layout event
 
 type Box = [number, number, number, number]; // left, top, width, height in CSS px
@@ -17,6 +19,19 @@ const approach = (from: number, to: number, rate: number, dt: number) => {
   const next = to + (from - to) * Math.exp(-dt * rate);
   return Math.abs(next - to) < 0.002 ? to : next;
 };
+
+// The same, on a spring that swings a little past `to` before it settles.
+const spring = (s: { press: number; speed: number }, to: number, dt: number) => {
+  if (!Number.isFinite(dt)) [s.press, s.speed] = [to, 0];
+  // In small steps, so a slow frame can't make it overshoot.
+  for (let left = Math.min(dt, 0.1); left > 0; left -= 0.008) {
+    const step = Math.min(left, 0.008);
+    s.speed += ((to - s.press) * 700 - s.speed * 26) * step;
+    s.press += s.speed * step;
+  }
+  if (Math.abs(to - s.press) < 0.002 && Math.abs(s.speed) < 0.05) [s.press, s.speed] = [to, 0];
+};
+const smooth = (x: number) => x * x * (3 - 2 * x);
 
 // Follows the simulated dock (PluginDemo.astro) for the hero's shaders: where it, its buttons and
 // the properties window are, what is pressed or hovered, where the lamp is, and the rings, glints and
@@ -33,18 +48,18 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let movingUntil = MOVE_TIME;
   let box = NONE;
   let windowBox = NONE;
+  let onHero = true; // whether the window lies on the hero
   let clipBox = NONE;
-  let bar = 0;
-  let foot = 0;
   let keys: Box[] = Array.from({ length: KEYS }, () => NONE);
   let shown = 1;
   let windowShown = 0;
   let chipGlow = 0;
   let glowing = false;
   let hovered: Element | null = null;
-  const states = buttons.map(() => ({ press: 0, hover: 0, on: 1, held: 0, glint: -1 }));
+  const states = buttons.map(() => ({ press: 0, speed: 0, hover: 0, on: 1, held: 0, glint: -1 }));
   let ripples: { x: number; y: number; start: number; strength: number }[] = [];
-  let burst: { start: number; count: number; seed: number } | undefined;
+  let bursts: { start: number; reach: number; seed: number; box: Box; chip: Box }[] = [];
+  let seed = 0;
 
   const lamp: Point = { x: 0, y: 0 };
   let pointer: Point | undefined; // on the page
@@ -62,8 +77,6 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       return [r.left - origin.left, r.top - origin.top, r.width, r.height];
     };
     box = boxOf(panel);
-    bar = panel.querySelector<HTMLElement>('.plugin-header')!.offsetHeight + 1;
-    foot = panel.querySelector<HTMLElement>('.plugin-footer')!.offsetHeight + 1;
     // Offsets ignore the scale of a button being pressed. The panel's own border is 1px.
     keys = Array.from({ length: KEYS }, (_, i) => {
       const button = buttons[i];
@@ -73,7 +86,8 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     const list = boxOf(clips);
     clipBox = [list[0], list[1], list[2], clips.querySelector<HTMLElement>('.clip-chip')?.offsetHeight ?? 36];
     // A sheet at the bottom of a phone's screen isn't part of the hero.
-    if (window_.open && getComputedStyle(window_).position === 'absolute') windowBox = boxOf(window_);
+    onHero = getComputedStyle(window_).position === 'absolute';
+    if (window_.open && onHero) windowBox = boxOf(window_);
   };
 
   const ripple = (key: HTMLElement, strength: number) => {
@@ -102,8 +116,8 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     ripple(key, 1);
     const state = stateOf(key);
     if (state) state.glint = now;
-    // A longer clip gathers more particles: about 300 for 15 seconds, 1400 for 6 hours.
-    burst = { start: now, count: Math.round(150 * Math.log2(1 + seconds / 5)), seed: (burst?.seed ?? 0) + 1 };
+    // A longer clip draws dots from further out: about 130 px for 15 seconds, 330 for 6 hours.
+    bursts = [{ start: now, reach: 90 + 20 * Math.log2(1 + seconds / 5), seed: ++seed, box, chip: clipBox }, ...bursts].slice(0, BURSTS);
     glowing = true;
   });
   on('demo:refused', () => { ripples = ripples.slice(0, -1); });
@@ -141,30 +155,31 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
 
       const floating = panel.classList.contains('is-floating');
       demo.classList.toggle('is-lit', !floating);
+      window_.classList.add('is-lit');
       const wasShown = shown;
       const wasWindow = windowShown;
       shown = approach(shown, panel.classList.contains('is-closed') ? 0 : 1, 18, dt);
-      windowShown = approach(windowShown, window_.open && windowBox[2] > 0 ? 1 : 0, 18, dt);
+      windowShown = approach(windowShown, window_.open && onHero && windowBox[2] > 0 ? 1 : 0, 13, dt);
 
       let busy = moving || shown !== wasShown || windowShown !== wasWindow;
       states.forEach((state, i) => {
         const button = buttons[i];
         const before = state.press + state.hover + state.on;
         const down = now < state.held || (button === hovered && button.matches(':active'));
-        state.press = approach(state.press, down && !button.disabled ? 1 : 0, down ? 45 : 16, dt);
+        spring(state, down && !button.disabled ? 1 : 0, dt);
         state.hover = approach(state.hover, button === hovered ? 1 : 0, 16, dt);
         state.on = approach(state.on, button.disabled ? 0 : 1, 14, dt);
         if (state.glint >= 0 && now - state.glint > GLINT) state.glint = -1;
-        if (state.press + state.hover + state.on !== before || state.glint >= 0 || now < state.held) busy = true;
+        if (state.press + state.hover + state.on !== before || state.speed !== 0 || state.glint >= 0 || now < state.held) busy = true;
       });
 
       ripples = ripples.filter((r) => now - r.start < RIPPLE_LIFE);
-      const age = burst ? now - burst.start : Infinity;
-      if (age > BURST_LIFE) burst = undefined;
-      if (age > 0.75) glowing = false;
+      bursts = bursts.filter((b) => now - b.start < BURST_LIFE);
+      const age = bursts.length ? now - bursts[0].start : Infinity;
+      if (age > 0.85) glowing = false;
       const wasGlow = chipGlow;
-      chipGlow = approach(chipGlow, glowing && age > 0.42 ? 1 : 0, glowing ? 12 : 3.5, dt);
-      busy ||= ripples.length > 0 || burst !== undefined || chipGlow !== wasGlow;
+      chipGlow = approach(chipGlow, glowing && age > 0.5 ? 1 : 0, glowing ? 12 : 3.5, dt);
+      busy ||= ripples.length > 0 || bursts.length > 0 || chipGlow !== wasGlow;
 
       // Left alone, the lamp drifts slowly by the panel's top right corner.
       const drift = still ? 0 : now;
@@ -187,12 +202,16 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     },
 
     get uniforms() {
+      // The dock's glass stretches into the window's. A floating dock paints itself.
+      const open = smooth(windowShown);
+      const lit = demo.classList.contains('is-lit');
       return {
-        box, bar, foot, keys, shown, windowShown, chipGlow,
-        window: windowBox,
+        box, keys, chipGlow,
+        sheet: box.map((v, i) => v + (windowBox[i] - v) * open),
+        shown: lit ? Math.max(shown, open) : Math.min(open * 4, 1),
+        keysShown: lit && shown > 0 ? Math.max(1 - open * 4, 0) * shown : 0,
         chip: clipBox,
         lamp: [lamp.x, lamp.y],
-        painted: demo.classList.contains('is-lit') ? 1 - 0.65 * windowShown : 0,
         states: Array.from({ length: KEYS }, (_, i) => {
           const s = states[i];
           return s ? [s.press, s.hover, s.on, s.glint < 0 ? 0 : Math.max((now - s.glint) / GLINT, 0.001)] : [0, 0, 0, 0];
@@ -207,8 +226,14 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
         return [r.x, r.y, age * RIPPLE_SPEED, r.strength * (1 - age / RIPPLE_LIFE) ** 2];
       });
     },
-    get burst() {
-      return burst && { age: now - burst.start, count: burst.count, seed: burst.seed, dock: box, chip: clipBox };
+    // The saves whose dots are away from the wave, newest first, for hero-burst.wgsl.
+    get bursts() {
+      return Array.from({ length: BURSTS }, (_, i) => {
+        const b = bursts[i];
+        if (!b) return { dock: NONE, chip: NONE, age: 0, seed: 0, reach: 0 };
+        return { dock: b.box, chip: b.chip, age: now - b.start, seed: b.seed, reach: now - b.start < BURST_LIFE ? b.reach : 0 };
+      });
     },
+    flying: (age: number) => age < FLYING,
   };
 }
