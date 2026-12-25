@@ -14,10 +14,11 @@ struct Panel {
   lamp: vec2f,
   radius: f32,        // of its corners
   bevel: f32,
-  glow: f32,          // light along the outline, for a new clip
+  glow: f32,          // how brightly the lamp at `sweep` lights the sheet, 0..1
   alpha: f32,
   shadow: f32,
   top: f32,           // nothing shows above this, so a clip can come out from under the strip
+  sweep: vec2f,       // a second lamp, which passes over a new clip as the pointer would
   // Sized for every save button, KEYS in hero-dock.ts.
   keys: array<vec4f, 13>,   // buttons, from the panel's corner; no width when unused
   states: array<vec4f, 13>, // pressed, hovered and enabled, 0..1
@@ -53,9 +54,9 @@ fn surface(d: f32, inward: vec2f, bevel: f32) -> Facet {
 }
 
 // The fine bright line the lamp draws along an edge near it, `d` px away.
-fn outline(p: vec2f, d: f32) -> f32 {
+fn outline(lamp: vec2f, p: vec2f, d: f32) -> f32 {
   if (abs(d) > 2.5) { return 0.0; }
-  return 1.0 - exp(-0.19 * exp(-d * d * 1.1) * lampReach(panelLamp(panel.lamp, LAMP_EM), p));
+  return 1.0 - exp(-0.19 * exp(-d * d * 1.1) * lampReach(panelLamp(lamp, LAMP_EM), p));
 }
 
 // What the frosted glass shows: its own face, and the glow behind it, bent by the bevel.
@@ -71,10 +72,16 @@ fn sheet(p: vec2f, d: f32, away: vec2f, grain: f32, noise: f32) -> vec4f {
   // The field draws the rays off the outline, so past the edge this only makes up for the shadow. They
   // shine on over the glass, but fainter.
   let rays = raysAt(lightMap, linear, rayArea, p) * mix(1.0, 0.45, cover);
-  let light = SILVER * (1.0 - exp(-rays) + outline(p, d));
+  let light = SILVER * (1.0 - exp(-rays) + outline(panel.lamp, p, d));
   if (cover <= 0.0) { return vec4f(light * shadow, shadow); }
   let facet = surface(-d, -away, panel.bevel);
-  let glass = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -d, facet, params.time, through(p, facet, noise), 0.0) + grain;
+  let behind = through(p, facet, noise);
+  var glass = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -d, facet, params.time, behind, 0.0);
+  if (panel.glow > 0.0) {
+    let swept = glassLight(panelLamp(panel.sweep, LAMP_EM), p, -d, facet, params.time, behind, 0.0) + SILVER * outline(panel.sweep, p, d);
+    glass = max(glass, mix(glass, swept, panel.glow));
+  }
+  glass += grain;
   return vec4f(glass * cover + light * mix(shadow, 1.0, cover), mix(shadow, 1.0, cover));
 }
 
@@ -94,7 +101,7 @@ fn button(p: vec2f, i: u32, grain: f32, noise: f32) -> vec4f {
   let facet = surface(-k.x, -k.yz, KEY_BEVEL);
   let behind = through(p, facet, noise);
   let plain = SILVER * (0.095 + behind + 0.06 * (1.0 - smoothstep(0.0, 1.6, -k.x)));
-  let lit = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -k.x, facet, params.time, behind + 0.02, 0.0) + SILVER * outline(p, k.x);
+  let lit = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -k.x, facet, params.time, behind + 0.02, 0.0) + SILVER * outline(panel.lamp, p, k.x);
   let awake = saturate(max(state.x, state.y));
   var body = mix(plain, lit, mix(KEY_REST, KEY_AWAKE, awake)) + SILVER * 0.045 * state.y;
   // The glow starts under the pointer and fills the button.
@@ -112,12 +119,12 @@ struct Piece {
   @location(1) @interpolate(flat) piece: u32,
 }
 
-// Instance 0 is the sheet, 1 the light along its outline, and from 2 on the buttons.
+// Instance 0 is the sheet, and the rest its buttons.
 @vertex fn vs_main(@builtin(vertex_index) vi: u32, @builtin(instance_index) piece: u32) -> Piece {
   var box = panel.box;
   var room = select(ROOM, 2.0, piece == 0u && panel.shadow == 0.0);
-  if (piece >= 2u) {
-    let key = panel.keys[piece - 2u];
+  if (piece > 0u) {
+    let key = panel.keys[piece - 1u];
     box = vec4f(panel.box.xy + key.xy, key.zw);
     room = select(0.0, 8.0, key.z > 0.0);
   }
@@ -130,18 +137,14 @@ struct Piece {
   return out;
 }
 
-// Premultiplied colour. No alpha adds light.
+// Premultiplied colour.
 @fragment fn fs_main(in: Piece) -> @location(0) vec4f {
   let p = in.at;
   if (p.y < panel.top) { discard; }
-  if (in.piece == 1u) {
-    let d = abs(boxField(p, panel.box, panel.radius).x);
-    return vec4f(SILVER * panel.glow * panel.alpha * (0.2 * exp(-d * d * 0.5) + 0.05 * exp(-d / 9.0)), 0.0);
-  }
   // A little grain keeps the soft light from banding.
   let noise = unitFloat(pcg2d(vec2u(in.position.xy)).x);
   let grain = (noise - 0.5) / 255.0;
-  if (in.piece >= 2u) { return button(p, in.piece - 2u, grain, noise) * params.reveal; }
+  if (in.piece > 0u) { return button(p, in.piece - 1u, grain, noise) * params.reveal; }
   let edge = boxField(p, panel.box, panel.radius);
   return sheet(p, edge.x, edge.yz, grain, noise) * panel.alpha * params.reveal;
 }

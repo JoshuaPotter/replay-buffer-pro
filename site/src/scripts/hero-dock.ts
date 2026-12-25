@@ -5,8 +5,11 @@ const RIPPLES = 4; // and `rings` in hero-dots.wgsl
 const RIPPLE_SPEED = 620; // CSS px per second
 const RIPPLE_LIFE = 1.3; // seconds
 const GLOW_AFTER = 0.75; // seconds until a new clip has opened into its row, clip-out in PluginDemo.astro
+const SWEEP = 1.55; // seconds a light takes to pass over a new clip, until the lit slice has faded (LIT_MS in plugin-demo.ts)
 const KEY_RADIUS = 10; // corners of a button or a clip, --glass-key-radius in PluginDemo.astro
 export const CLIPS = 2; // most saved clips on the list, MAX_CLIPS in plugin-demo.ts
+const LAMP_LEAVE = 120; // CSS px from the glass where the lamp lets go of the pointer and heads home
+const LAMP_RETURN = 90; // and where it takes it up again
 const MOVE_TIME = 0.35; // seconds the page may still animate after a layout event
 
 type Box = [number, number, number, number]; // left, top, width, height in CSS px
@@ -30,6 +33,10 @@ const spring = (s: { press: number; speed: number }, to: number, dt: number) => 
   }
   if (Math.abs(to - s.press) < 0.002 && Math.abs(s.speed) < 0.05) [s.press, s.speed] = [to, 0];
 };
+
+// How far a point is from a box, 0 inside it.
+const distance = ({ x, y }: Point, [left, top, width, height]: Box) =>
+  Math.hypot(Math.max(left - x, x - left - width, 0), Math.max(top - y, y - top - height, 0));
 
 // One sheet of glass and the buttons on it.
 interface Panel {
@@ -95,8 +102,9 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let now = 0;
   let movingUntil = MOVE_TIME;
   let apart = false; // whether the dock floats, on a canvas of its own
-  let opened = 0; // how far the newest clip's edge has lit up
+  let opened = 0; // how far the light over the newest clip has come up
   let chipGlow = 0;
+  let swept = 0; // how far across the clip that light is, 0..1
   let hovered: Element | null = null;
   let ripples: { x: number; y: number; span: number; start: number }[] = [];
   let savedAt = -Infinity;
@@ -104,6 +112,8 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   const lamp: Point = { x: 0, y: 0 };
   let pointer: Point | undefined; // on the page
   let lit = false; // whether the lamp has been placed yet
+  let near = false; // whether the pointer is close enough to the glass to hold the lamp
+  let hold = 0; // how firmly it does, 0..1
 
   const wake = () => {
     movingUntil = now + MOVE_TIME;
@@ -159,7 +169,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     ripple();
   });
 
-  // The lamp follows the mouse, a touch, or keyboard focus.
+  // The lamp follows the mouse, a touch, or keyboard focus, while they're near the glass.
   hero.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') pointer = { x: e.pageX, y: e.pageY };
   });
@@ -179,6 +189,11 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   root.addEventListener('pointerleave', () => { hovered = null; onChange(); });
 
   const top = () => [box, window_].find(isOpen) ?? dock;
+  // The glass the lamp lights: the window in front, or the dock and the strip under it.
+  const front = () => {
+    const panel = top();
+    return panel === dock ? [dock, strip] : [panel];
+  };
 
   return {
     // Reads the page again before the next frame, for changes that fire no event here.
@@ -212,14 +227,16 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       }
 
       ripples = ripples.filter((r) => now - r.start < RIPPLE_LIFE);
-      // The new clip's edge lights once it has opened, then fades with the lit slice of the buffer,
-      // whose CSS sets the pace for both.
+      // Once a new clip has opened, a light passes over it as the pointer would. It fades with the lit
+      // slice of the buffer, whose CSS sets the pace for both.
       const sliceGlow = slice.classList.contains('is-on') || chipGlow > 0 ? Number(getComputedStyle(slice).opacity) : 0;
       opened = approach(opened, now - savedAt > GLOW_AFTER ? 1 : 0, 12, dt);
       chipGlow = sliceGlow * opened;
+      const passed = still ? 0.5 : Math.min(Math.max((now - savedAt - GLOW_AFTER) / SWEEP, 0), 1);
+      swept = passed * passed * (3 - 2 * passed);
       busy ||= ripples.length > 0 || sliceGlow > 0;
 
-      // Left alone, the lamp drifts slowly by the top right corner of the panel in front.
+      // Left alone, or with the pointer far from the glass, the lamp drifts slowly by the top right corner of the panel in front.
       const drift = still ? 0 : now;
       const glass = top().box;
       const rest = {
@@ -229,9 +246,16 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       let goal = rest;
       if (pointer && !still) {
         const origin = canvas.getBoundingClientRect();
-        goal = { x: pointer.x - scrollX - origin.left, y: pointer.y - scrollY - origin.top };
+        const at = { x: pointer.x - scrollX - origin.left, y: pointer.y - scrollY - origin.top };
+        const away = Math.min(...front().map((panel) => distance(at, panel.box)));
+        near = away < (near ? LAMP_LEAVE : LAMP_RETURN);
+        if (near) goal = at;
+      } else {
+        near = false;
       }
-      const ease = !lit || still ? Infinity : dt * (pointer ? 9 : 1.6);
+      // It glides home, and picks up speed as it comes back to the pointer.
+      hold = near ? approach(hold, 1, 4, dt) : 0;
+      const ease = !lit || still ? Infinity : dt * (1.6 + 7.4 * hold);
       lit = true;
       const dx = (goal.x - lamp.x) * (1 - Math.exp(-ease));
       const dy = (goal.y - lamp.y) * (1 - Math.exp(-ease));
@@ -254,6 +278,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
           alpha: panel.alpha,
           shadow: panel.shadow,
           top: panel.top,
+          sweep: [panel.box[0] + panel.box[2] * swept, panel.box[1] + panel.box[3] * 0.4],
           keys: Array.from({ length: KEYS }, (_, i) => panel.keys[i] ?? NONE),
           states: Array.from({ length: KEYS }, (_, i) => {
             const s = panel.states[i];
@@ -263,10 +288,9 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       }));
     },
     canvases: [dock, window_, box].map((panel) => panel.el.querySelector<HTMLCanvasElement>('.glass-canvas')!),
-    // The glass that throws rays: the window in front, or the dock and the strip under it.
+    // The glass that throws rays.
     get rays() {
-      const front = top();
-      const sources = front === dock ? [dock, strip] : [front];
+      const sources = front();
       return {
         lamp: [lamp.x, lamp.y],
         panels: [sources[0].box, sources[1]?.box ?? NONE],

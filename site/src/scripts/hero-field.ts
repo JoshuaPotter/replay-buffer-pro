@@ -102,7 +102,7 @@ export async function initHeroField(
     label: 'hero-light',
     set: { light: { area: [0, 0, 1, 1], ...dock.rays, em: LAMP_EM } },
   });
-  // A panel's sheet of glass, its buttons, then the light around a new clip. The dock, the buffer's strip
+  // A panel's sheet of glass, then its buttons. The dock, the buffer's strip
   // and the saved clips draw on the hero; a panel that can lie over the page's text, on a canvas inside itself.
   const glass = (label: string) => draw(gpu, {
     label,
@@ -198,10 +198,9 @@ export async function initHeroField(
     const covered = !panels[0].canvas && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0];
     field.set({ params: { time: t, reveal, covered } });
     here.forEach(({ uniforms }, i) => onHero[i].set({ params: { time: t, reveal }, panel: uniforms }));
-    const paint = (pass: FramePass, glass: Draw, { keys, glow }: { keys: number[][]; glow: number }) => {
+    const paint = (pass: FramePass, glass: Draw, { keys }: { keys: number[][] }) => {
       pass.draw(glass, { firstInstance: 0 });
-      pass.draw(glass, { firstInstance: 2, instances: keys.length });
-      if (glow > 0) pass.draw(glass, { firstInstance: 1 });
+      pass.draw(glass, { firstInstance: 1, instances: keys.length });
     };
     f.pass(target, (pass) => {
       pass.draw(field);

@@ -23,7 +23,7 @@ const WRITE_MS = 450;
 const MEMORY_WRITE_MS = 120;
 const FLOAT_MS = 240;
 const MAX_CLIPS = 2; // rows .clip-list has room for
-const LIT_MS = 1800; // how long the saved slice of the buffer and the new clip's edge stay lit
+const LIT_MS = 1800; // how long the saved slice of the buffer and the light on the new clip last
 const CLIP_STAYS_MS = 10_000;
 const CLIP_FADE_MS = 600; // .clip-chip.is-leaving's transition in PluginDemo.astro
 
