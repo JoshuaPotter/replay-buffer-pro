@@ -20,7 +20,7 @@ import { formatClock } from '../scripts/demo/state';
 <div class="demo-root" data-demo-root>
   <div class="plugin-ui-stage" data-demo>
     <div class="plugin-ui-demo" id="plugin-ui-demo" role="group" aria-label="Replay Buffer Pro dock">
-      <canvas class="dock-glass" aria-hidden="true"></canvas>
+      <canvas class="glass-canvas" aria-hidden="true"></canvas>
       <div class="plugin-header">
         <span class="plugin-title">Replay Buffer Pro</span>
         <div class="plugin-controls">
@@ -72,15 +72,14 @@ import { formatClock } from '../scripts/demo/state';
       </div>
     </div>
 
-    <ul class="clip-list" id="demo-clips" aria-label="Saved clips">
-      <li class="clip-empty">Saved clips appear here.</li>
-    </ul>
+    <ul class="clip-list" id="demo-clips" aria-label="Saved clips"></ul>
     <p class="sr-only" role="status"></p>
   </div>
 
   <PluginProperties />
 
   <dialog id="demo-message" class="obs-window" role="alertdialog" aria-labelledby="demo-message-title" aria-describedby="demo-message-text">
+    <canvas class="glass-canvas" aria-hidden="true"></canvas>
     <div class="title-bar">
       <span class="title" id="demo-message-title" data-message-title></span>
       <button type="button" class="close" aria-label="Close"><Close /></button>
@@ -105,8 +104,8 @@ import { formatClock } from '../scripts/demo/state';
     --glass-field: rgba(255, 255, 255, .06);
     --glass-field-disabled: rgba(255, 255, 255, .03);
     --glass-text: #f5f7fa;
-    --glass-text-muted: #b9c0ca;
-    --glass-text-disabled: #b2b9c3;
+    --glass-text-muted: #c6ccd5;
+    --glass-text-disabled: #c3c9d2;
     --glass-line: rgba(255, 255, 255, .1);
     --glass-rim: rgba(255, 255, 255, .22);
     --glass-hover: rgba(255, 255, 255, .1);
@@ -123,12 +122,7 @@ import { formatClock } from '../scripts/demo/state';
     width: 100%;
     max-width: 27.5rem;
     margin: 0 auto;
-    transition: opacity .2s ease;
   }
-  :global(.hero) :global(.hero-copy) { transition: opacity .2s ease; }
-  /* The window is clear glass, so what it covers makes way for it */
-  :global(.hero.has-window) :global(.hero-copy),
-  :global(.hero.has-window) .plugin-ui-stage { opacity: 0; }
 
   .plugin-ui-demo {
     position: relative;
@@ -236,14 +230,15 @@ import { formatClock } from '../scripts/demo/state';
     box-shadow: none;
     backdrop-filter: none;
   }
-  /* A floating dock's glass, drawn on a canvas that moves with it and reaches 48px past it, ROOM in
-     hero-dock.wgsl */
-  .dock-glass { display: none; }
+  /* The glass of a panel that can lie over the page's text: a canvas that moves with it and reaches
+     48px past it, ROOM in hero-dock.wgsl */
+  .demo-root :global(.glass-canvas) { display: none; }
   .plugin-ui-stage:global(.is-apart) .plugin-ui-demo { overflow: visible; }
-  .plugin-ui-stage:global(.is-apart) .dock-glass {
+  .plugin-ui-stage:global(.is-apart) .glass-canvas,
+  .demo-root :global(.obs-window.is-lit .glass-canvas) {
     display: block;
     position: absolute;
-    inset: -49px; /* and the dock's own border */
+    inset: -49px; /* and the panel's own border */
     z-index: -1;
     width: calc(100% + 98px);
     height: calc(100% + 98px);
@@ -255,46 +250,49 @@ import { formatClock } from '../scripts/demo/state';
     border-color: transparent;
   }
 
-  /* The strip and clips are the site's, so they use its tokens */
+  /* The strip is the site's, not the plugin's, but made of the same glass */
   .buffer-strip {
     position: relative;
-    z-index: 1; /* new clips come out from behind it */
     margin-top: 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--r-lg);
-    background: var(--bg-raised);
-    overflow: hidden;
+    border: 1px solid var(--glass-rim);
+    border-radius: 1rem; /* hero-dock.ts has a copy */
+    background: var(--glass-pane);
+    backdrop-filter: blur(1.25rem);
+    color: var(--glass-text);
   }
+  .plugin-ui-stage:global(.is-lit) .buffer-strip { background: transparent; border-color: transparent; backdrop-filter: none; }
   .buffer-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: .25rem .625rem;
-    padding: .5rem .5rem .5rem .75rem;
+    padding: .625rem 1.25rem .5rem;
     font-size: .8125rem;
   }
   .buffer-dot { width: .5rem; height: .5rem; border-radius: var(--r-full); background: var(--gray-600); }
   .is-running .buffer-dot { background: var(--green); }
-  .buffer-name { color: var(--text-muted); }
+  .buffer-name { color: var(--glass-text-muted); }
   .buffer-time { font-family: var(--font-mono); font-size: .75rem; font-variant-numeric: tabular-nums; }
   .buffer-actions { display: flex; gap: .375rem; margin-left: auto; }
   .strip-btn {
     min-height: 1.75rem;
     padding: 0 .625rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-md);
-    background: transparent;
-    color: var(--text);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--glass-key-radius);
+    background: var(--glass-key);
+    color: var(--glass-text);
     font: inherit;
     font-size: .75rem;
     cursor: pointer;
   }
-  .strip-btn:hover { background: var(--gray-100); border-color: var(--gray-500); }
+  .strip-btn:hover { background: var(--glass-key-hover); border-color: var(--glass-rim); }
+  .plugin-ui-stage:global(.is-lit) .buffer-strip .strip-btn { background: transparent; border-color: transparent; }
   .strip-btn[hidden] { display: none; }
-  .buffer-track { position: relative; height: 4px; background: var(--gray-300); }
+  .buffer-track { position: relative; height: 4px; margin: 0 1.25rem .875rem; border-radius: 2px; background: var(--glass-line); }
   .buffer-fill {
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: var(--gray-600);
     transform: scaleX(0);
     transform-origin: left;
@@ -306,9 +304,9 @@ import { formatClock } from '../scripts/demo/state';
   .buffer-lit {
     position: absolute;
     top: -3px;
-    bottom: 0;
+    bottom: -3px;
     min-width: 10px;
-    border-radius: 2px 2px 0 0;
+    border-radius: 3px;
     background: var(--gray-1000);
     transform-origin: right;
     opacity: 0;
@@ -328,12 +326,9 @@ import { formatClock } from '../scripts/demo/state';
     height: 4.875rem;
     margin: .5rem 0 0;
     padding: 0;
-    clip-path: inset(-4rem -1rem -1px); /* open at the top, where new clips come from */
+    clip-path: inset(-.5rem -1rem -1px); /* up to the strip, which new clips come out from under */
     list-style: none;
   }
-  .clip-empty { padding: .5rem .75rem; font-size: .8125rem; color: var(--text-faint); }
-  .clip-empty { animation: clip-text .4s ease; }
-  .clip-empty[hidden] { display: none; }
   .clip-list :global(.clip-chip) {
     display: flex;
     flex-shrink: 0;
@@ -341,9 +336,9 @@ import { formatClock } from '../scripts/demo/state';
     justify-content: space-between;
     gap: .75rem;
     height: 2.25rem;
-    padding: 0 .75rem;
+    padding: 0 1.25rem;
     border: 1px solid var(--border);
-    border-radius: var(--r-md);
+    border-radius: var(--glass-key-radius);
     background: var(--bg-raised);
     font-size: .75rem;
     transition: opacity .6s ease;
@@ -367,7 +362,7 @@ import { formatClock } from '../scripts/demo/state';
       background: var(--gray-500);
       animation-timing-function: cubic-bezier(.3, 0, .1, 1);
     }
-    to { clip-path: inset(0 0 0 0 round var(--r-md)); }
+    to { clip-path: inset(0 0 0 0 round var(--glass-key-radius)); }
   }
   @keyframes clip-pushed {
     from { transform: translateY(calc(-100% - .375rem)); }
@@ -412,6 +407,15 @@ import { formatClock } from '../scripts/demo/state';
     line-height: 1.45;
     backdrop-filter: blur(1.25rem);
   }
+  .demo-root :global(.obs-window.is-lit) {
+    overflow: visible;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .demo-root :global(.obs-window.is-lit .button-box .push),
+  .demo-root :global(.obs-window.is-lit .message-buttons .push) { background: transparent; border-color: transparent; }
   .demo-root :global(.obs-window::backdrop) { background: transparent; }
   .demo-root :global(.obs-window[open]) { animation: window-in .18s ease-out; }
   @keyframes window-in {

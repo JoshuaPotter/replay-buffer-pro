@@ -24,6 +24,7 @@ const MEMORY_WRITE_MS = 120;
 const FLOAT_MS = 240;
 const KEYFRAME_SECONDS = 2;
 const MAX_CLIPS = 2; // rows .clip-list has room for
+const LIT_MS = 1800; // how long the saved slice of the buffer and the new clip's edge stay lit
 const CLIP_STAYS_MS = 10_000;
 const CLIP_FADE_MS = 600; // .clip-chip.is-leaving's transition in PluginDemo.astro
 
@@ -45,8 +46,8 @@ function initDemo(root: HTMLElement) {
   const toggleButton = find<HTMLButtonElement>('[data-buffer-toggle]');
   const fill = find('[data-buffer-fill]');
   const lit = find('[data-buffer-lit]');
+  const track = find('[data-buffer-track]');
   const list = find('#demo-clips');
-  const emptyLine = find('.clip-empty');
   const status = find('[role="status"]');
   const messageBox = find<HTMLDialogElement>('#demo-message');
 
@@ -184,12 +185,11 @@ function initDemo(root: HTMLElement) {
 
   /** Adds a clip's row, which grows out of the lit part of the track, then leaves after a while */
   function addClip(item: HTMLElement) {
-    const left = Math.max(0, lit.offsetLeft + strip.clientLeft); // the row lines up with the strip's border
+    const left = Math.max(0, track.getBoundingClientRect().left - list.getBoundingClientRect().left + lit.offsetLeft);
     item.style.setProperty('--from-left', `${left}px`);
     item.style.setProperty('--from-right', `${Math.max(0, list.offsetWidth - left - lit.offsetWidth)}px`);
     list.querySelectorAll('.is-new').forEach((old) => old.classList.remove('is-new'));
     item.classList.add('is-new');
-    emptyLine.hidden = true;
     list.prepend(item);
     trimList();
 
@@ -197,10 +197,7 @@ function initDemo(root: HTMLElement) {
       // Not while someone is reading it
       if (item.matches(':hover')) return void window.setTimeout(leave, 1000);
       item.classList.add('is-leaving');
-      window.setTimeout(() => {
-        item.remove();
-        emptyLine.hidden = list.querySelector('.clip-chip') !== null;
-      }, CLIP_FADE_MS);
+      window.setTimeout(() => item.remove(), CLIP_FADE_MS);
     };
     window.setTimeout(leave, CLIP_STAYS_MS);
   }
@@ -218,7 +215,7 @@ function initDemo(root: HTMLElement) {
     void lit.offsetWidth; // so a second save sweeps again
     lit.classList.add('is-on');
     clearTimeout(litTimer);
-    litTimer = window.setTimeout(() => lit.classList.remove('is-on'), 1800);
+    litTimer = window.setTimeout(() => lit.classList.remove('is-on'), LIT_MS);
   }
 
   /** `slot` is a save button's index, or FULL_BUFFER */

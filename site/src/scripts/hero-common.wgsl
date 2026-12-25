@@ -1,7 +1,7 @@
 // What the hero's shaders share: the dots (hero-dots.wgsl), the field (hero-field.wgsl) and the dock
 // on it (hero-dock.wgsl).
 import { saturate } from "@vgpu/wgsl-std/math";
-import { gridOf, dotCover } from "./halftone.wgsl";
+import { gridOf, dotCover, SILVER_DARK, SILVER_LIGHT } from "./halftone.wgsl";
 
 export struct Params {
   size: vec2f,     // canvas size in physical pixels
@@ -44,7 +44,13 @@ export fn dotIn(dotMap: texture_2d<f32>, origin: vec2i, dpr: f32, p: vec2f) -> v
   let g = gridOf(p);
   let corner = floor(g);
   let cell = textureLoad(dotMap, vec2i(corner) - origin, 0);
-  return cell.rgb * dotCover(g - (corner + 0.5), cell.a, dpr);
+  return cell.r * mix(SILVER_DARK, SILVER_LIGHT, cell.g) * dotCover(g - (corner + 0.5), cell.a, dpr);
+}
+
+// The light of the clouds at a point in CSS px, without the dots: what shows through the glass.
+export fn cloudIn(dotMap: texture_2d<f32>, linear: sampler, origin: vec2i, p: vec2f) -> f32 {
+  let at = (gridOf(p) - vec2f(origin)) / vec2f(textureDimensions(dotMap));
+  return saturate(textureSampleLevel(dotMap, linear, at, 0.0).b);
 }
 
 // The field dissolves into the page above the fact strip and, beside the copy, at the far edges.

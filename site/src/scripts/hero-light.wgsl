@@ -1,27 +1,36 @@
-// The light that shines past the dock's glass, in its own small pass, as stage-light.wgsl does for the
+// The light that shines past the hero's glass panels, in its own small pass, as stage-light.wgsl does for the
 // footer's letters: the lamp lights the outline, which throws rays away from it, and the lamp itself
 // stays out of sight. All lengths are CSS px.
 import { Lamp, lampReach } from "./glass.wgsl";
-import { SHEET_RADIUS, boxField } from "./hero-shapes.wgsl";
+import { boxField } from "./hero-shapes.wgsl";
 
 struct Light {
   area: vec4f,  // what this pass covers: left, top, width, height
-  sheet: vec4f, // the glass
+  panels: array<vec4f, 2>, // the glass; no width when unused
+  radii: vec2f, // of their corners
   lamp: vec2f,
   em: f32,
 }
 @group(0) @binding(0) var<uniform> light: Light;
 
-const STEPS = 16;
-const LENGTH = 1.8;    // longest ray in em
+const STEPS = 24;
+const LENGTH = 2.0;    // longest ray in em
 const OUTLINE = 0.017; // half width of the lit outline in em
+
+// Distance to the nearest panel's outline.
+fn outlineAt(p: vec2f) -> f32 {
+  let first = boxField(p, light.panels[0], light.radii.x).x;
+  if (light.panels[1].z <= 0.0) { return first; }
+  let second = boxField(p, light.panels[1], light.radii.y).x;
+  return select(second, first, abs(first) < abs(second));
+}
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let p = light.area.xy + uv * light.area.zw;
   let em = light.em;
   let to = light.lamp - p;
   let far = length(to) / em;
-  if (far > 3.5) { return vec4f(0.0); } // too far from the lamp for its rays to show
+  if (far > 4.0) { return vec4f(0.0); } // too far from the lamp for its rays to show
   let reach = min(far, LENGTH);
   let ray = to / max(far, 0.001) * reach;
 
@@ -33,7 +42,7 @@ const OUTLINE = 0.017; // half width of the lit outline in em
     let q = p + ray * s * s;
     let stride = reach * 2.0 * s / f32(STEPS);
     let width = OUTLINE + stride * 0.52;
-    let d = boxField(q, light.sheet, SHEET_RADIUS).x / em / width;
+    let d = outlineAt(q) / em / width;
     rays += exp(-d * d) * OUTLINE / width * stride * exp(-s * s * reach * 2.2) * lampReach(Lamp(light.lamp, em), q);
   }
   // Raising the contrast thins the haze. Nothing is left where the pass ends.

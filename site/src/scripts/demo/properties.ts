@@ -7,6 +7,7 @@ import { clampDuration, clampInt, formatDurationLabel, FULL_BUFFER, type Setting
 
 const SHEET = '(max-width: 47.99rem)';
 const MARGIN = 16;
+const PEEK = 200; // how much of the dock stays in view beside the window
 const CHECK_MS = 700;
 
 interface Options {
@@ -118,7 +119,7 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
     dialog.close();
   }
 
-  /** Beside the dock, inside the hero and, where it fits, the viewport */
+  /** Over the dock, but clear of its right side, inside the hero and, where it fits, the viewport */
   function place() {
     tabList.setAttribute('aria-orientation', sheet.matches ? 'horizontal' : 'vertical');
     if (sheet.matches) {
@@ -129,7 +130,7 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
     const width = Math.min(820, area.width - 2 * MARGIN);
     const height = Math.min(560, area.height - 48, innerHeight - 2 * MARGIN);
     const anchor = dock.getBoundingClientRect();
-    const left = clamp(anchor.right + scrollX - width, area.left + MARGIN, area.left + area.width - MARGIN - width);
+    const left = clamp(anchor.right + scrollX - PEEK - width, area.left + MARGIN, area.left + area.width - MARGIN - width);
     let top = anchor.top + scrollY + (anchor.height - height) / 2;
     top = clamp(top, scrollY + MARGIN, scrollY + innerHeight - MARGIN - height);
     top = clamp(top, area.top + MARGIN, area.top + area.height - MARGIN - height);
@@ -253,7 +254,6 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
   addEventListener('resize', reposition);
 
   dialog.addEventListener('close', () => {
-    hero.classList.remove('has-window');
     opener.focus({ preventScroll: true });
     emitter.layout();
   });
@@ -264,7 +264,6 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
       load();
       dialog.showModal();
       place();
-      hero.classList.add('has-window');
       tabs[0].focus({ preventScroll: true });
       emitter.layout();
     },

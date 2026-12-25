@@ -2,10 +2,11 @@
 // on the cell, so the noise runs once per dot. hero-field.wgsl draws them.
 import { saturate } from "@vgpu/wgsl-std/math";
 import { Params, breath, flareDistance, calm } from "./hero-common.wgsl";
-import { CELL, clouds, cellDot, dotRadius, SILVER_DARK, SILVER_LIGHT } from "./halftone.wgsl";
+import { CELL, clouds, cellDot, dotRadius } from "./halftone.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var<uniform> rings: array<vec4f, 4>; // spreading from pressed buttons: centre in CSS px, radius, strength
+@group(0) @binding(1) var<uniform> rings: array<vec4f, 4>; // spreading from the saved part of the buffer's track: its middle in CSS px, radius, strength
+@group(0) @binding(2) var<uniform> spans: vec4f; // half the width of the part each ring spreads from
 
 struct Field {
   lum: f32,   // overall brightness, 0..1
@@ -30,20 +31,22 @@ fn field(p: vec2f, t: f32) -> Field {
   return out;
 }
 
-// Light from the presses' rings as they pass. Clouds catch more of it than the gaps between them.
+// Light from the saves' rings as they pass. Clouds catch more of it than the gaps between them.
 fn ripples(p: vec2f, n: f32) -> f32 {
   var sum = 0.0;
   for (var i = 0; i < 4; i++) {
     let ring = rings[i];
     if (ring.w <= 0.0) { continue; }
-    let d = (length(p - ring.xy) - ring.z) / 46.0;
+    let away = abs(p - ring.xy) - vec2f(spans[i], 0.0);
+    let d = (length(max(away, vec2f(0.0))) - ring.z) / 46.0;
     // Steep at the front, with a tail behind it.
     sum += ring.w * exp(-d * d * select(0.35, 2.5, d > 0.0));
   }
   return sum * (0.3 + 0.7 * n);
 }
 
-// A cell's dot: its silver colour, and its radius in cells.
+// A cell's dot: its brightness, how light its silver is, the light of the cloud there (which
+// hero-dock.wgsl shows through the glass), and its radius in cells.
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let t = params.time;
   // Each dot samples the field at its centre.
@@ -53,12 +56,13 @@ fn ripples(p: vec2f, n: f32) -> f32 {
     return vec4f(0.0);
   }
   let f = field(cell.centre, t);
-  let lum = saturate(f.lum + ripples(cell.centre, f.n)) * calm(params, cell.centre);
+  let pulse = ripples(cell.centre, f.n);
+  let lum = saturate(f.lum + pulse) * calm(params, cell.centre);
 
   // Small sparse dots read dimmer than their tone, so it peaks bright.
   let tone = mix(0.3, 0.75, lum);
   // A soft diagonal glint that sweeps slowly across the clouds, like light on brushed metal.
   let band = dot(cell.centre, vec2f(0.0035, 0.0018)) - t * 0.12 + f.n * 1.5 + cell.grain * 0.2;
   let sheen = pow(0.5 + 0.5 * sin(band), 8.0) * (0.25 + 0.35 * f.core) * (0.85 + 0.3 * breath(t));
-  return vec4f(tone * mix(SILVER_DARK, SILVER_LIGHT, lum) * (1.0 + sheen), dotRadius(cell.grain, lum));
+  return vec4f(tone * (1.0 + sheen), lum, f.n + pulse, dotRadius(cell.grain, lum));
 }

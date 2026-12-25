@@ -1,5 +1,3 @@
-export const SHEET_RADIUS = 24.0; // corners of the dock's glass; PluginDemo.astro has a copy
-
 // Distance to a rounded box, negative inside, and the direction away from it, for the dock
 // (hero-dock.wgsl) and the rays off its outline (hero-light.wgsl).
 export fn boxField(p: vec2f, box: vec4f, radius: f32) -> vec3f {

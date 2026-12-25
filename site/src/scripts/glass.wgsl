@@ -58,11 +58,13 @@ fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
 }
 
 // The glass's colour, `d` px in from its edge. `behind` is the light showing through it, and `face`
-// how much of the lamp its flat part shows, 0..1: at 0 the light only catches the edges, and
-// more softly: a wide piece would show a white bar where a letter shows a glint.
+// how much of the lamp its flat part shows, 0..1: at 0 the light only catches the edges, and the
+// light overhead is faint: along the top of a wide piece it would show as a white bar.
 export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behind: f32, face: f32) -> vec3f {
-  // A flat face that shows none of the light is one plain colour.
-  if (face == 0.0 && facet.x >= 1.0) { return SILVER * (0.075 + behind); }
+  // A slow glint across the faces, like the hero's sheen.
+  let sheen = pow(0.5 + 0.5 * sin(dot(p, vec2f(0.0042, 0.0021)) - time * 0.35), 24.0);
+  // A flat face that shows none of the lamp has only this and what is behind it.
+  if (face == 0.0 && facet.x >= 1.0) { return SILVER * (0.075 + behind + sheen * 0.08); }
   let n = facet.n;
   var through: vec3f;
   if (facet.x < 1.0) {
@@ -79,13 +81,11 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
   let lampSpec = (ring.x + 0.6 * glint(lamp, p, n, INNER).x) * mix(1.0, face, facet.x);
   // A soft light overhead catches the top edges.
   let topSpec = pow(saturate(dot(n, normalize(vec3f(0.12, -0.75, 0.65)))), 14.0);
-  // A slow glint across the faces, like the hero's sheen.
-  let sheen = pow(0.5 + 0.5 * sin(dot(p, vec2f(0.0042, 0.0021)) - time * 0.35), 24.0);
   let rim = 1.0 - smoothstep(0.0, 1.6, d);
 
   // Where refracted light and highlight overlap, roll off instead of clipping to white.
   var lit = through * 0.9 + lampSpec * 1.5;
-  lit = lit / (1.0 + 0.6 * lit) * mix(0.6, 1.0, face);
+  lit = lit / (1.0 + 0.6 * lit);
   return SILVER * (0.075 + lit + behind
-    + topSpec * mix(0.07, 0.42, face) + sheen * (0.08 * face + mix(0.07, 0.3, face) * (1.0 - facet.x)) + rim * (0.24 + 0.5 * ring.y));
+    + topSpec * mix(0.07, 0.42, face) + sheen * (0.08 + mix(0.0, 0.3, face) * (1.0 - facet.x)) + rim * (0.24 + 0.5 * ring.y));
 }

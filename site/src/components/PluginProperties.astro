@@ -31,6 +31,7 @@ const fallbackTooltip = [
 ].join('\n');
 ---
 <dialog id="demo-properties" class="obs-window" aria-labelledby="demo-properties-title">
+  <canvas class="glass-canvas" aria-hidden="true"></canvas>
   <div class="title-bar" data-title-bar>
     <span class="title" id="demo-properties-title">Replay Buffer Pro Properties</span>
     <button type="button" class="close" data-dismiss aria-label="Close"><Close /></button>
@@ -158,19 +159,6 @@ const fallbackTooltip = [
     margin: 0;
   }
   dialog[open] { display: flex; flex-direction: column; }
-  /* On the hero, hero-dock.wgsl paints its glass, stretched out of the dock's */
-  @media (min-width: 48rem) {
-    dialog:global(.is-lit) {
-      background: transparent;
-      border-color: transparent;
-      box-shadow: none;
-      backdrop-filter: none;
-    }
-    dialog:global(.is-lit[open]) { animation: content-in .22s .1s ease-out backwards; }
-  }
-  @keyframes content-in {
-    from { opacity: 0; }
-  }
   .content { display: flex; flex: 1; min-height: 0; gap: 1rem; padding: .625rem 1.25rem 0; }
   .page-list {
     display: flex;
