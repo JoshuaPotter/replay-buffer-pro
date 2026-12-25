@@ -47,10 +47,12 @@ export fn dotIn(dotMap: texture_2d<f32>, origin: vec2i, dpr: f32, p: vec2f) -> v
   return cell.r * mix(SILVER_DARK, SILVER_LIGHT, cell.g) * dotCover(g - (corner + 0.5), cell.a, dpr);
 }
 
-// The same dots through frosted glass, as brightness: each is blurred by `soft` cells, which spreads
-// its light and dims it. `soft` must stay well under a cell, because only the nearest dots are read.
-export fn frostedDots(dotMap: texture_2d<f32>, origin: vec2i, p: vec2f, soft: f32) -> f32 {
-  let g = gridOf(p);
+// The same dots through frosted glass, as brightness. Each is blurred by `soft` cells, and the glass's
+// rough face moves it by up to `rough` cells, differently at each pixel, which breaks it into fine
+// grain. Both must stay under half a cell: only the nearest dots are read, and a wider blur melts the
+// dots together into smoke.
+export fn frostedDots(dotMap: texture_2d<f32>, origin: vec2i, p: vec2f, soft: f32, rough: f32, noise: vec2f) -> f32 {
+  let g = gridOf(p) + (noise - 0.5) * 2.0 * rough;
   let first = floor(g - 0.5);
   var light = 0.0;
   for (var i = 0; i < 4; i++) {
