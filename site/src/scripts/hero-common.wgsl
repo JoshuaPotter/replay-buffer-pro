@@ -61,14 +61,3 @@ export fn fade(params: Params, uv: vec2f) -> f32 {
   let out = length((uv - vec2f(0.5, 0.42)) / vec2f(1.5, 1.1));
   return (1.0 - saturate((uv.y - 0.6) / 0.32)) * (1.0 - saturate((out - 0.45) / 0.4));
 }
-
-// The clouds behind frosted glass, 0..1: the dots' tone without the dots. A dot's colour doesn't
-// depend on whether it's lit, so it is smooth from cell to cell.
-export fn frosted(dotMap: texture_2d<f32>, origin: vec2i, p: vec2f) -> f32 {
-  let g = gridOf(p) - 0.5;
-  let c = vec2i(floor(g)) - origin;
-  let f = fract(g);
-  let top = mix(textureLoad(dotMap, c, 0).g, textureLoad(dotMap, c + vec2i(1, 0), 0).g, f.x);
-  let low = mix(textureLoad(dotMap, c + vec2i(0, 1), 0).g, textureLoad(dotMap, c + vec2i(1, 1), 0).g, f.x);
-  return saturate((mix(top, low, f.y) - 0.27) / 0.46);
-}

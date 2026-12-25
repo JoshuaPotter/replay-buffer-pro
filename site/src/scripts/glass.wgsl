@@ -51,7 +51,7 @@ fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
 }
 
 // The glass's colour, `d` px in from its edge. `behind` is the light showing through it, and `face`
-// how much of the lamp its flat part lets through, 0..1.
+// how much of the lamp its flat part shows, 0..1: at 0 the light only catches the edges.
 export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behind: f32, face: f32) -> vec3f {
   let n = facet.n;
   var through: vec3f;
@@ -77,5 +77,5 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
   var lit = through * 0.9 + lampSpec * 1.5;
   lit = lit / (1.0 + 0.6 * lit);
   return SILVER * (0.075 + lit + behind
-    + topSpec * 0.42 + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * (0.24 + 0.5 * ring.y));
+    + topSpec * 0.42 + sheen * (0.08 * face + 0.3 * (1.0 - facet.x)) + rim * (0.24 + 0.5 * ring.y));
 }

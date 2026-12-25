@@ -1,11 +1,11 @@
 // The hero's dock in the footer's glass: a clear sheet over the wave, which its rounded edge bends and
-// its face frosts, and save buttons of the same glass on it. The sheet stretches into the properties
+// its face dims, and save buttons of the same glass on it. The sheet stretches into the properties
 // window when that opens. Text, fields and icons are HTML on top of the canvas. An unseen lamp follows
 // the mouse and lights all of it. Each piece is a quad of its own over the finished field, so the rest
 // of the hero costs nothing extra. All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
-import { Params, dotThrough, frosted } from "./hero-common.wgsl";
+import { Params, dotThrough } from "./hero-common.wgsl";
 import { SILVER, FLAT, Lamp, bevelled, glassLight } from "./glass.wgsl";
 import { SHEET_RADIUS, boxField } from "./hero-shapes.wgsl";
 
@@ -31,6 +31,7 @@ const LAMP_EM = 170.0;
 const KEY_RADIUS = 19.0;   // PluginDemo.astro has a copy
 const SHEET_BEVEL = 11.0;
 const KEY_BEVEL = 5.0;
+const DIM = 0.16;           // how much of the dots shows behind the middle of the sheet
 const LENS = 3.6;          // how far the sheet's edge bends the dots, under half its bevel
 
 // The sheet, `d` px outside its edge, and its soft shadow, which keeps the dots clear of it.
@@ -43,16 +44,12 @@ fn sheet(p: vec2f, d: f32, away: vec2f, grain: f32) -> vec4f {
   let x = saturate(-d / SHEET_BEVEL);
   var facet = FLAT;
   if (x < 1.0) { facet = bevelled(x, -away, LAMP_EM); }
-  // The edge is a lens that draws in the dots from further inside. They blur away toward the middle.
-  var dots = vec3f(0.0);
-  let clear = 1.0 - smoothstep(4.0, 34.0, -d);
-  if (clear > 0.0) {
-    let pull = LENS * (1.0 - x) * (1.0 - x);
-    let squeeze = 1.0 - 2.0 * LENS / SHEET_BEVEL * (1.0 - x);
-    dots = dotThrough(dotMap, params.origin, params.dpr, p - away * pull, away, squeeze) * 0.6 * clear;
-  }
-  let behind = frosted(dotMap, params.origin, p) * 0.1 - 0.02;
-  let glass = glassLight(lamp, p, -d, facet, params.time, behind, 0.22) + dots + grain;
+  // The wave shows through, dimmed behind the text. The edge is a lens that draws in the dots from
+  // further inside.
+  let pull = LENS * (1.0 - x) * (1.0 - x);
+  let squeeze = 1.0 - 2.0 * LENS / SHEET_BEVEL * (1.0 - x);
+  let dots = dotThrough(dotMap, params.origin, params.dpr, p - away * pull, away, squeeze) * mix(0.6, DIM, smoothstep(4.0, 34.0, -d));
+  let glass = glassLight(lamp, p, -d, facet, params.time, -0.01, 0.0) + dots + grain;
   return vec4f(glass * cover, mix(shadow, 1.0, cover));
 }
 
@@ -72,8 +69,8 @@ fn button(p: vec2f, i: u32, grain: f32) -> vec4f {
   let x = saturate(-k.x / KEY_BEVEL);
   var facet = FLAT;
   if (x < 1.0) { facet = bevelled(x, -k.yz, LAMP_EM); }
-  let behind = frosted(dotMap, params.origin, p + facet.bend * 0.4) * 0.1 + 0.035 + 0.035 * state.y;
-  var body = glassLight(Lamp(dock.lamp, LAMP_EM), p, -k.x, facet, params.time, behind, 0.3);
+  let behind = 0.045 + 0.05 * state.y;
+  var body = glassLight(Lamp(dock.lamp, LAMP_EM), p, -k.x, facet, params.time, behind, 0.0);
   // The glow starts under the pointer and fills the button.
   let source = clamp(dock.lamp, box.xy, box.xy + box.zw);
   let spread = length(p - source) / (20.0 + 110.0 * max(state.x, 0.0));
