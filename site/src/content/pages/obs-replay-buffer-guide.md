@@ -15,9 +15,15 @@ It works like an instant replay. You don't have to start recording before someth
 
 ## How do I turn on the replay buffer in OBS Studio?
 
-Open **Settings → Output**, enable the replay buffer, and set the maximum replay time. Then start the replay buffer from OBS. The buffer only captures footage while it is running.
+Open **Settings → Output** and tick **Enable Replay Buffer**. In **Advanced** output mode it is on the **Replay Buffer** tab. Set **Maximum Replay Time**, close Settings, then click **Start Replay Buffer** in the **Controls** dock. The buffer only captures footage while it is running.
 
 The maximum replay time is the buffer length. With Replay Buffer Pro installed you can also change it from the plugin's dock while the buffer is stopped.
+
+## How much memory does the replay buffer use? {#memory}
+
+About the bitrate multiplied by the length. In MB, that is the bitrate in Mbps × seconds ÷ 8, so 10 minutes at 40 Mbps is about 3,000 MB of RAM.
+
+With a quality-based recording setting, OBS also applies a **Maximum Memory** limit, 512 MB by default. When the buffer reaches it, OBS drops the oldest footage, even if the buffer is shorter than **Maximum Replay Time**. At 40 Mbps, 512 MB is a little under 2 minutes. Raise the limit in **Settings → Output** if your replays come out too short. With CBR, ABR or VBR, or recording quality set to **Same as stream**, OBS limits the buffer by time only and shows no such field.
 
 ## How do I save a replay in OBS Studio?
 
@@ -38,7 +44,7 @@ Keep one long replay buffer and trim each save to the length you want. [Replay B
 3. Click a save button such as **Last 30 Seconds**, or press its hotkey.
 4. Replay Buffer Pro saves the buffer, trims it to the last 30 seconds, and keeps only the trimmed clip, named with a `_trimmed` suffix unless [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) are on.
 
-Each save button can be set to any duration from 1 second to 6 hours. Hotkeys are bound in OBS under **Settings → Hotkeys** by searching for Replay Buffer Pro.
+Each save button can be set to any duration from 1 second to 6 hours. Set hotkeys in **Tools → Replay Buffer Pro Properties**, or in OBS under **Settings → Hotkeys**.
 
 If you would rather not install a plugin, you can save the full replay and cut it in a video editor, or with FFmpeg using `-c copy` to avoid re-encoding. That adds a manual step to every clip.
 
