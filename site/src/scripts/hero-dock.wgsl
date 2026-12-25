@@ -97,7 +97,7 @@ fn button(p: vec2f, i: u32) -> vec4f {
   // A glint crosses it while its clip is written.
   if (state.w > 0.0) {
     let x = (p.x - box.x + (p.y - box.y) * 0.5) / (box.z + box.w * 0.5) - state.w * 1.5 + 0.25;
-    body += SILVER * 0.28 * exp(-x * x * 60.0) * (1.0 - state.w * 0.5);
+    body += SILVER * 0.16 * exp(-x * x * 60.0) * (1.0 - state.w * 0.5);
   }
   return vec4f(max(body, vec3f(0.0)) * cover, mix(shadow, 1.0, cover)) * dock.painted * dock.shown;
 }
