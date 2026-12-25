@@ -5,9 +5,9 @@ import { fbmSimplex2d, fbmSimplex3d } from "@vgpu/wgsl-std/noise/simplex";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
 import { rotate2d } from "@vgpu/wgsl-std/math";
 
-const CELL = 3.5;     // CSS px between dot centres
+export const CELL = 3.5; // CSS px between dot centres; hero-field.ts has a copy
 const DOT = 0.3;      // largest dot radius, in cells
-const ANGLE = 0.349;  // grid rotation, about 20 degrees
+const ANGLE = 0.349;  // grid rotation, about 20 degrees; hero-field.ts has a copy
 const DRIFT = 14.0;   // CSS px per second the clouds travel to the right
 const EVOLVE = 0.025; // how fast the cloud shapes change
 
@@ -37,24 +37,45 @@ export struct Dot {
   grain: f32,    // its own random brightness, 0..1
 }
 
-// The dot whose cell holds a point in CSS px.
-export fn dotAt(p: vec2f) -> Dot {
-  let g = rotate2d(p, ANGLE) / CELL;
-  let cell = floor(g) + 0.5;
+// A point in CSS px on the rotated grid, in cells.
+export fn gridOf(p: vec2f) -> vec2f {
+  return rotate2d(p, ANGLE) / CELL;
+}
+
+// The dot of the cell with its lower corner at `corner` on the grid, sampled at its centre.
+export fn cellDot(corner: vec2f) -> Dot {
+  let cell = corner + 0.5;
   var out: Dot;
   out.centre = rotate2d(cell * CELL, -ANGLE);
-  out.local = g - cell;
-  out.grain = unitFloat(pcg2d(bitcast<vec2u>(vec2i(floor(g)))).x);
+  out.grain = unitFloat(pcg2d(bitcast<vec2u>(vec2i(corner))).x);
   return out;
+}
+
+// The dot whose cell holds a point in CSS px.
+export fn dotAt(p: vec2f) -> Dot {
+  let g = gridOf(p);
+  var out = cellDot(floor(g));
+  out.local = g - (floor(g) + 0.5);
+  return out;
+}
+
+// A dot's radius in cells, for the field's brightness at its centre.
+export fn dotRadius(grain: f32, lum: f32) -> f32 {
+  // Each dot lights at its own random brightness, so denser cloud means more dots.
+  let threshold = grain * 0.9 + 0.05;
+  let presence = smoothstep(threshold - 0.06, threshold + 0.06, lum);
+  // Dots stay small; brighter areas only nudge them larger.
+  return DOT * (0.6 + 0.4 * lum) * presence;
+}
+
+// How much of a dot covers a point `local` cells from its centre.
+export fn dotCover(local: vec2f, radius: f32, dpr: f32) -> f32 {
+  // Antialias over one device pixel.
+  let aa = 0.75 / (CELL * dpr);
+  return 1.0 - smoothstep(radius - aa, radius + aa, length(local));
 }
 
 // How much of the dot covers the point, for the field's brightness at its centre.
 export fn dotMask(d: Dot, lum: f32, dpr: f32) -> f32 {
-  // Each dot lights at its own random brightness, so denser cloud means more dots.
-  let threshold = d.grain * 0.9 + 0.05;
-  let presence = smoothstep(threshold - 0.06, threshold + 0.06, lum);
-  // Dots stay small; brighter areas only nudge them larger. Antialias over one device pixel.
-  let radius = DOT * (0.6 + 0.4 * lum) * presence;
-  let aa = 0.75 / (CELL * dpr);
-  return 1.0 - smoothstep(radius - aa, radius + aa, length(d.local));
+  return dotCover(d.local, dotRadius(d.grain, lum), dpr);
 }
