@@ -17,14 +17,19 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   const lines = [...stage.querySelectorAll<HTMLElement>('[data-stage-line]')];
   if (!lines.length) return;
 
+  // The letters' distance field, in em and baked once, so a resize only has to place it again. It takes
+  // longer than starting the GPU, so it runs alongside.
+  const { fontWeight, fontFamily } = getComputedStyle(lines[0]);
+  const baking = document.fonts.load(`${fontWeight} 100px ${fontFamily}`, lines[0].textContent ?? '')
+    .then(() => glyphField(lines))
+    .catch(() => null);
+
   let gpu;
   try {
     gpu = await init({ powerPreference: 'low-power' });
   } catch {
     return;
   }
-  const { fontWeight, fontFamily } = getComputedStyle(lines[0]);
-  await document.fonts.load(`${fontWeight} 100px ${fontFamily}`, lines[0].textContent ?? '');
 
   const target = surface(gpu, canvas, { autoResize: false });
   const cloudMap = offscreen(gpu, { size: [1, 1], format: 'r8unorm', label: 'stage-clouds' });
@@ -41,8 +46,7 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
     set: { params: { size: [1, 1], lamp: [0, 0], time: 0, dpr: 1 }, letters, linear, cloudMap, lightMap },
   });
 
-  // The letters' distance field, in em and baked once, so a resize only has to place it again.
-  const [field] = await Promise.all([glyphField(lines), sky.compile(cloudMap), beams.compile(lightMap), scene.compile(target)]);
+  const [field] = await Promise.all([baking, sky.compile(cloudMap), beams.compile(lightMap), scene.compile(target)]);
   if (!field) return;
   const upload = (label: string, format: GPUTextureFormat, data: Uint16Array<ArrayBuffer>) => {
     const map = texture(gpu, { kind: '2d', size: [field.width, field.height], format, usage: ['texture_binding', 'copy_dst'], label });

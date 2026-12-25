@@ -27,7 +27,7 @@
     width: 100%;
     height: 100%;
     opacity: 0;
-    transition: opacity 1.2s ease;
+    transition: opacity .4s ease;
   }
   .stage-over { position: relative; }
   .stage-type {
@@ -44,7 +44,7 @@
     line-height: .8;
     white-space: nowrap;
     color: var(--gray-100);
-    transition: opacity 1.2s ease;
+    transition: opacity .4s ease;
   }
   /* The global reduced-motion rule gives everything a .01ms transition, which would ease the font
      size over a few frames of a resize while the script measures the letters. */
@@ -63,7 +63,8 @@
 </style>
 
 <script>
-  // Loads vgpu and starts the scene only as the footer comes near, and only with WebGPU.
+  // Loads vgpu and sets the scene up while the footer is still about two screens away, so it is ready
+  // before it scrolls into view. Only with WebGPU.
   if ('gpu' in navigator) {
     document.querySelectorAll<HTMLElement>('[data-stage]').forEach((stage) => {
       const canvas = stage.querySelector<HTMLCanvasElement>('[data-stage-canvas]');
@@ -73,7 +74,7 @@
         near.disconnect();
         const { initStageWordmark } = await import('../scripts/stage-wordmark');
         void initStageWordmark(stage, canvas);
-      }, { rootMargin: '800px' });
+      }, { rootMargin: '2000px' });
       near.observe(stage);
     });
   }
