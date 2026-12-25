@@ -51,6 +51,7 @@ function contentBox(copy: HTMLElement): DOMRect {
 }
 
 const DOTS_EVERY = 0.025; // seconds between updates of the drifting dots, about 30 a second
+const NAP = 29; // ms to wait after them when nothing else moves, for the same 30 updates or so a second
 const LAMP_EM = 240; // as in hero-dock.wgsl
 const RAYS = 260; // CSS px the rays off the panels' outlines can reach
 const ROOM = 48; // CSS px a panel's own canvas reaches past it, as in hero-dock.wgsl
@@ -90,8 +91,10 @@ export async function initHeroField(
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let changed = true;
   let started = false; // whether everything the still frames need is set up
-  const dock = followDock(demo, canvas, still, () => {
-    changed = true;
+  let wakeLoop = () => {};
+  const dock = followDock(demo, canvas, still, (redraws = true) => {
+    changed ||= redraws;
+    wakeLoop();
     if (still && started) redraw();
   });
   const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params, rings: dock.ripples, spans: dock.spans } });
@@ -158,8 +161,8 @@ export async function initHeroField(
   let dotTime = -Infinity; // when the dots were last drawn
   let near = [0, 0, 0, 0]; // the box around the glass then, x0, y0, x1, y1
   let shownAt: number | undefined;
-  // Draws one frame at time `t`, unless nothing would look different.
-  const render = (f: Frame, t: number) => {
+  // Draws one frame at time `t`, unless nothing would look different. Returns how many ms the next can wait.
+  const render = (f: Frame, t: number): number => {
     if (stale) {
       place();
       dotTime = -Infinity;
@@ -175,7 +178,7 @@ export async function initHeroField(
       || reach[0] < near[0] || reach[1] < near[1] || reach[2] > near[2] || reach[3] > near[3];
     if (!dotsDue && !busy && reveal === 1) {
       f.cancel(); // an empty frame would still be submitted
-      return;
+      return 0;
     }
     if (dotsDue) {
       dotTime = t;
@@ -228,10 +231,11 @@ export async function initHeroField(
       own.draw.set({ params: { size: pixels, dpr, reveal }, origin: [left - ROOM, top - ROOM], panel: uniforms });
       f.pass(own.target, (pass) => paint(pass, own.draw, buttons));
     }
+    return busy || reveal < 1 || ripples.some((r) => r[3] > 0) ? 0 : NAP;
   };
   function redraw() {
     // Once per task, after the page has settled into its new state.
-    requestAnimationFrame(() => frame(gpu!, (f) => render(f, 2.5)));
+    requestAnimationFrame(() => frame(gpu!, (f) => { render(f, 2.5); }));
   }
 
   const restale = () => {
@@ -267,8 +271,9 @@ export async function initHeroField(
   if (devicePixelRatio > 1) steps.push({ fps: 100, floor: 55, enter: () => { maxDpr = 1; restale(); } });
   steps.push({ fps: 38 });
   const time = clock(gpu);
-  visibleLoop(gpu, canvas, (f: Frame) => {
-    render(f, time.time);
+  wakeLoop = visibleLoop(gpu, canvas, (f: Frame) => {
+    const wait = render(f, time.time);
     show();
-  }, steps);
+    return wait;
+  }, steps).wake;
 }

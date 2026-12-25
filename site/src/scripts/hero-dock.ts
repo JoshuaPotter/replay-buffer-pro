@@ -10,6 +10,7 @@ const KEY_RADIUS = 10; // corners of a button or a clip, --glass-key-radius in P
 export const CLIPS = 2; // most saved clips on the list, MAX_CLIPS in plugin-demo.ts
 const LAMP_LEAVE = 120; // CSS px from the glass where the lamp lets go of the pointer and heads home
 const LAMP_RETURN = 90; // and where it takes it up again
+const LAMP_DRIFT = 36; // CSS px a second the lamp may move and still count as drifting
 const MOVE_TIME = 0.35; // seconds the page may still animate after a layout event
 
 type Box = [number, number, number, number]; // left, top, width, height in CSS px
@@ -50,12 +51,13 @@ interface Panel {
   alpha: number;
   shadow: number;
   top: number; // nothing of it shows above this
+  canvas: HTMLCanvasElement | null; // its own, if it can lie over the page's text
 }
 
 const panelOf = (el: HTMLElement, buttons: string, radius: number, bevel: number): Panel => {
   const found = [...el.querySelectorAll<HTMLButtonElement>(buttons)].slice(0, KEYS);
   const states = found.map(() => ({ press: 0, speed: 0, hover: 0, on: 1, held: 0 }));
-  return { el, buttons: found, states, radius, bevel, box: NONE, keys: [], alpha: 1, shadow: 0.6, top: -1e4 };
+  return { el, buttons: found, states, radius, bevel, box: NONE, keys: [], alpha: 1, shadow: 0.6, top: -1e4, canvas: el.querySelector('.glass-canvas') };
 };
 
 // A button's box from its panel's corner. Offsets ignore the scale of a button being pressed.
@@ -80,8 +82,9 @@ const insetBox = ([x, y, w, h]: Box, clipPath: string, radius: number): [Box, nu
 // Follows the simulated plugin (PluginDemo.astro) for the hero's shaders: where its panels and their
 // buttons are, what is pressed or hovered, where the lamp is, and the rings and light that a save
 // sets off. It reads the page only when something there may have moved. `still` leaves out everything
-// that moves and puts the rest straight in its final state.
-export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: boolean, onChange: () => void) {
+// that moves and puts the rest straight in its final state. `onChange` hears of input, and whether that
+// alone calls for a redraw.
+export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: boolean, onChange: (redraw?: boolean) => void) {
   const hero = demo.closest<HTMLElement>('.hero') ?? demo;
   const root = demo.parentElement!;
   const clips = demo.querySelector<HTMLElement>('#demo-clips')!;
@@ -181,9 +184,14 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
 
   // The lamp follows the mouse, a touch, or keyboard focus, while they're near the glass.
   hero.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') pointer = { x: e.pageX, y: e.pageY };
+    if (e.pointerType !== 'mouse') return;
+    pointer = { x: e.pageX, y: e.pageY };
+    if (!still) onChange(false);
   });
-  hero.addEventListener('pointerdown', (e) => { pointer = { x: e.pageX, y: e.pageY }; });
+  hero.addEventListener('pointerdown', (e) => {
+    pointer = { x: e.pageX, y: e.pageY };
+    if (!still) onChange(false);
+  });
   hero.addEventListener('pointerleave', () => { pointer = undefined; });
   hero.addEventListener('focusin', (e) => {
     const el = e.target as Element;
@@ -237,7 +245,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       ripples = ripples.filter((r) => now - r.start < RIPPLE_LIFE);
       // Once a new clip has opened, a light passes over it as the pointer would. It fades with the lit
       // slice of the buffer, whose CSS sets the pace for both.
-      const sliceGlow = slice.classList.contains('is-on') || chipGlow > 0 ? Number(getComputedStyle(slice).opacity) : 0;
+      const sliceGlow = slice.classList.contains('is-on') ? 1 : chipGlow > 0 ? Number(getComputedStyle(slice).opacity) : 0;
       opened = approach(opened, now - savedAt > GLOW_AFTER ? 1 : 0, 12, dt);
       const glowed = chipGlow;
       chipGlow = sliceGlow * opened;
@@ -271,14 +279,14 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       const dy = (goal.y - lamp.y) * (1 - Math.exp(-ease));
       lamp.x += dx;
       lamp.y += dy;
-      return busy || Math.hypot(dx, dy) > 0.4;
+      return busy || Math.hypot(dx, dy) > LAMP_DRIFT * dt;
     },
 
     // Every panel on screen, back to front, for hero-dock.wgsl. One that can lie over the page's text
     // has a canvas of its own, which moves with it.
     get panels() {
       return [dock, strip, ...saved, ...[window_, box].filter(isOpen)].map((panel) => ({
-        canvas: panel === dock && !apart ? null : panel.el.querySelector<HTMLCanvasElement>('.glass-canvas'),
+        canvas: panel === dock && !apart ? null : panel.canvas,
         box: panel.box,
         buttons: panel.buttons.length,
         // Packing the buttons for the GPU costs more than the rest of an idle frame, so leave out what stays.
@@ -300,7 +308,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
         },
       }));
     },
-    canvases: [dock, window_, box].map((panel) => panel.el.querySelector<HTMLCanvasElement>('.glass-canvas')!),
+    canvases: [dock, window_, box].map((panel) => panel.canvas!),
     // The glass that throws rays.
     get rays() {
       const sources = front();

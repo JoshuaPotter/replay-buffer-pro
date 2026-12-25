@@ -12,13 +12,15 @@ export interface Step {
 const WINDOW = 500;
 
 // Runs `render` only while `canvas` is on screen and the tab is visible. With several steps it
-// moves down the list when the device can't hold a step's floor, and never moves back up.
+// moves down the list when the device can't hold a step's floor, and never moves back up. `render` may
+// return how many ms it can wait for its next frame: until then the loop asks the browser for none, so
+// the page does no work either. `wake` ends that early.
 export function visibleLoop(
   gpu: Gpu,
   canvas: HTMLCanvasElement,
-  render: (f: Frame) => void,
+  render: (f: Frame) => number | void,
   steps: Step[] = [{ fps: 30 }],
-): void {
+): { wake: () => void } {
   let loop: FrameLoopHandle | undefined;
   let onScreen = false;
   let index = 0;
@@ -26,6 +28,8 @@ export function visibleLoop(
   let frames = 0;
   let warmUp = true;
   let slow = 0;
+  let nap = 0; // the timer of a wait
+  let napStart = 0;
 
   const measure = (): void => {
     const now = performance.now();
@@ -54,29 +58,52 @@ export function visibleLoop(
     frames = 0;
     warmUp = true;
     slow = 0;
+    run();
+  };
+
+  const run = () => {
     // Only a step that can still change measures.
     const measuring = index + 1 < steps.length;
-    loop = frameLoop(gpu, measuring ? (f: Frame) => { render(f); measure(); } : render, {
-      fps: steps[index].fps,
-    });
+    loop = frameLoop(gpu, (f: Frame) => {
+      const wait = render(f);
+      if (measuring) measure();
+      if (wait) sleep(wait);
+    }, { fps: steps[index].fps });
+  };
+
+  const sleep = (ms: number) => {
+    loop?.stop();
+    napStart = performance.now();
+    nap = window.setTimeout(wake, ms);
+  };
+  const wake = () => {
+    if (!nap) return;
+    clearTimeout(nap);
+    nap = 0;
+    // The device wasn't slow in that time, so leave it out of the measurement.
+    if (windowStart !== undefined) windowStart += performance.now() - napStart;
+    run();
+  };
+  const stop = () => {
+    clearTimeout(nap);
+    nap = 0;
+    loop?.stop();
+    loop = undefined;
   };
 
   // Ignores a switch armed by a loop that has since stopped or switched.
   const advance = (from: FrameLoopHandle | undefined) => {
     if (!from || loop !== from) return;
-    loop.stop();
+    stop();
     index++;
     steps[index].enter?.();
     start();
   };
 
   const update = () => {
-    const run = onScreen && document.visibilityState === 'visible';
-    if (run && !loop) start();
-    if (!run && loop) {
-      loop.stop();
-      loop = undefined;
-    }
+    const wanted = onScreen && document.visibilityState === 'visible';
+    if (wanted && !loop) start();
+    if (!wanted && loop) stop();
   };
   const observer = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
@@ -88,6 +115,7 @@ export function visibleLoop(
   void gpu.lost.then(() => {
     observer.disconnect();
     document.removeEventListener('visibilitychange', update);
-    loop = undefined;
+    stop();
   });
+  return { wake };
 }

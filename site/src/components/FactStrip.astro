@@ -10,7 +10,7 @@ interface Props {
 const { facts } = Astro.props;
 const copies = [0, 1, 2];
 ---
-<div class="fact-strip-wrap">
+<div class="fact-strip-wrap" data-fact-strip>
   <div class="fact-strip-track fact-strip-track--dots" aria-hidden="true">
     {copies.map(() => (
       <ul class="fact-strip">
@@ -47,7 +47,8 @@ const copies = [0, 1, 2];
     width: max-content;
     animation: fact-strip-scroll 28s linear infinite;
   }
-  .fact-strip-wrap:hover .fact-strip-track { animation-play-state: paused; }
+  .fact-strip-wrap:hover .fact-strip-track,
+  .fact-strip-wrap:global(.is-away) .fact-strip-track { animation-play-state: paused; }
   .fact-strip-mask {
     position: absolute;
     inset: 0;
@@ -105,3 +106,11 @@ const copies = [0, 1, 2];
     .fact-strip li::before { left: -1rem; }
   }
 </style>
+
+<script>
+  // Out of sight it needs no frames, which would also restyle the page each time the hero draws.
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) target.classList.toggle('is-away', !isIntersecting);
+  });
+  document.querySelectorAll('[data-fact-strip]').forEach((strip) => observer.observe(strip));
+</script>
