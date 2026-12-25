@@ -32,7 +32,9 @@ const LAMP_EM = 170.0;    // hero-field.ts has a copy
 const KEY_RADIUS = 10.0;   // PluginDemo.astro has a copy
 // As wide for their size as the bevel on the footer's letters.
 const SHEET_BEVEL = 12.0;
-const KEY_BEVEL = 7.0;
+const KEY_BEVEL = 5.0;
+// Buttons at rest are quieter than the sheet, and brighten under the pointer.
+const KEY_REST = 0.4;
 
 // The fine bright line the lamp draws along an edge near it, `d` px away.
 fn outline(p: vec2f, d: f32) -> f32 {
@@ -68,18 +70,19 @@ fn button(p: vec2f, i: u32, grain: f32) -> vec4f {
   let k = boxField(p, box, radius);
   let edge = 0.6 / params.dpr;
   let drop = boxField(p - vec2f(0.0, 2.0), box, radius).x;
-  let shadow = 0.4 * state.z * (1.0 - smoothstep(-2.0, 5.0, drop));
+  let shadow = 0.25 * state.z * (1.0 - smoothstep(-2.0, 5.0, drop));
   let cover = 1.0 - smoothstep(-edge, edge, k.x);
 
   let x = saturate(-k.x / KEY_BEVEL);
   var facet = FLAT;
   if (x < 1.0) { facet = bevelled(x, -k.yz, LAMP_EM); }
-  let behind = 0.045 + 0.05 * state.y;
-  var body = glassLight(Lamp(dock.lamp, LAMP_EM), p, -k.x, facet, params.time, behind, 0.0);
+  let plain = SILVER * 0.095;
+  let lit = glassLight(Lamp(dock.lamp, LAMP_EM), p, -k.x, facet, params.time, 0.02, 0.0) + SILVER * outline(p, k.x);
+  let awake = saturate(max(state.x, state.y));
+  var body = mix(plain, lit, mix(KEY_REST, 0.8, awake)) + SILVER * 0.045 * state.y;
   // The glow starts under the pointer and fills the button.
   let source = clamp(dock.lamp, box.xy, box.xy + box.zw);
   let spread = length(p - source) / (20.0 + 110.0 * max(state.x, 0.0));
-  body += SILVER * outline(p, k.x);
   body += SILVER * 0.1 * state.x * exp(-spread * spread);
   // A glint crosses it while its clip is written.
   if (state.w > 0.0) {
@@ -87,7 +90,7 @@ fn button(p: vec2f, i: u32, grain: f32) -> vec4f {
     body += SILVER * 0.14 * exp(-s * s * 60.0) * (1.0 - state.w * 0.5);
   }
   // Too long for the buffer: a dull pane that catches no light.
-  body = mix(SILVER * (0.095 + 0.05 * (1.0 - smoothstep(0.0, 1.6, -k.x))), body, state.z);
+  body = mix(SILVER * (0.08 + 0.035 * (1.0 - smoothstep(0.0, 1.6, -k.x))), body, state.z);
   return vec4f(max(body + grain, vec3f(0.0)) * cover, mix(shadow, 1.0, cover)) * dock.keysShown * dock.shown;
 }
 
