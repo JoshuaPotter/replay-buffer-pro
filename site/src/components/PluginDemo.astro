@@ -243,6 +243,8 @@ import { formatClock } from '../scripts/demo/state';
 
   /* The strip and clips are the site's, so they use its tokens */
   .buffer-strip {
+    position: relative;
+    z-index: 1; /* new clips come out from behind it */
     margin-top: 1rem;
     border: 1px solid var(--border);
     border-radius: var(--r-lg);
@@ -312,10 +314,11 @@ import { formatClock } from '../scripts/demo/state';
     height: 4.875rem;
     margin: .5rem 0 0;
     padding: 0;
-    overflow: hidden;
+    clip-path: inset(-4rem -1rem -1px); /* open at the top, where new clips come from */
     list-style: none;
   }
   .clip-empty { padding: .5rem .75rem; font-size: .8125rem; color: var(--text-faint); }
+  .clip-empty { animation: clip-text .4s ease; }
   .clip-empty[hidden] { display: none; }
   .clip-list :global(.clip-chip) {
     display: flex;
@@ -329,6 +332,34 @@ import { formatClock } from '../scripts/demo/state';
     border-radius: var(--r-md);
     background: var(--bg-raised);
     font-size: .75rem;
+    transition: opacity .6s ease;
+  }
+  /* A new clip drops out of the lit part of the track, just as wide, then opens into its row.
+     plugin-demo.ts sets where that part is. */
+  .clip-list :global(.clip-chip.is-new) { animation: clip-out .65s .2s backwards; }
+  .clip-list :global(.is-new > span) { animation: clip-text .3s .6s ease backwards; }
+  .clip-list :global(.is-new ~ .clip-chip) { animation: clip-pushed .3s .2s cubic-bezier(.3, 0, .2, 1) backwards; }
+  .clip-list :global(.clip-chip.is-leaving) { opacity: 0; }
+  @keyframes clip-out {
+    from {
+      transform: translateY(calc(-100% - .5rem));
+      clip-path: inset(0 var(--from-right) 0 var(--from-left) round 2px);
+      background: var(--gray-1000);
+      animation-timing-function: cubic-bezier(.3, 0, .2, 1);
+    }
+    45% {
+      transform: none;
+      clip-path: inset(0 var(--from-right) 0 var(--from-left) round 4px);
+      background: var(--gray-500);
+      animation-timing-function: cubic-bezier(.3, 0, .1, 1);
+    }
+    to { clip-path: inset(0 0 0 0 round var(--r-md)); }
+  }
+  @keyframes clip-pushed {
+    from { transform: translateY(calc(-100% - .375rem)); }
+  }
+  @keyframes clip-text {
+    from { opacity: 0; }
   }
   .clip-list :global(.clip-name) {
     min-width: 0;

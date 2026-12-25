@@ -24,6 +24,8 @@ const MEMORY_WRITE_MS = 120;
 const FLOAT_MS = 240;
 const KEYFRAME_SECONDS = 2;
 const MAX_CLIPS = 2; // rows .clip-list has room for
+const CLIP_STAYS_MS = 10_000;
+const CLIP_FADE_MS = 600; // .clip-chip.is-leaving's transition in PluginDemo.astro
 
 function initDemo(root: HTMLElement) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -181,6 +183,29 @@ function initDemo(root: HTMLElement) {
     return item;
   }
 
+  /** Adds a clip's row, which grows out of the lit part of the track, then leaves after a while */
+  function addClip(item: HTMLElement) {
+    const left = Math.max(0, lit.offsetLeft + strip.clientLeft); // the row lines up with the strip's border
+    item.style.setProperty('--from-left', `${left}px`);
+    item.style.setProperty('--from-right', `${Math.max(0, list.offsetWidth - left - lit.offsetWidth)}px`);
+    list.querySelectorAll('.is-new').forEach((old) => old.classList.remove('is-new'));
+    item.classList.add('is-new');
+    emptyLine.hidden = true;
+    list.prepend(item);
+    trimList();
+
+    const leave = () => {
+      // Not while someone is reading it
+      if (item.matches(':hover')) return void window.setTimeout(leave, 1000);
+      item.classList.add('is-leaving');
+      window.setTimeout(() => {
+        item.remove();
+        emptyLine.hidden = list.querySelector('.clip-chip') !== null;
+      }, CLIP_FADE_MS);
+    };
+    window.setTimeout(leave, CLIP_STAYS_MS);
+  }
+
   function trimList() {
     const clips = [...list.querySelectorAll('.clip-chip')];
     clips.slice(MAX_CLIPS).forEach((old) => old.remove());
@@ -231,10 +256,8 @@ function initDemo(root: HTMLElement) {
 
     window.setTimeout(() => {
       const item = chip(nameClip(request), formatClock(seconds));
-      emptyLine.hidden = true;
-      list.prepend(item);
-      trimList();
       lightTrack(held, seconds);
+      addClip(item);
       emitter.emit('demo:saved', { chip: item, seconds });
       announce(full ? messages.replaySaved : messages.trimSuccess(formatDurationValue(requested)));
     }, delay);

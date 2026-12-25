@@ -18,7 +18,7 @@ struct Dock {
   chipGlow: f32,
   // Sized for every save button, KEYS in hero-dock.ts.
   keys: array<vec4f, 13>,   // save buttons, from the dock's corner; no width when unused
-  states: array<vec4f, 13>, // pressed, hovered, enabled, and a saving glint's progress 0..1
+  states: array<vec4f, 13>, // pressed, hovered and enabled, 0..1
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -84,11 +84,6 @@ fn button(p: vec2f, i: u32, grain: f32) -> vec4f {
   let source = clamp(dock.lamp, box.xy, box.xy + box.zw);
   let spread = length(p - source) / (20.0 + 110.0 * max(state.x, 0.0));
   body += SILVER * 0.1 * state.x * exp(-spread * spread);
-  // A glint crosses it while its clip is written.
-  if (state.w > 0.0) {
-    let s = (p.x - box.x + (p.y - box.y) * 0.5) / (box.z + box.w * 0.5) - state.w * 1.5 + 0.25;
-    body += SILVER * 0.14 * exp(-s * s * 60.0) * (1.0 - state.w * 0.5);
-  }
   // Too long for the buffer: a dull pane that catches no light.
   body = mix(SILVER * (0.08 + 0.035 * (1.0 - smoothstep(0.0, 1.6, -k.x))), body, state.z);
   return vec4f(max(body + grain, vec3f(0.0)) * cover, mix(shadow, 1.0, cover)) * dock.keysShown * dock.shown;

@@ -4,8 +4,8 @@ const KEYS = 13; // save buttons, Save Replay Buffer included. Must match KEYS i
 const RIPPLES = 4; // and `rings` in hero-dots.wgsl
 const RIPPLE_SPEED = 620; // CSS px per second
 const RIPPLE_LIFE = 1.3; // seconds
-const GLINT = 0.6; // seconds a button's glint takes to cross it
-const GLOW = 0.6; // seconds a new clip's edge stays lit before it fades
+const GLOW_AFTER = 0.75; // seconds until a new clip has opened into its row, clip-out in PluginDemo.astro
+const GLOW = 0.6; // seconds its edge then stays lit before it fades
 const MOVE_TIME = 0.35; // seconds the page may still animate after a layout event
 
 type Box = [number, number, number, number]; // left, top, width, height in CSS px
@@ -32,7 +32,7 @@ const spring = (s: { press: number; speed: number }, to: number, dt: number) => 
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 // Follows the simulated dock (PluginDemo.astro) for the hero's shaders: where it, its buttons and
-// the properties window are, what is pressed or hovered, where the lamp is, and the rings, glints and
+// the properties window are, what is pressed or hovered, where the lamp is, and the rings and
 // light that a save sets off. It reads the page only when something there may have moved. `still`
 // leaves out everything that moves and puts the rest straight in its final state.
 export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: boolean, onChange: () => void) {
@@ -53,7 +53,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let windowShown = 0;
   let chipGlow = 0;
   let hovered: Element | null = null;
-  const states = buttons.map(() => ({ press: 0, speed: 0, hover: 0, on: 1, held: 0, glint: -1 }));
+  const states = buttons.map(() => ({ press: 0, speed: 0, hover: 0, on: 1, held: 0 }));
   let ripples: { x: number; y: number; start: number; strength: number }[] = [];
   let savedAt = -Infinity;
 
@@ -110,8 +110,6 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   on('demo:save', ({ key }) => {
     if (still) return;
     ripple(key, 1);
-    const state = stateOf(key);
-    if (state) state.glint = now;
   });
   on('demo:saved', () => {
     if (!still) savedAt = now;
@@ -165,15 +163,15 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
         spring(state, down && !button.disabled ? 1 : 0, dt);
         state.hover = approach(state.hover, button === hovered ? 1 : 0, 16, dt);
         state.on = approach(state.on, button.disabled ? 0 : 1, 14, dt);
-        if (state.glint >= 0 && now - state.glint > GLINT) state.glint = -1;
-        if (state.press + state.hover + state.on !== before || state.speed !== 0 || state.glint >= 0 || now < state.held) busy = true;
+        if (state.press + state.hover + state.on !== before || state.speed !== 0 || now < state.held) busy = true;
       });
 
       ripples = ripples.filter((r) => now - r.start < RIPPLE_LIFE);
-      const glowing = now - savedAt < GLOW;
+      const age = now - savedAt;
+      const glowing = age > GLOW_AFTER && age < GLOW_AFTER + GLOW;
       const wasGlow = chipGlow;
       chipGlow = approach(chipGlow, glowing ? 1 : 0, glowing ? 12 : 3.5, dt);
-      busy ||= ripples.length > 0 || glowing || chipGlow !== wasGlow;
+      busy ||= ripples.length > 0 || age < GLOW_AFTER + GLOW || chipGlow !== wasGlow;
 
       // Left alone, the lamp drifts slowly by the glass's top right corner.
       const drift = still ? 0 : now;
@@ -209,7 +207,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
         lamp: [lamp.x, lamp.y],
         states: Array.from({ length: KEYS }, (_, i) => {
           const s = states[i];
-          return s ? [s.press, s.hover, s.on, s.glint < 0 ? 0 : Math.max((now - s.glint) / GLINT, 0.001)] : [0, 0, 0, 0];
+          return s ? [s.press, s.hover, s.on, 0] : [0, 0, 0, 0];
         }),
       };
     },
