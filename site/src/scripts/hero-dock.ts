@@ -81,10 +81,10 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   const slice = demo.querySelector<HTMLElement>('[data-buffer-lit]')!;
   const properties = root.querySelector<HTMLDialogElement>('#demo-properties')!;
   const message = root.querySelector<HTMLDialogElement>('#demo-message')!;
-  const dock = panelOf(demo.querySelector('.plugin-ui-demo')!, '.clip-btn, .save-buffer-btn', 24, 28);
-  const strip = panelOf(demo.querySelector('#demo-buffer')!, '.strip-btn', 16, 20);
-  const window_ = panelOf(properties, '.button-box .push', 24, 28);
-  const box = panelOf(message, '.message-buttons .push', 24, 28);
+  const dock = panelOf(demo.querySelector('.plugin-ui-demo')!, '.clip-btn, .save-buffer-btn', 24, 42);
+  const strip = panelOf(demo.querySelector('#demo-buffer')!, '.strip-btn', 16, 28);
+  const window_ = panelOf(properties, '.button-box .push', 24, 42);
+  const box = panelOf(message, '.message-buttons .push', 24, 42);
   const panels = [dock, strip, window_, box];
   let saved: Panel[] = []; // the clips on the list, newest first
   const phone = matchMedia('(max-width: 47.99rem)');

@@ -66,7 +66,7 @@ fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
 
 // The glass's colour, `d` px in from its edge. `behind` is the light showing through it, and `face`
 // 1 for small pieces like letters or 0 for wide ones. A wide piece shows the lamp only where its
-// bevel bends it, at half the strength: a glint on it would show as a bar along the edge.
+// bevel bends it, and more faintly: a glint on it would show as a bar along the edge.
 export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behind: f32, face: f32) -> vec3f {
   // A flat face that shows none of the lamp has only what is behind it.
   if (face == 0.0 && facet.x >= 1.0) { return SILVER * (0.075 + behind); }
@@ -75,15 +75,17 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
   let n = facet.n;
   var through: vec3f;
   if (facet.x < 1.0) {
-    // Refract the light behind, a little more for blue than for red.
+    // Refract the light behind, a little more for blue than for red. Wide pieces have only their edges
+    // to show it, so there the colours split further.
     let bend = facet.bend;
-    through = vec3f(lampLight(lamp, p + bend * 0.88), lampLight(lamp, p + bend), lampLight(lamp, p + bend * 1.12));
+    let split = mix(0.2, 0.12, face);
+    through = vec3f(lampLight(lamp, p + bend * (1.0 - split)), lampLight(lamp, p + bend), lampLight(lamp, p + bend * (1.0 + split)));
   } else {
     // The flat faces look straight out and bend nothing, so they need the lamp only once.
     through = vec3f(lampLight(lamp, p));
   }
-  // Squared, so the lamp's light is gone before the bevel ends and leaves no second band there.
-  let shown = mix((1.0 - facet.x) * (1.0 - facet.x), 1.0, face);
+  // Falls faster than the bevel, so the lamp's light is gone before that ends and leaves no second band.
+  let shown = mix(pow(1.0 - facet.x, 1.5), 1.0, face);
   through *= shown * mix(0.5, 1.0, face);
 
   let ring = glint(lamp, p, n, lamp.ring);
