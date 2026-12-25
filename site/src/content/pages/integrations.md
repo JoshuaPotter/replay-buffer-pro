@@ -30,7 +30,7 @@ integrations:
 
 ## Can I use a Stream Deck with Replay Buffer Pro?
 
-Yes, in a few ways. Bind a **Replay Buffer Pro: Save…** hotkey in OBS under **Settings → Hotkeys** and have the Stream Deck send that key combination, use the community Stream Deck plugin above, which sends obs-websocket `SaveClip` requests and needs version 1.8.0 or later, or use another tool that sends obs-websocket requests.
+Yes, in a few ways. Set a save button's hotkey in **Replay Buffer Pro Properties** and have the Stream Deck send that key combination, use the community Stream Deck plugin above, which sends obs-websocket `SaveClip` requests and needs version 1.8.0 or later, or use another tool that sends obs-websocket requests.
 
 The official Stream Deck OBS Studio plugin's Save Replay Buffer action saves the full buffer without trimming, because the save comes from outside Replay Buffer Pro.
 

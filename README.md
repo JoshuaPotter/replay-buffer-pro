@@ -19,7 +19,11 @@ The project website is currently hosted via GitHub Pages.
 
 Full guide: [How to use Replay Buffer Pro](https://joshuapotter.github.io/replay-buffer-pro/usage/).
 
-Start the Replay Buffer in OBS, then save a clip any of these ways. Each one is trimmed to its duration without re-encoding, and the clip, which gets a `_trimmed` suffix unless [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) are on, replaces the original.
+1. Tick **Enable Replay Buffer** in OBS **Settings → Output** (on the **Replay Buffer** tab in Advanced output mode).
+2. If that page shows **Maximum Memory**, raise it to fit your longest clip. The default of 512 MB holds a little under 2 minutes at 40 Mbps, and OBS drops older footage [whatever length you set](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory).
+3. Click **Start Replay Buffer** in OBS's **Controls** dock.
+
+Then save a clip any of these ways. Each one is trimmed to its duration without re-encoding, and the clip, which gets a `_trimmed` suffix unless [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) are on, replaces the original.
 
 - **Dock buttons.** **Docks → Replay Buffer Pro** has six save buttons by default, up to 12. Use the properties (gear) button in the dock's footer (or **Tools → Replay Buffer Pro Properties**) to choose how many, set each to any length from 1 second to 6 hours, and give it a label if you like, and the numeric field to set the buffer length (while the buffer is stopped).
 - **Hotkeys.** Bind each save button's hotkey in **Replay Buffer Pro Properties**, or bind its **Replay Buffer Pro: Save …** entry in **Settings → Hotkeys**.
@@ -28,7 +32,7 @@ Start the Replay Buffer in OBS, then save a clip any of these ways. Each one is 
 
 Saves made with OBS's own Save Replay hotkey or tray menu are not trimmed.
 
-An experimental option on the **Experimental** page of **Replay Buffer Pro Properties**, **Write clips straight from memory**, writes each clip straight from the buffer's memory so the full buffer never reaches the disk. It supports MKV, MP4 and MOV with H.264, HEVC or AV1 video and AAC or Opus audio, in SDR or HDR (Rec. 2100 PQ and HLG); other formats save through OBS as before. It is off by default because it has tradeoffs: a clip that fails has no full-length file to fall back on, tools that react to OBS's replay-saved event don't see these clips, OBS's automatic remux to MP4 skips them, and a crash while writing one closes OBS. See the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).
+An experimental option on the **Experimental** page of **Replay Buffer Pro Properties**, **Write clips straight from memory**, writes each clip straight from the buffer's memory so the full buffer never reaches the disk. It supports MKV, MP4 and MOV with H.264, HEVC or AV1 video and AAC or Opus audio, in SDR or HDR (Rec. 2100 PQ and HLG); other formats save through OBS as before. It is off by default because it has tradeoffs: a clip that fails has no full-length file to fall back on, tools that react to OBS's replay-saved event don't see these clips, OBS's automatic remux to MP4 skips them, clips still waiting to be written when OBS closes are lost, and a crash while writing one closes OBS. See the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).
 
 **Custom filenames**, on the same page and also off by default, names clips with a format such as `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss` instead of adding `_trimmed`. See the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames).
 
@@ -76,6 +80,10 @@ obs-studio/
 1. Download the latest `.flatpak` release (`replay-buffer-pro-<version>-x86_64.flatpak`)
 2. Close OBS and install it with `flatpak install --user ./replay-buffer-pro-<version>-x86_64.flatpak`
 3. Start OBS. To update, install the next release's `.flatpak` the same way. If the dock disappears after a Flatpak OBS update, install the latest release's `.flatpak` again: each bundle is built against the Flatpak OBS of its release.
+
+### Update
+
+Quit OBS, then install the new release the same way. On Windows, replace the old `replay-buffer-pro` folder. Buttons and hotkeys are kept. When updating from 1.4.0 or older on Windows, also delete the old `replay-buffer-pro.dll` from `C:\Program Files\obs-studio\obs-plugins\64bit\`.
 
 ### Uninstall
 

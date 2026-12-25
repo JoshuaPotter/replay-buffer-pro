@@ -21,26 +21,51 @@ Replay Buffer Pro trims clips three ways: dock buttons, hotkeys, and an obs-webs
 
 ## What do I need before I save?
 
-The replay buffer must be running. Replay Buffer Pro does not capture footage; it trims what OBS saves from the buffer, so start the buffer from OBS Studio's controls first.
+The OBS replay buffer must be turned on and running. Replay Buffer Pro does not capture footage; it trims what OBS saves from the buffer.
 
-Recording must not be paused. OBS drops replay saves while recording is paused, so the plugin refuses the save up front and logs `encoder-paused`. A clip also cannot be longer than the buffer. Set the buffer to the longest clip you will want, for example 10 minutes.
+1. In OBS **Settings → Output**, tick **Enable Replay Buffer**. In **Advanced** output mode it is on the **Replay Buffer** tab. OBS shows no **Start Replay Buffer** button until this is on. OBS does not offer it with **Lossless Quality** in Simple mode, or with a recording type of **Custom Output (FFmpeg)**.
+2. Set the buffer to the longest clip you will want, for example 10 minutes. A clip cannot be longer than the buffer.
+3. If the same page shows **Maximum Memory**, raise it to fit that length. See [why a clip can be shorter than its button](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory).
+4. Click **Start Replay Buffer** in OBS's **Controls** dock. To start it with every stream, turn on **Settings → General → Automatically start replay buffer when streaming**.
+
+Recording must not be paused when you save. OBS drops replay saves while recording is paused, so the plugin refuses the save up front and logs `encoder-paused`.
+
+## Why is my clip shorter than the button says? {#maximum-memory}
+
+The buffer did not hold that much footage. There are two usual reasons:
+
+- **The buffer has not filled yet.** One minute after you start it, it holds one minute.
+- **OBS reached its memory limit.** With a quality-based recording setting, such as **High Quality** in Simple mode or a rate control other than CBR, ABR or VBR in Advanced mode, OBS also limits the buffer by size. The limit is **Maximum Memory** in **Settings → Output**, 512 MB by default. OBS drops the oldest footage once it is reached, whatever length you set.
+
+At 40 Mbps, 512 MB holds a little under 2 minutes, so **Last 5 Minutes** saves a clip of under 2 minutes. The plugin reports it as saved, because it kept everything the buffer had. To estimate the memory you need in MB, multiply the bitrate in Mbps by the seconds you want and divide by 8. Ten minutes at 40 Mbps is about 3,000 MB. The buffer is held in RAM, so leave room for your game.
+
+If **Settings → Output** shows no **Maximum Memory** field, OBS limits the buffer by length only.
+
+## Why is my clip a little longer than the button says? {#clip-length}
+
+A clip starts on the last keyframe at or before the point you asked for, because it is cut without re-encoding. It can run longer by up to one keyframe interval. For closer cuts, set the **Keyframe Interval** in OBS's encoder settings to 1 or 2 seconds. It never ends later than the moment you pressed save.
 
 ## How do I use the dock?
 
 Open **Docks → Replay Buffer Pro** in OBS Studio. The dock has four parts.
 
-- **Maximum Replay Buffer Length.** A numeric field from 1 second to 6 hours. It writes the same OBS profile setting as **Settings → Output**. It is disabled while the replay buffer is running, so stop the buffer to change it.
+- **Maximum Replay Buffer Length.** A numeric field from 1 second to 6 hours. It writes the same OBS profile setting as **Settings → Output**. It is disabled while the replay buffer is running, so stop the buffer to change it. It does not change OBS's [**Maximum Memory**](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory).
 - **Save Clips.** Six buttons by default, **Last 15 Seconds**, **Last 30 Seconds**, **Last 1 Minute**, **Last 5 Minutes**, **Last 15 Minutes** and **Last 30 Minutes**, and up to 12. A button is disabled when the buffer is shorter than its duration.
 - **Save Replay Buffer.** Saves the whole buffer without trimming.
 - **Properties (gear) button.** At the bottom of the dock. Opens **Replay Buffer Pro Properties** on its **Save Buttons** page. **Number of buttons** sets how many the dock shows, from 1 to 12. Each button can be any whole number of seconds from 1 to 21600, and can have a hotkey and a label. A label replaces the **Last …** text on the button and in its hotkey name; leave it empty to keep the duration. The buttons are shared across scene collections and profiles, and the hotkey names follow them. The **About** page shows the plugin version and links to this guide and the issue tracker. **Check for updates** asks GitHub for the latest release and says whether you have it, with a **Download** link when a newer version is out. **Tools → Replay Buffer Pro Properties** opens the same window.
 
-## How do I save with hotkeys?
+## How do I save with hotkeys? {#hotkeys}
 
 Each save button has its own hotkey. Set them on the **Save Buttons** page of **Replay Buffer Pro Properties** (the gear button at the bottom of the dock, or **Tools → Replay Buffer Pro Properties**): click a button's **Hotkey** field, press the key, combination or mouse side button, and click **Apply**. **Clear** removes it. Hotkeys are paused while the window is open, so pressing a key that is already bound does not save a clip.
 
 The same hotkeys are in OBS **Settings → Hotkeys**, named after their durations, such as **Replay Buffer Pro: Save 30 Seconds**, or after their labels, such as **Replay Buffer Pro: Clip**. Lowering the button count removes the extra hotkeys from that list; raising it again brings them back with their keys. Both places change the same bindings. The properties window sets one key per button; add more for a button in OBS's Hotkeys page, and they stay unless you change that button's hotkey in the properties window. Bindings are stored in `hotkey_bindings.json` in the plugin's config folder.
 
 The **Save Replay Buffer hotkey** on the same page is OBS's own **Save Replay** hotkey in **Settings → Hotkeys** (listed under Replay Buffer before OBS 33). Setting it in either place sets the same key. It saves the whole buffer untrimmed, like the dock's Save Replay Buffer button. OBS keeps it per profile.
+
+If a hotkey works in OBS but not in your game, the key press is not reaching OBS:
+
+- **macOS.** OBS needs the **Accessibility** permission to see keys while another app is in front. Open **OBS Studio → Review App Permissions** and grant it. See [OBS's permissions guide](https://obsproject.com/kb/macos-permissions-guide).
+- **Linux with Wayland.** Apps generally can't read keys while another window has focus, and that includes OBS. Use an X11 session, or send [`SaveClip` over obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/usage/#obs-websocket) from a tool that can.
 
 ## How do I save clips over obs-websocket? {#obs-websocket}
 
@@ -170,6 +195,7 @@ The option is off by default because it has tradeoffs:
 
 - **No fallback file.** If a clip from memory fails, there is no full-length file to recover it from. A failed trim keeps one.
 - **Other tools may miss the clip.** OBS does not see these saves, so scripts and apps that react to OBS's replay-saved event are not told about them. That includes obs-websocket's `ReplayBufferSaved` event.
+- **Quitting OBS can lose clips.** Clips still waiting to be written when OBS closes are not saved. Wait for the status bar message before you quit.
 - **No automatic remux.** OBS's **Automatically remux to mp4** setting skips these clips.
 - **A crash affects OBS.** OBS writes its own replays in a separate process, so a crash there loses only that save. A clip from memory is written inside OBS, so a crash while writing it closes OBS too.
 
@@ -180,3 +206,7 @@ Leave it off if you can't afford to lose a clip, or if another tool moves or pro
 A save pressed while OBS is still writing an earlier clip waits for that write to finish, then is trimmed so it ends at the moment you pressed it. Time with recording paused does not count. If the buffer no longer holds anything from before your press, the trim fails with `window-not-in-buffer` and the full-length file is kept.
 
 Clips written from memory don't wait for each other. Each press saves its own clip, ending at the moment you pressed it.
+
+## Can I quit OBS right after saving?
+
+Wait for the message in OBS's status bar first, such as **Replay Buffer Pro: saved last 30 Seconds**. When OBS closes, the plugin finishes the clip it is writing and drops the ones still waiting. A clip waiting to be trimmed stays on disk at full length. A clip waiting to be [written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips) is lost.
