@@ -64,40 +64,52 @@ fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
   return vec2f(pow(saturate(dot(n, normalize(normalize(to) + vec3f(0.0, 0.0, 1.0)))), 48.0) * reach, reach);
 }
 
-// The glass's colour, `d` px in from its edge. `behind` is the light showing through it, and `face`
-// 1 for small pieces like letters or 0 for wide ones. A wide piece shows the lamp only where its
-// bevel bends it, and more faintly: a glint on it would show as a bar along the edge.
-export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behind: f32, face: f32) -> vec3f {
-  // A flat face that shows none of the lamp has only what is behind it.
-  if (face == 0.0 && facet.x >= 1.0) { return SILVER * (0.075 + behind); }
-  // A slow glint across the faces, like the hero's sheen. On wide pieces it would distract.
-  let sheen = face * pow(0.5 + 0.5 * sin(dot(p, vec2f(0.0042, 0.0021)) - time * 0.35), 24.0);
+// The colour of the footer's letters, `d` px in from an edge. `behind` is the light showing through.
+export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behind: f32) -> vec3f {
+  // A slow glint across the faces, like the hero's sheen.
+  let sheen = pow(0.5 + 0.5 * sin(dot(p, vec2f(0.0042, 0.0021)) - time * 0.35), 24.0);
   let n = facet.n;
   var through: vec3f;
   if (facet.x < 1.0) {
-    // Refract the light behind, a little more for blue than for red. Wide pieces have only their edges
-    // to show it, so there the colours split further.
-    let bend = facet.bend;
-    let split = mix(0.2, 0.12, face);
-    through = vec3f(lampLight(lamp, p + bend * (1.0 - split)), lampLight(lamp, p + bend), lampLight(lamp, p + bend * (1.0 + split)));
+    // Refract the light behind, a little more for blue than for red.
+    through = refracted(lamp, p, facet.bend, 0.12);
   } else {
     // The flat faces look straight out and bend nothing, so they need the lamp only once.
     through = vec3f(lampLight(lamp, p));
   }
-  // Falls faster than the bevel, so the lamp's light is gone before that ends and leaves no second band.
-  let shown = mix(pow(1.0 - facet.x, 1.5), 1.0, face);
-  through *= shown * mix(0.45, 1.0, face);
 
   let ring = glint(lamp, p, n, lamp.ring);
-  var lampSpec = 0.0;
-  if (face > 0.0) { lampSpec = (ring.x + 0.6 * glint(lamp, p, n, INNER).x) * face; }
+  let lampSpec = ring.x + 0.6 * glint(lamp, p, n, INNER).x;
   // A soft light overhead catches the top edges.
   let topSpec = pow(saturate(dot(n, normalize(vec3f(0.12, -0.75, 0.65)))), 14.0);
   let rim = 1.0 - smoothstep(0.0, 1.6, d);
 
   // Where refracted light and highlight overlap, roll off instead of clipping to white.
-  var lit = through * 0.9 + lampSpec * 1.5;
-  lit = lit / (1.0 + 0.6 * lit);
+  let lit = rollOff(through * 0.9 + lampSpec * 1.5);
   return SILVER * (0.075 + lit + behind
-    + topSpec * 0.42 * face + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * mix(0.16 + 0.25 * ring.y, 0.24 + 0.5 * ring.y, face));
+    + topSpec * 0.42 + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * (0.24 + 0.5 * ring.y));
+}
+
+// The same for the hero's panels. They are wide, so they show the lamp only where their bevel bends it,
+// and more faintly: a glint on one would show as a bar along the edge, and a sheen would distract.
+// Their edges are all there is to show the split in the colours, so there they split further.
+export fn panelLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, behind: f32) -> vec3f {
+  // A flat face has only what is behind it.
+  if (facet.x >= 1.0) { return SILVER * (0.075 + behind); }
+  // Falls faster than the bevel, so the lamp's light is gone before that ends and leaves no second band.
+  let shown = pow(1.0 - facet.x, 1.5) * 0.45;
+  var light = rollOff(refracted(lamp, p, facet.bend, 0.2) * shown * 0.9) + 0.075 + behind;
+  if (d < 1.6) {
+    light += (1.0 - smoothstep(0.0, 1.6, d)) * (0.16 + 0.25 * glint(lamp, p, facet.n, lamp.ring).y);
+  }
+  return SILVER * light;
+}
+
+// The lamp's light through a bevel that bends it by `bend`, its colours split by `split` of that.
+fn refracted(lamp: Lamp, p: vec2f, bend: vec2f, split: f32) -> vec3f {
+  return vec3f(lampLight(lamp, p + bend * (1.0 - split)), lampLight(lamp, p + bend), lampLight(lamp, p + bend * (1.0 + split)));
+}
+
+fn rollOff(light: vec3f) -> vec3f {
+  return light / (1.0 + 0.6 * light);
 }

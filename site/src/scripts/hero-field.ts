@@ -55,6 +55,7 @@ const LAMP_EM = 240; // as in hero-dock.wgsl
 const RAYS = 260; // CSS px the rays off the panels' outlines can reach
 const ROOM = 48; // CSS px a panel's own canvas reaches past it, as in hero-dock.wgsl
 const FROST = 4; // cells per texel of the light behind the frosted glass
+const BEND = 90; // CSS px from the glass that its bevel can bend the light behind it, and a texel of that
 const LIGHT_TEXEL = 6; // CSS px per texel of the pass that draws them
 const REVEAL = 0.6; // seconds the hero takes to fade in
 
@@ -83,7 +84,7 @@ export async function initHeroField(
   const dotMap = offscreen(gpu, { size: [1, 1], format: 'rgba16float', label: 'hero-dots' });
   const params = {
     size: [1, 1], flare: [0, 0], calm: [0, 0, 0, 0], time: 0, dpr: 1, calmLevel: 1, origin: [0, 0], cells: [1, 1],
-    reveal: 0, stacked: 0, covered: [0, 0, 0, 0],
+    reveal: 0, stacked: 0, covered: [0, 0, 0, 0], under: [0, 0, 0, 0],
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let changed = true;
@@ -96,7 +97,7 @@ export async function initHeroField(
   const lightMap = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'hero-light' });
   const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
   const frost = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'hero-frost' });
-  const blur = effect(gpu, frostShader, { label: 'hero-frost', set: { dotMap, linear } });
+  const blur = effect(gpu, frostShader, { label: 'hero-frost', set: { dotMap, linear, glass: { near: [0, 0, 0, 0], origin: [0, 0], cells: [1, 1] } } });
   const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap, rayArea: [0, 0, 1, 1], lightMap, linear } });
   const beams = effect(gpu, lightShader, {
     label: 'hero-light',
@@ -146,6 +147,7 @@ export async function initHeroField(
       stacked: wide.matches ? 0 : 1,
     };
     dots.set({ params });
+    blur.set({ glass: { origin, cells } });
     field.set({ params });
     for (const d of onHero) d.set({ params });
     for (const a of apart.values()) a.draw.set({ params: { origin, cells } });
@@ -153,6 +155,7 @@ export async function initHeroField(
 
   let lit: number[] = []; // the lamp and the panels when the rays were last drawn
   let dotTime = -Infinity; // when the dots were last drawn
+  let near = [0, 0, 0, 0]; // the box around the glass then, x0, y0, x1, y1
   let shownAt: number | undefined;
   // Draws one frame at time `t`, unless nothing would look different.
   const render = (f: Frame, t: number) => {
@@ -162,16 +165,23 @@ export async function initHeroField(
     }
     const busy = dock.step(t) || changed;
     changed = false;
+    const reach = dock.bounds;
     shownAt ??= t;
     const reveal = still ? 1 : Math.min((t - shownAt) / REVEAL, 1);
     const ripples = dock.ripples;
     // The dots drift slowly, so they need no more than 30 updates a second unless a ring is passing.
-    const dotsDue = t - dotTime > DOTS_EVERY || ripples.some((r) => r[3] > 0);
-    if (!dotsDue && !busy && reveal === 1) return;
+    const dotsDue = t - dotTime > DOTS_EVERY || ripples.some((r) => r[3] > 0)
+      || reach[0] < near[0] || reach[1] < near[1] || reach[2] > near[2] || reach[3] > near[3];
+    if (!dotsDue && !busy && reveal === 1) {
+      f.cancel(); // an empty frame would still be submitted
+      return;
+    }
     if (dotsDue) {
       dotTime = t;
       dots.set({ params: { time: t }, rings: ripples, spans: dock.spans });
       f.pass(dotMap, dots);
+      near = [reach[0] - BEND, reach[1] - BEND, reach[2] + BEND, reach[3] + BEND];
+      blur.set({ glass: { near } });
       f.pass(frost, blur);
     }
     // The rays only change with the lamp and the glass, and are too soft to show a move under a pixel.
@@ -192,11 +202,12 @@ export async function initHeroField(
       for (const d of [field, ...onHero, ...[...apart.values()].map((a) => a.draw)]) d.set({ rayArea: area });
       f.pass(lightMap, beams);
     }
-    // Under the dock on the hero the field would never show. Its corners are round, so stay clear of them.
+    // Under the dock and the strip on the hero the field would never show. Their corners are round, so
+    // stay clear of them.
     const here = panels.filter((panel) => !panel.canvas);
-    const [x, y, w, h] = panels[0].uniforms.box;
-    const covered = !panels[0].canvas && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0];
-    field.set({ params: { time: t, reveal, covered } });
+    const [covered, under] = panels.slice(0, 2).map(({ canvas, uniforms: { box: [x, y, w, h] } }) =>
+      !canvas && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0]);
+    field.set({ params: { time: t, reveal, covered, under } });
     here.forEach(({ uniforms }, i) => onHero[i].set({ params: { time: t, reveal }, panel: uniforms }));
     const paint = (pass: FramePass, glass: Draw, { keys }: { keys: number[][] }) => {
       pass.draw(glass, { firstInstance: 0 });
@@ -234,7 +245,10 @@ export async function initHeroField(
   });
 
   // The dock hands its painting over in the frame that first paints it, so it never blinks.
+  let shown = false;
   const show = () => {
+    if (shown) return;
+    shown = true;
     canvas.classList.add('is-ready');
     showDemo(demo);
   };

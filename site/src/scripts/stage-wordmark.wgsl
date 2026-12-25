@@ -74,6 +74,6 @@ fn particles(p: vec2f) -> vec3f {
     facet = bevelled(saturate(d / bevel), grad, letters.em);
   }
   let behind = cloudAt(p + facet.bend) * depth(p) * 0.19;
-  let glass = glassLight(letterLamp(params.lamp, letters.em), p, d, facet, params.time, behind, 1.0);
+  let glass = glassLight(letterLamp(params.lamp, letters.em), p, d, facet, params.time, behind);
   return vec4f(mix(open, glass, inside) + light, 1.0);
 }

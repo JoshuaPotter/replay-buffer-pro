@@ -131,6 +131,7 @@ import { formatClock } from '../scripts/demo/state';
   @keyframes stage-in { from { opacity: 0; } }
   @media (scripting: none), (prefers-reduced-motion: reduce) {
     .plugin-ui-stage { animation: none; }
+    .clip-list :global(.clip-chip), .clip-list :global(.clip-chip > span) { animation: none !important; }
   }
 
   .plugin-ui-demo {

@@ -6,7 +6,7 @@
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
 import { Params, frostIn, raysAt } from "./hero-common.wgsl";
-import { SILVER, FLAT, Facet, panelLamp, bevelled, glassLight, lampReach } from "./glass.wgsl";
+import { SILVER, FLAT, Facet, panelLamp, bevelled, panelLight, lampReach } from "./glass.wgsl";
 import { boxField } from "./hero-shapes.wgsl";
 
 struct Panel {
@@ -76,9 +76,9 @@ fn sheet(p: vec2f, d: f32, away: vec2f, grain: f32, noise: f32) -> vec4f {
   if (cover <= 0.0) { return vec4f(light * shadow, shadow); }
   let facet = surface(-d, -away, panel.bevel);
   let behind = through(p, facet, noise);
-  var glass = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -d, facet, params.time, behind, 0.0);
+  var glass = panelLight(panelLamp(panel.lamp, LAMP_EM), p, -d, facet, behind);
   if (panel.glow > 0.0) {
-    let swept = glassLight(panelLamp(panel.sweep, LAMP_EM), p, -d, facet, params.time, behind, 0.0) + SILVER * outline(panel.sweep, p, d);
+    let swept = panelLight(panelLamp(panel.sweep, LAMP_EM), p, -d, facet, behind) + SILVER * outline(panel.sweep, p, d);
     glass = max(glass, mix(glass, swept, panel.glow));
   }
   glass += grain;
@@ -97,11 +97,12 @@ fn button(p: vec2f, i: u32, grain: f32, noise: f32) -> vec4f {
   let drop = boxField(p - vec2f(0.0, 2.0), box, radius).x;
   let shadow = 0.25 * state.z * (1.0 - smoothstep(-2.0, 5.0, drop));
   let cover = 1.0 - smoothstep(-edge, edge, k.x);
+  if (cover <= 0.0) { return vec4f(0.0, 0.0, 0.0, shadow); }
 
   let facet = surface(-k.x, -k.yz, KEY_BEVEL);
   let behind = through(p, facet, noise);
   let plain = SILVER * (0.095 + behind + 0.06 * (1.0 - smoothstep(0.0, 1.6, -k.x)));
-  let lit = glassLight(panelLamp(panel.lamp, LAMP_EM), p, -k.x, facet, params.time, behind + 0.02, 0.0) + SILVER * outline(panel.lamp, p, k.x);
+  let lit = panelLight(panelLamp(panel.lamp, LAMP_EM), p, -k.x, facet, behind + 0.02) + SILVER * outline(panel.lamp, p, k.x);
   let awake = saturate(max(state.x, state.y));
   var body = mix(plain, lit, mix(KEY_REST, KEY_AWAKE, awake)) + SILVER * 0.045 * state.y;
   // The glow starts under the pointer and fills the button.

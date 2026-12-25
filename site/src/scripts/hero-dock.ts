@@ -101,6 +101,8 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
 
   let now = 0;
   let movingUntil = MOVE_TIME;
+  let clipsMove = true; // whether CSS may be animating the clips
+  let origin: Point = { x: 0, y: 0 }; // the canvas's corner on the page
   let apart = false; // whether the dock floats, on a canvas of its own
   let opened = 0; // how far the light over the newest clip has come up
   let chipGlow = 0;
@@ -117,21 +119,31 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
 
   const wake = () => {
     movingUntil = now + MOVE_TIME;
+    clipsMove = true;
     onChange();
   };
 
-  const read = () => {
-    const origin = canvas.getBoundingClientRect();
-    const boxOf = (el: Element): Box => {
-      const r = el.getBoundingClientRect();
-      return [r.left - origin.left, r.top - origin.top, r.width, r.height];
-    };
+  // An element's box on the canvas.
+  const boxOf = (el: Element): Box => {
+    const r = el.getBoundingClientRect();
+    return [r.left + scrollX - origin.x, r.top + scrollY - origin.y, r.width, r.height];
+  };
+  const readPanels = () => {
+    const r = canvas.getBoundingClientRect();
+    origin = { x: r.left + scrollX, y: r.top + scrollY };
+    apart = dock.el.matches('.is-floating, .is-settling');
+    demo.classList.add('is-lit');
+    demo.classList.toggle('is-apart', apart);
+    for (const panel of [window_, box]) panel.el.classList.toggle('is-lit', isOpen(panel));
     for (const panel of panels) {
       if (!isOpen(panel)) continue;
       panel.box = boxOf(panel.el);
       panel.keys = panel.buttons.map((button) => keyBox(button, panel.el));
     }
-    // CSS animates the clips, and their glass follows.
+  };
+
+  // CSS animates the clips, and their glass follows.
+  const readClips = () => {
     saved = [...clips.children].slice(0, CLIPS).map((el) => {
       const panel = saved.find((clip) => clip.el === el) ?? panelOf(el as HTMLElement, 'button', KEY_RADIUS, 10);
       const style = getComputedStyle(el);
@@ -145,10 +157,9 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
 
   // A save's ring of light spreads from the part of the track it lit.
   const ripple = () => {
-    const origin = canvas.getBoundingClientRect();
     const track = slice.offsetParent!.getBoundingClientRect(); // the slice itself is still sweeping open
     const span = slice.offsetWidth / 2;
-    ripples = [...ripples, { x: track.left + slice.offsetLeft + span - origin.left, y: track.top + track.height / 2 - origin.top, span, start: now }].slice(-RIPPLES);
+    ripples = [...ripples, { x: track.left + slice.offsetLeft + span + scrollX - origin.x, y: track.top + track.height / 2 + scrollY - origin.y, span, start: now }].slice(-RIPPLES);
   };
   const on = <K extends keyof DemoEventMap>(name: K, run: (detail: DemoEventMap[K]['detail']) => void) => {
     demo.addEventListener(name, (e) => {
@@ -204,14 +215,12 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     step(t: number): boolean {
       const dt = still ? Infinity : Math.min(t - now, 0.1);
       now = t;
-      const clipsMove = clips.childElementCount !== saved.length || (saved.length > 0 && clips.getAnimations({ subtree: true }).length > 0);
-      const moving = now <= movingUntil || clipsMove || still;
-      if (moving) read();
-
-      demo.classList.add('is-lit');
-      apart = dock.el.matches('.is-floating, .is-settling');
-      demo.classList.toggle('is-apart', apart);
-      for (const panel of [window_, box]) panel.el.classList.toggle('is-lit', isOpen(panel));
+      const pageMoves = now <= movingUntil || still;
+      const moving = pageMoves || clipsMove;
+      if (pageMoves) readPanels();
+      if (moving) readClips();
+      // The clips are read once more after their last animation has ended.
+      clipsMove = clips.childElementCount !== saved.length || (clipsMove && saved.length > 0 && clips.getAnimations({ subtree: true }).length > 0);
 
       let busy = moving;
       for (const panel of panels) {
@@ -245,8 +254,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       };
       let goal = rest;
       if (pointer && !still) {
-        const origin = canvas.getBoundingClientRect();
-        const at = { x: pointer.x - scrollX - origin.left, y: pointer.y - scrollY - origin.top };
+        const at = { x: pointer.x - origin.x, y: pointer.y - origin.y };
         const away = Math.min(...front().map((panel) => distance(at, panel.box)));
         near = away < (near ? LAMP_LEAVE : LAMP_RETURN);
         if (near) goal = at;
@@ -296,6 +304,14 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
         panels: [sources[0].box, sources[1]?.box ?? NONE],
         radii: [sources[0].radius, sources[1]?.radius ?? 0],
       };
+    },
+    // The box that holds every panel: x0, y0, x1, y1.
+    get bounds() {
+      const boxes = [dock, strip, ...saved, ...[window_, box].filter(isOpen)].map((panel) => panel.box);
+      return [
+        Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])),
+        Math.max(...boxes.map((b) => b[0] + b[2])), Math.max(...boxes.map((b) => b[1] + b[3])),
+      ];
     },
     // Half the width each ring starts from, for `spans` in hero-dots.wgsl.
     get spans() {

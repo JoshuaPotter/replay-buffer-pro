@@ -7,7 +7,7 @@ import { rotate2d } from "@vgpu/wgsl-std/math";
 
 export const CELL = 3.5; // CSS px between dot centres; hero-field.ts has a copy
 const DOT = 0.3;      // largest dot radius, in cells
-const ANGLE = 0.349;  // grid rotation, about 20 degrees; hero-field.ts has a copy
+export const ANGLE = 0.349;  // grid rotation, about 20 degrees; hero-field.ts has a copy
 const DRIFT = 14.0;   // CSS px per second the clouds travel to the right
 const EVOLVE = 0.025; // how fast the cloud shapes change
 

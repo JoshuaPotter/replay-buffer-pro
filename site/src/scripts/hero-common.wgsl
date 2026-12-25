@@ -13,7 +13,8 @@ export struct Params {
   origin: vec2i,   // the grid cell in the first texel of the dots pass
   cells: vec2f,    // how many cells the dots pass covers
   reveal: f32,     // 0..1 as the hero fades in
-  covered: vec4f,  // the box the dock's glass paints over (x0, y0, x1, y1), CSS px
+  covered: vec4f,  // the boxes the dock and the strip paint over (x0, y0, x1, y1), CSS px
+  under: vec4f,
   stacked: f32,    // 1 where the copy sits above the dock instead of beside it
 }
 
