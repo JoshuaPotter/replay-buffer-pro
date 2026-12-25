@@ -704,6 +704,13 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
   }
   .os-tabpanel strong,
   .numbered-list strong { color: var(--text); font-weight: 500; }
+  /* Long paths and commands wrap instead of being cut off on phones. */
+  .os-tabpanel li > span,
+  .numbered-list li > span { min-width: 0; overflow-wrap: anywhere; }
+  .numbered-list a,
+  .faq-body :global(a) { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
+  .numbered-list a:hover,
+  .faq-body :global(a:hover) { color: var(--text); }
   .faq { border-top: 1px solid var(--border); }
   .faq details { border-bottom: 1px solid var(--border); }
   .faq summary {
