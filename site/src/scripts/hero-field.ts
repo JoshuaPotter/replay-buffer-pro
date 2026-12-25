@@ -3,6 +3,7 @@ import type { Draw, Frame, FramePass } from 'vgpu';
 import dotsShader from './hero-dots.wgsl';
 import heroFieldShader from './hero-field.wgsl';
 import dockShader from './hero-dock.wgsl';
+import frostShader from './hero-frost.wgsl';
 import lightShader from './hero-light.wgsl';
 import { CLIPS, followDock } from './hero-dock';
 import { showDemo } from './show-demo';
@@ -53,6 +54,7 @@ const DOTS_EVERY = 0.025; // seconds between updates of the drifting dots, about
 const LAMP_EM = 240; // as in hero-dock.wgsl
 const RAYS = 260; // CSS px the rays off the panels' outlines can reach
 const ROOM = 48; // CSS px a panel's own canvas reaches past it, as in hero-dock.wgsl
+const FROST = 4; // cells per texel of the light behind the frosted glass
 const LIGHT_TEXEL = 6; // CSS px per texel of the pass that draws them
 const REVEAL = 0.6; // seconds the hero takes to fade in
 
@@ -80,7 +82,7 @@ export async function initHeroField(
   // Half floats: colours and radii differ from full floats by under 1/255 on screen, at half the memory.
   const dotMap = offscreen(gpu, { size: [1, 1], format: 'rgba16float', label: 'hero-dots' });
   const params = {
-    size: [1, 1], flare: [0, 0], calm: [0, 0, 0, 0], time: 0, dpr: 1, calmLevel: 1, origin: [0, 0],
+    size: [1, 1], flare: [0, 0], calm: [0, 0, 0, 0], time: 0, dpr: 1, calmLevel: 1, origin: [0, 0], cells: [1, 1],
     reveal: 0, stacked: 0, covered: [0, 0, 0, 0],
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -93,6 +95,8 @@ export async function initHeroField(
   const dots = effect(gpu, dotsShader, { label: 'hero-dots', set: { params, rings: dock.ripples, spans: dock.spans } });
   const lightMap = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'hero-light' });
   const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
+  const frost = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'hero-frost' });
+  const blur = effect(gpu, frostShader, { label: 'hero-frost', set: { dotMap, linear } });
   const field = effect(gpu, heroFieldShader, { label: 'hero-field', set: { params, dotMap, rayArea: [0, 0, 1, 1], lightMap, linear } });
   const beams = effect(gpu, lightShader, {
     label: 'hero-light',
@@ -105,14 +109,14 @@ export async function initHeroField(
     shader: dockShader,
     geometry: { topology: 'triangle-strip', vertexCount: 4 },
     blend: 'premultiplied',
-    set: { params, panel: dock.panels[0].uniforms, rayArea: [0, 0, 1, 1], lightMap, linear, origin: [0, 0], dotMap },
+    set: { params, panel: dock.panels[0].uniforms, rayArea: [0, 0, 1, 1], lightMap, linear, origin: [0, 0], frost },
   });
   const onHero = Array.from({ length: 2 + CLIPS }, () => glass('hero-dock'));
   const apart = new Map(dock.canvases.map((canvas) => [
     canvas,
     { target: surface(gpu, canvas, { autoResize: false, alphaMode: 'premultiplied', clearColor: [0, 0, 0, 0] }), draw: glass('hero-panel') },
   ]));
-  await Promise.all([dots.compile(dotMap), beams.compile(lightMap), field.compile(target), ...onHero.map((d) => d.compile(target)), ...[...apart.values()].map((a) => a.draw.compile(a.target))]);
+  await Promise.all([dots.compile(dotMap), blur.compile(frost), beams.compile(lightMap), field.compile(target), ...onHero.map((d) => d.compile(target)), ...[...apart.values()].map((a) => a.draw.compile(a.target))]);
 
   // The flare sits behind the dock, a little above its middle; when the hero stacks (below
   // 48rem) it moves up to the dock's top edge, lighting the clouds between text and dock. The
@@ -135,15 +139,16 @@ export async function initHeroField(
     const calm = [text.left - box.left, text.top - box.top, text.right - box.left, text.bottom - box.top].map((v) => v * dpr);
     const { origin, cells } = dotGrid(pixels, dpr);
     dotMap.resize(cells); // reallocates only when the number of cells changes
+    frost.resize([Math.ceil(cells[0] / FROST), Math.ceil(cells[1] / FROST)]);
     const params = {
-      size: pixels, flare: [x * dpr, y * dpr], calm, dpr, origin,
+      size: pixels, flare: [x * dpr, y * dpr], calm, dpr, origin, cells,
       calmLevel: wide.matches ? 0.5 : 0,
       stacked: wide.matches ? 0 : 1,
     };
     dots.set({ params });
     field.set({ params });
     for (const d of onHero) d.set({ params });
-    for (const a of apart.values()) a.draw.set({ params: { origin } });
+    for (const a of apart.values()) a.draw.set({ params: { origin, cells } });
   };
 
   let lit: number[] = []; // the lamp and the panels when the rays were last drawn
@@ -167,6 +172,7 @@ export async function initHeroField(
       dotTime = t;
       dots.set({ params: { time: t }, rings: ripples, spans: dock.spans });
       f.pass(dotMap, dots);
+      f.pass(frost, blur);
     }
     // The rays only change with the lamp and the glass, and are too soft to show a move under a pixel.
     const { rays, panels } = dock;

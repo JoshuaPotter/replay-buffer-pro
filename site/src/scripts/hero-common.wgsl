@@ -11,6 +11,7 @@ export struct Params {
   dpr: f32,
   calmLevel: f32,  // how much of the field shows inside the calm box, 0..1
   origin: vec2i,   // the grid cell in the first texel of the dots pass
+  cells: vec2f,    // how many cells the dots pass covers
   reveal: f32,     // 0..1 as the hero fades in
   covered: vec4f,  // the box the dock's glass paints over (x0, y0, x1, y1), CSS px
   stacked: f32,    // 1 where the copy sits above the dock instead of beside it
@@ -47,23 +48,10 @@ export fn dotIn(dotMap: texture_2d<f32>, origin: vec2i, dpr: f32, p: vec2f) -> v
   return cell.r * mix(SILVER_DARK, SILVER_LIGHT, cell.g) * dotCover(g - (corner + 0.5), cell.a, dpr);
 }
 
-// The same dots through frosted glass, as brightness. Each is blurred by `soft` cells, and the glass's
-// rough face moves it by up to `rough` cells, differently at each pixel, which breaks it into fine
-// grain. Both must stay under half a cell: only the nearest dots are read, and a wider blur melts the
-// dots together into smoke.
-export fn frostedDots(dotMap: texture_2d<f32>, origin: vec2i, p: vec2f, soft: f32, rough: f32, noise: vec2f) -> f32 {
-  let g = gridOf(p) + (noise - 0.5) * 2.0 * rough;
-  let first = floor(g - 0.5);
-  var light = 0.0;
-  for (var i = 0; i < 4; i++) {
-    let corner = first + vec2f(f32(i & 1), f32(i >> 1));
-    let cell = textureLoad(dotMap, vec2i(corner) - origin, 0);
-    let area = cell.a * cell.a;
-    let spread = 2.0 * soft * soft + area;
-    let away = g - (corner + 0.5);
-    light += cell.r * area / spread * exp(-dot(away, away) / spread);
-  }
-  return light;
+// The light behind the frosted glass at a point in CSS px, from hero-frost.wgsl.
+export fn frostIn(frost: texture_2d<f32>, linear: sampler, params: Params, p: vec2f) -> f32 {
+  let at = (gridOf(p) - vec2f(params.origin)) / params.cells;
+  return textureSampleLevel(frost, linear, at, 0.0).r;
 }
 
 // The field dissolves into the page above the fact strip and, beside the copy, at the far edges.
