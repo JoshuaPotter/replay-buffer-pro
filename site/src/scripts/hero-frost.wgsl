@@ -5,7 +5,7 @@
 @group(0) @binding(1) var linear: sampler;
 
 const REACH = 3;    // samples each way
-const SPACING = 8.0; // cells between them
+const SPACING = 7.6; // cells between them
 const SOFT = 1.6;   // width of the blur, in samples
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {

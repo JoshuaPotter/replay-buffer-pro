@@ -34,9 +34,9 @@ struct Panel {
 const ROOM = 48.0;        // how far past its box a piece can draw; hero-field.ts and PluginDemo.astro have copies
 const LAMP_EM = 240.0;    // the footer's letters at full width; hero-field.ts has a copy
 // The frosted glass: a milky, nearly opaque face with a fine grain, and the glow behind it.
-const MILK = 0.03;
-const GRAIN = 0.018;
-const GLOW = 0.28;
+const MILK = 0.0285;
+const GRAIN = 0.017;
+const GLOW = 0.295;
 const KEY_RADIUS = 10.0;  // PluginDemo.astro has a copy
 const KEY_BEVEL = 10.0;
 // How much of the lamp's light a button's edge shows, at rest and under the pointer. Many edges light
