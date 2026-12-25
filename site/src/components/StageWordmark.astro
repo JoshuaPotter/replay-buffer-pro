@@ -34,7 +34,7 @@
     display: grid;
     justify-content: start;
     column-gap: .2em;
-    padding: var(--page-margin) var(--page-margin) .22em;
+    padding: var(--page-margin);
     /* The longest line (BUFFER, about 3.6em) fills the width between the margins. */
     font-size: calc((100cqw - 2 * var(--page-margin)) / 3.7);
     font-weight: 600;
@@ -44,6 +44,9 @@
     color: var(--gray-100);
     transition: opacity 1.2s ease;
   }
+  /* The global reduced-motion rule gives everything a .01ms transition, which would ease the font
+     size over a few frames of a resize while the script measures the letters. */
+  .stage-type * { transition-property: none; }
   .stage.is-ready .stage-canvas { opacity: 1; }
   .stage.is-ready .stage-type { opacity: 0; }
 

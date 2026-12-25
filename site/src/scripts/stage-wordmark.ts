@@ -1,8 +1,12 @@
-import { clock, effect, frame, init, sampler, surface, texture } from 'vgpu';
-import type { Frame, Texture } from 'vgpu';
+import { clock, effect, frame, init, sampler, surface, target as offscreen, texture } from 'vgpu';
+import type { Frame } from 'vgpu';
 import { glyphField } from './glyph-sdf';
+import cloudShader from './stage-clouds.wgsl';
 import stageShader from './stage-wordmark.wgsl';
 import { visibleLoop } from './visible-loop';
+import type { Step } from './visible-loop';
+
+const CLOUD_TEXEL = 4; // CSS px per texel of the clouds pass
 
 // Draws the footer's wordmark as bevelled glass over the hero's particle clouds. An unseen lamp
 // lights the glass and follows the mouse. The DOM text gives the letters' size and position, and
@@ -20,67 +24,89 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   const { fontWeight, fontFamily } = getComputedStyle(lines[0]);
   await document.fonts.load(`${fontWeight} 100px ${fontFamily}`, lines[0].textContent ?? '');
 
-  // The letters' distance field, replaced whenever the text is laid out again.
-  let glyphs: Texture | undefined;
-  const bake = () => {
-    const field = glyphField(lines, canvas.getBoundingClientRect(), 1400);
-    if (!field) return;
-    const { width, height, data } = field;
-    const next = texture(gpu, { kind: '2d', size: [width, height], format: 'r16float', usage: ['texture_binding', 'copy_dst'], label: 'wordmark' });
-    gpu.gpu.queue.writeTexture({ texture: next.gpu }, data, { bytesPerRow: width * 2 }, [width, height]);
-    scene.set({ glyphs: next });
-    glyphs?.destroy();
-    glyphs = next;
-  };
-
-  const target = surface(gpu, canvas, { dpr: [1, 1.5] });
+  const target = surface(gpu, canvas, { autoResize: false });
+  const cloudMap = offscreen(gpu, { size: [1, 1], format: 'r8unorm', label: 'stage-clouds' });
+  const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
+  const sky = effect(gpu, cloudShader, { label: 'stage-clouds', set: { params: { size: [1, 1], time: 0 } } });
   const scene = effect(gpu, stageShader, {
     label: 'stage',
     set: {
-      params: { size: [1, 1], lamp: [0, 0], em: 1, time: 0, dpr: 1 },
-      linear: sampler(gpu, { minFilter: 'linear', magFilter: 'linear' }),
+      params: { size: [1, 1], lamp: [0, 0], em: 1, time: 0, dpr: 1, field: [0, 0, 1, 1], shift: [0, 0], split: 0 },
+      linear,
+      cloudMap,
     },
   });
-  bake();
-  if (!glyphs) return;
-  await scene.compile(target);
 
-  // Read inside a frame, once vgpu has fitted the surface to the canvas.
-  const dpr = () => target.size[0] / Math.max(canvas.clientWidth, 1);
+  // The letters' distance field, in em and baked once, so a resize only has to place it again.
+  const [field] = await Promise.all([glyphField(lines), sky.compile(cloudMap), scene.compile(target)]);
+  if (!field) return;
+  const glyphs = texture(gpu, { kind: '2d', size: [field.width, field.height], format: 'r16float', usage: ['texture_binding', 'copy_dst'], label: 'wordmark' });
+  gpu.gpu.queue.writeTexture({ texture: glyphs.gpu }, field.data, { bytesPerRow: field.width * 2 }, [field.width, field.height]);
+  scene.set({ glyphs, params: { split: field.split } });
+
+  // The field follows the first line, and `shift` is how far the last one is from where it was baked.
+  const place = () => {
+    const box = canvas.getBoundingClientRect();
+    const line = lines[0].getBoundingClientRect();
+    const last = lines[lines.length - 1].getBoundingClientRect();
+    const em = parseFloat(getComputedStyle(lines[0]).fontSize);
+    const { origin, size } = field;
+    scene.set({ params: {
+      em,
+      field: [line.left - box.left + origin[0] * em, line.top - box.top + origin[1] * em, size[0] * em, size[1] * em],
+      shift: [(last.left - line.left) / em - field.last[0], (last.top - line.top) / em - field.last[1]],
+    } });
+  };
+
+  // The canvas's size in CSS px and its device pixels per CSS px, as last fitted.
+  let width = 0;
+  let height = 0;
+  let dpr = 0;
+  let maxDpr = 1.5;
+  let cloudTime = -Infinity; // when the clouds were last drawn
+  // Called before every frame. Reading the size forces layout, so the canvas keeps up with the page
+  // within the same frame.
+  const fit = () => {
+    const w = Math.max(canvas.clientWidth, 1);
+    const h = Math.max(canvas.clientHeight, 1);
+    const ratio = Math.min(Math.max(devicePixelRatio, 1), maxDpr);
+    if (w === width && h === height && ratio === dpr) return;
+    [width, height, dpr] = [w, h, ratio];
+    target.resize([Math.round(w * ratio), Math.round(h * ratio)]);
+    cloudMap.resize([Math.ceil(w / CLOUD_TEXEL), Math.ceil(h / CLOUD_TEXEL)]);
+    sky.set({ params: { size: [w, h] } });
+    cloudTime = -Infinity;
+    scene.set({ params: { size: [w, h], dpr: ratio } });
+    place();
+  };
 
   // Lamp position across the canvas, 0..1 each way.
   const rest = { x: 0.78, y: 0.5 };
   const lamp = { ...rest };
   let pointer: { x: number; y: number } | undefined;
-  const at = () => [lamp.x * canvas.clientWidth, lamp.y * canvas.clientHeight];
-  const place = () => {
-    scene.set({ params: { size: [canvas.clientWidth, canvas.clientHeight], em: parseFloat(getComputedStyle(lines[0]).fontSize) } });
+
+  const draw = (f: Frame, t: number) => {
+    // The clouds drift slowly, so about 30 updates a second are enough at any frame rate.
+    if (t - cloudTime > 0.025) {
+      cloudTime = t;
+      sky.set({ params: { time: t } });
+      f.pass(cloudMap, sky);
+    }
+    scene.set({ params: { lamp: [lamp.x * width, lamp.y * height], time: t } });
+    f.pass(target, scene);
   };
-  place();
 
   const ready = () => requestAnimationFrame(() => stage.classList.add('is-ready'));
   void gpu.lost.then(() => stage.classList.remove('is-ready'));
 
-  // Reduced motion: one still frame with the lamp at rest, redrawn only on resize.
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const drawStill = () => frame(gpu, (f) => {
-    scene.set({ params: { lamp: at(), time: 4, dpr: dpr() } });
-    f.pass(target, scene);
-  });
-
-  // The old letters stretch with the canvas while it resizes, then are measured again.
-  let settle = 0;
-  new ResizeObserver(() => {
-    place();
-    if (still) drawStill();
-    clearTimeout(settle);
-    settle = window.setTimeout(() => {
-      bake();
-      if (still) drawStill();
-    }, 150);
-  }).observe(canvas);
-
-  if (still) {
+  // Reduced motion: one still frame with the lamp at rest, redrawn on resize.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const drawStill = () => frame(gpu, (f) => {
+      fit();
+      draw(f, 4);
+    });
+    drawStill();
+    new ResizeObserver(drawStill).observe(canvas);
     ready();
     return;
   }
@@ -92,9 +118,18 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   });
   stage.addEventListener('pointerleave', () => { pointer = undefined; });
 
+  // vgpu skips a tick that comes sooner than 1000/fps after the last, so 100 draws every tick up to
+  // 100 Hz and every 2nd or 3rd above that, never under 60 (a cap of 60 would give 45 on 90 Hz and
+  // 37 on 75 Hz). 38 gives 30 fps or a little over at any refresh rate.
+  const lowerDpr = () => { maxDpr = 1; };
+  const steps: Step[] = [{ fps: 100, floor: 55 }];
+  if (devicePixelRatio > 1) steps.push({ fps: 100, floor: 55, enter: lowerDpr });
+  steps.push({ fps: 38, enter: lowerDpr });
+
   const time = clock(gpu);
   let last = 0;
   visibleLoop(gpu, canvas, (f: Frame) => {
+    fit();
     const t = time.time;
     const dt = Math.min(t - last, 0.1);
     last = t;
@@ -103,8 +138,7 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
     const ease = 1 - Math.exp(-dt * (pointer ? 3.5 : 1.2));
     lamp.x += (goal.x - lamp.x) * ease;
     lamp.y += (goal.y - lamp.y) * ease;
-    scene.set({ params: { lamp: at(), time: t, dpr: dpr() } });
-    f.pass(target, scene);
-  });
+    draw(f, t);
+  }, steps);
   ready();
 }

@@ -2,7 +2,7 @@
 // canvas and fade out toward the bottom. A ring-shaped lamp gives the glass its highlights and the
 // light it bends and splits; the lamp itself is never drawn. All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
-import { clouds, dotAt, dotMask, SILVER_DARK, SILVER_LIGHT } from "./halftone.wgsl";
+import { dotAt, dotMask, SILVER_DARK, SILVER_LIGHT } from "./halftone.wgsl";
 
 struct Params {
   size: vec2f,  // canvas size
@@ -10,22 +10,35 @@ struct Params {
   em: f32,      // wordmark font size
   time: f32,    // seconds
   dpr: f32,
+  field: vec4f, // the letter field's top-left and size in the canvas
+  shift: vec2f, // the last line's offset from where the field has it, in em
+  split: f32,   // the field's cut above its last line, in em from its top
 }
 @group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var glyphs: texture_2d<f32>; // distance to the letter edge, positive inside
+@group(0) @binding(1) var glyphs: texture_2d<f32>; // distance to the letter edge in em, positive inside
 @group(0) @binding(2) var linear: sampler;
+@group(0) @binding(3) var cloudMap: texture_2d<f32>; // the clouds over the canvas, from stage-clouds.wgsl
 
 const SILVER = vec3f(0.9, 0.94, 1.0);
 const LAMP = 0.55;      // lamp radius in em
 const LAMP_POWER = 0.42;
 const PARTICLES = 1.15; // strength of the clouds at the top edge
 
+// The field has the lines stacked, so the last one is looked up wherever the page has put it. The
+// cuts fall between letters, where only the distance's sign matters.
 fn letters(p: vec2f) -> f32 {
-  return textureSampleLevel(glyphs, linear, p / params.size, 0.0).r;
+  var q = (p - params.field.xy) / params.em;
+  let moved = q - params.shift;
+  if (moved.y > params.split && moved.x > 0.0) {
+    q = moved;
+  } else if (q.y > params.split) {
+    return -params.em; // outside: the last line isn't where it was baked
+  }
+  return textureSampleLevel(glyphs, linear, q * params.em / params.field.zw, 0.0).r * params.em;
 }
 
 fn density(p: vec2f) -> f32 {
-  return saturate(clouds(p, params.time) * 0.7 + 0.02);
+  return saturate(textureSampleLevel(cloudMap, linear, p / params.size, 0.0).r * 0.7 + 0.02);
 }
 
 // Full strength at the top edge, falling behind the letters to nothing at the bottom.
@@ -56,16 +69,23 @@ fn lamp(p: vec2f) -> f32 {
   if (inside <= 0.0) { return vec4f(open, 1.0); }
 
   // Rounded bevel: steep at the edge, flat once it is `bevel` px in.
-  let e = 1.25;
-  let grad = vec2f(letters(p + vec2f(e, 0.0)) - letters(p - vec2f(e, 0.0)), letters(p + vec2f(0.0, e)) - letters(p - vec2f(0.0, e))) / (2.0 * e);
   let bevel = params.em * 0.05;
   let x = saturate(d / bevel);
-  let slope = (1.0 - x) / sqrt(max(1.0 - (1.0 - x) * (1.0 - x), 0.04));
-  let n = normalize(vec3f(-grad * slope, 1.0));
-
-  // Refract the light behind, a little more for blue than for red.
-  let bend = -n.xy * params.em * 0.3;
-  let through = vec3f(lamp(p + bend * 0.88), lamp(p + bend), lamp(p + bend * 1.12));
+  // The flat faces look straight out and bend nothing, so they need the lamp only once.
+  var n = vec3f(0.0, 0.0, 1.0);
+  var bend = vec2f(0.0);
+  var through: vec3f;
+  if (d < bevel) {
+    let e = 1.25;
+    let grad = vec2f(letters(p + vec2f(e, 0.0)) - letters(p - vec2f(e, 0.0)), letters(p + vec2f(0.0, e)) - letters(p - vec2f(0.0, e))) / (2.0 * e);
+    let slope = (1.0 - x) / sqrt(max(1.0 - (1.0 - x) * (1.0 - x), 0.04));
+    n = normalize(vec3f(-grad * slope, 1.0));
+    // Refract the light behind, a little more for blue than for red.
+    bend = -n.xy * params.em * 0.3;
+    through = vec3f(lamp(p + bend * 0.88), lamp(p + bend), lamp(p + bend * 1.12));
+  } else {
+    through = vec3f(lamp(p));
+  }
 
   // The lamp is a long curve, so highlights come from its nearest point.
   let away = p - params.lamp;

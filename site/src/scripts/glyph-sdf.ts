@@ -1,98 +1,76 @@
 // Turns the footer wordmark's DOM text into a signed distance field the stage shader can bevel.
 
-const INF = 1e20;
-
-// Exact 1D squared distance transform (Felzenszwalb and Huttenlocher), over one row or column.
-function edt1d(grid: Float64Array, offset: number, stride: number, n: number, f: Float64Array, v: Uint16Array, z: Float64Array): void {
-  v[0] = 0;
-  z[0] = -INF;
-  z[1] = INF;
-  f[0] = grid[offset];
-  for (let q = 1, k = 0, s = 0; q < n; q++) {
-    f[q] = grid[offset + q * stride];
-    do {
-      const r = v[k];
-      s = (f[q] - f[r] + q * q - r * r) / (q - r) / 2;
-    } while (s <= z[k] && --k > -1);
-    k++;
-    v[k] = q;
-    z[k] = s;
-    z[k + 1] = INF;
-  }
-  for (let q = 0, k = 0; q < n; q++) {
-    while (z[k + 1] < q) k++;
-    const r = v[k];
-    grid[offset + q * stride] = f[r] + (q - r) * (q - r);
-  }
-}
-
-function edt(grid: Float64Array, w: number, h: number): void {
-  const n = Math.max(w, h);
-  const f = new Float64Array(n);
-  const v = new Uint16Array(n);
-  const z = new Float64Array(n + 1);
-  for (let x = 0; x < w; x++) edt1d(grid, x, w, h, f, v, z);
-  for (let y = 0; y < h; y++) edt1d(grid, y * w, 1, w, f, v, z);
-}
-
-// Float32 bits to float16 bits, for values well inside the half range (tiny ones become 0).
-const f32 = new Float32Array(1);
-const u32 = new Uint32Array(f32.buffer);
-function toHalf(value: number): number {
-  f32[0] = value;
-  const bits = u32[0];
-  const exponent = ((bits >> 23) & 0xff) - 112;
-  return ((bits >> 16) & 0x8000) | (exponent <= 0 ? 0 : (exponent << 10) | ((bits >> 13) & 0x3ff));
-}
+// Texels per em, whatever the page width, so a resize doesn't need a new field.
+const EM_TEXELS = 240;
+// Space around the lines, in em. The field is sampled clamp-to-edge, so its border must miss the letters.
+const PAD = 0.1;
 
 export interface GlyphField {
-  width: number;
+  width: number;   // texels
   height: number;
-  /** Half floats: distance to the nearest letter edge in CSS px, positive inside the letters. */
+  /** Half floats: distance to the nearest letter edge in em, positive inside the letters. */
   data: Uint16Array<ArrayBuffer>;
+  /** Top-left corner of the field from the top-left of the first line's box, in em. */
+  origin: [number, number];
+  /** Size of the field in em. */
+  size: [number, number];
+  /** Where to cut the last line from the one above it, in em from the field's top. */
+  split: number;
+  /** Where the last line's box was baked, from the first line's, in em. */
+  last: [number, number];
 }
 
-// Draws each letter of `lines` where the browser laid it out inside `box`, then measures distances.
-export function glyphField(lines: HTMLElement[], box: DOMRect, maxWidth: number): GlyphField | null {
-  const scale = Math.min(1, maxWidth / box.width);
-  const width = Math.round(box.width * scale);
-  const height = Math.round(box.height * scale);
-  const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+// Draws each letter of `lines` as the browser set it, then has a worker measure distances. The lines
+// are always stacked, however the page arranges them: the shader moves the last one into place.
+export async function glyphField(lines: HTMLElement[]): Promise<GlyphField | null> {
+  if (lines.length < 2 || !lines.some((line) => line.textContent)) return null;
+  const em = parseFloat(getComputedStyle(lines[0]).fontSize);
+  const boxes = lines.map((line) => line.getBoundingClientRect());
+  const pitch = boxes[1].top - boxes[0].top; // the second line is always under the first
+  const below = (lines.length - 1) * pitch; // the last line's top
+  const pad = PAD * em;
+  const width = Math.ceil((Math.max(...boxes.map((b) => b.width)) / em + 2 * PAD) * EM_TEXELS);
+  const height = Math.ceil(((below + boxes[lines.length - 1].height) / em + 2 * PAD) * EM_TEXELS);
+
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
-  ctx.scale(width / box.width, height / box.height);
+  ctx.scale(EM_TEXELS / em, EM_TEXELS / em);
   const range = document.createRange();
-  for (const line of lines) {
+  let split = 0;
+  for (const [n, line] of lines.entries()) {
     const text = line.firstChild;
     if (!(text instanceof Text)) continue;
     const style = getComputedStyle(line);
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     // An inline box's top is one font ascent above the baseline, whatever the line height.
     const ascent = ctx.measureText('R').fontBoundingBoxAscent;
+    const baseline = pad + n * pitch + ascent;
+    // Halfway from the baseline above to this line's cap tops. The last line's is the one kept.
+    split = (baseline - (pitch + ctx.measureText('O').actualBoundingBoxAscent) / 2) / em;
     for (let i = 0; i < text.length; i++) {
       range.setStart(text, i);
       range.setEnd(text, i + 1);
-      const rect = range.getBoundingClientRect();
-      ctx.fillText(text.data[i], rect.left - box.left, rect.top - box.top + ascent);
+      ctx.fillText(text.data[i], pad + range.getBoundingClientRect().left - boxes[n].left, baseline);
     }
   }
 
-  const alpha = ctx.getImageData(0, 0, width, height).data;
-  const outer = new Float64Array(width * height);
-  const inner = new Float64Array(width * height);
-  for (let i = 0; i < outer.length; i++) {
-    const a = alpha[i * 4 + 3] / 255;
-    // Partly covered pixels sit on the edge, so their coverage gives a subpixel distance.
-    outer[i] = a === 1 ? 0 : a === 0 ? INF : Math.max(0, 0.5 - a) ** 2;
-    inner[i] = a === 0 ? 0 : a === 1 ? INF : Math.max(0, a - 0.5) ** 2;
-  }
-  edt(outer, width, height);
-  edt(inner, width, height);
-
-  const data = new Uint16Array(width * height);
-  for (let i = 0; i < data.length; i++) {
-    const d = (Math.sqrt(inner[i]) - Math.sqrt(outer[i])) / scale;
-    data[i] = toHalf(Math.max(-500, Math.min(500, d)));
-  }
-  return { width, height, data };
+  const bitmap = canvas.transferToImageBitmap();
+  const worker = new Worker(new URL('./glyph-sdf.worker.ts', import.meta.url), { type: 'module' });
+  const data = await new Promise<Uint16Array<ArrayBuffer> | null>((resolve) => {
+    worker.onmessage = (e: MessageEvent<Uint16Array<ArrayBuffer>>) => resolve(e.data);
+    worker.onerror = () => resolve(null);
+    worker.postMessage({ bitmap, emTexels: EM_TEXELS }, [bitmap]);
+  });
+  worker.terminate();
+  return data && {
+    width,
+    height,
+    data,
+    origin: [-PAD, -PAD],
+    size: [width / EM_TEXELS, height / EM_TEXELS],
+    split,
+    last: [0, below / em],
+  };
 }
