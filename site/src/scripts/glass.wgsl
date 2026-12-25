@@ -86,7 +86,7 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, time: f32, behi
   }
   // Falls faster than the bevel, so the lamp's light is gone before that ends and leaves no second band.
   let shown = mix(pow(1.0 - facet.x, 1.5), 1.0, face);
-  through *= shown * mix(0.5, 1.0, face);
+  through *= shown * mix(0.45, 1.0, face);
 
   let ring = glint(lamp, p, n, lamp.ring);
   var lampSpec = 0.0;
