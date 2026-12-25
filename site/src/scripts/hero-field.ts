@@ -1,6 +1,7 @@
-import { clock, effect, frame, frameLoop, init, surface } from 'vgpu';
-import type { Frame, FrameLoopHandle } from 'vgpu';
+import { clock, effect, frame, init, surface } from 'vgpu';
+import type { Frame } from 'vgpu';
 import heroFieldShader from './hero-field.wgsl';
+import { visibleLoop } from './visible-loop';
 
 // The box the copy's text lines and controls actually cover. Block elements span the whole
 // column, so their own boxes would leave the space beside short lines dark.
@@ -87,26 +88,8 @@ export async function initHeroField(
     return;
   }
 
-  // Animate only while the hero is on screen and the tab is visible.
-  let loop: FrameLoopHandle | undefined;
-  let onScreen = false;
-  const update = () => {
-    const run = onScreen && document.visibilityState === 'visible';
-    if (run && !loop) loop = frameLoop(gpu, render, { fps: 30 });
-    if (!run && loop) {
-      loop.stop();
-      loop = undefined;
-    }
-  };
-  new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
-    update();
-  }).observe(canvas);
-  document.addEventListener('visibilitychange', update);
+  visibleLoop(gpu, canvas, render);
   reveal();
 
-  void gpu.lost.then(() => {
-    loop = undefined;
-    canvas.classList.remove('is-ready');
-  });
+  void gpu.lost.then(() => canvas.classList.remove('is-ready'));
 }
