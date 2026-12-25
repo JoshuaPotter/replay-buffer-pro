@@ -49,7 +49,6 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let onHero = true; // whether the window lies on the hero
   let clipBox = NONE;
   let keys: Box[] = Array.from({ length: KEYS }, () => NONE);
-  let shown = 1;
   let windowShown = 0;
   let chipGlow = 0;
   let hovered: Element | null = null;
@@ -150,12 +149,10 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       const floating = panel.classList.contains('is-floating');
       demo.classList.toggle('is-lit', !floating);
       window_.classList.add('is-lit');
-      const wasShown = shown;
       const wasWindow = windowShown;
-      shown = approach(shown, panel.classList.contains('is-closed') ? 0 : 1, 18, dt);
       windowShown = approach(windowShown, window_.open && onHero && windowBox[2] > 0 ? 1 : 0, 13, dt);
 
-      let busy = moving || shown !== wasShown || windowShown !== wasWindow;
+      let busy = moving || windowShown !== wasWindow;
       states.forEach((state, i) => {
         const button = buttons[i];
         const before = state.press + state.hover + state.on;
@@ -201,8 +198,8 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       return {
         box, keys, chipGlow,
         sheet: box.map((v, i) => v + (windowBox[i] - v) * open),
-        shown: lit ? Math.max(shown, open) : Math.min(open * 4, 1),
-        keysShown: lit && shown > 0 ? Math.max(1 - open * 4, 0) * shown : 0,
+        shown: lit ? 1 : Math.min(open * 4, 1),
+        keysShown: lit ? Math.max(1 - open * 4, 0) : 0,
         chip: clipBox,
         lamp: [lamp.x, lamp.y],
         states: Array.from({ length: KEYS }, (_, i) => {

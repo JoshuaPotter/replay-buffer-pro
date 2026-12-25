@@ -39,7 +39,6 @@ function initDemo(root: HTMLElement) {
   const fullButton = find<HTMLButtonElement>('.save-buffer-btn');
   const gear = find<HTMLButtonElement>('#properties-btn');
   const floatButton = find<HTMLButtonElement>('[data-float]');
-  const showButton = find<HTMLButtonElement>('[data-show-dock]');
   const strip = find('#demo-buffer');
   const stateText = find('[data-buffer-state]');
   const timeText = find('[data-buffer-time]');
@@ -366,19 +365,6 @@ function initDemo(root: HTMLElement) {
     if (!floating) return emitter.layout();
     const limit = bounds();
     moveDock(clamp(offset.x, limit.minX, limit.maxX), clamp(offset.y, limit.minY, limit.maxY));
-  });
-
-  find('[data-close-dock]').addEventListener('click', () => {
-    dock.classList.add('is-closed');
-    showButton.hidden = false;
-    showButton.focus({ preventScroll: true });
-    emitter.layout();
-  });
-  showButton.addEventListener('click', () => {
-    dock.classList.remove('is-closed');
-    showButton.hidden = true;
-    find('[data-close-dock]').focus({ preventScroll: true });
-    emitter.layout();
   });
 
   renderLock();

@@ -24,7 +24,7 @@ import { formatClock } from '../scripts/demo/state';
         <span class="plugin-title">Replay Buffer Pro</span>
         <div class="plugin-controls">
           <button type="button" class="plugin-control-btn float-btn" data-float aria-label="Float dock" title="Float dock" aria-pressed="false"><Popout /></button>
-          <button type="button" class="plugin-control-btn" data-close-dock aria-label="Close dock" title="Close dock"><Close width="16" height="16" /></button>
+          <!-- For show: the demo has nothing without its dock --><span class="plugin-control-btn dock-close" aria-hidden="true"><Close width="16" height="16" /></span>
         </div>
       </div>
 
@@ -62,7 +62,6 @@ import { formatClock } from '../scripts/demo/state';
         <span class="buffer-name">Replay buffer <span class="sr-only" data-buffer-state>running</span></span>
         <span class="buffer-time" data-buffer-time>{formatClock(START_HELD_SECONDS)} / {formatClock(START_BUFFER_LENGTH)}</span>
         <span class="buffer-actions">
-          <button type="button" class="strip-btn" data-show-dock title="Docks → Replay Buffer Pro" hidden>Show dock</button>
           <button type="button" class="strip-btn" data-buffer-toggle>Stop buffer</button>
         </span>
       </div>
@@ -147,7 +146,7 @@ import { formatClock } from '../scripts/demo/state';
   .plugin-ui-demo.is-floating .plugin-header { cursor: grab; touch-action: none; user-select: none; }
   .plugin-ui-demo.is-dragging { transition: none; }
   .plugin-ui-demo.is-dragging .plugin-header { cursor: grabbing; }
-  .plugin-ui-demo.is-closed { visibility: hidden; }
+  .dock-close { pointer-events: none; }
   .plugin-header {
     display: flex;
     align-items: center;
