@@ -1,7 +1,7 @@
 // The hero's dots, in their own pass: one texel per cell of the dot grid, holding what depends only
 // on the cell, so the noise runs once per dot. hero-field.wgsl draws them.
 import { saturate } from "@vgpu/wgsl-std/math";
-import { Params, breath, flareDistance, calm } from "./hero-common.wgsl";
+import { Params, breath, flareDistance, calm, fade } from "./hero-common.wgsl";
 import { CELL, clouds, cellDot, dotRadius } from "./halftone.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -55,6 +55,10 @@ fn ripples(p: vec2f, n: f32) -> f32 {
   if (any(cell.centre < vec2f(-CELL)) || any(cell.centre > params.size / params.dpr + CELL)) {
     return vec4f(0.0);
   }
+  // Nor does it show where the field has faded out, unless its light reaches the glass. A cell over from
+  // the edge, because the pixels of one spread that far.
+  let past = cell.centre - vec2f(0.0, CELL);
+  if (fade(params, past * params.dpr / params.size) <= 0.0 && past.y > params.lowest) { return vec4f(0.0); }
   let f = field(cell.centre, t);
   let lum = saturate(f.lum + ripples(cell.centre, f.n)) * calm(params, cell.centre);
 

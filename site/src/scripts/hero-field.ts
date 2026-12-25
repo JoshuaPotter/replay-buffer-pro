@@ -56,6 +56,7 @@ const RAYS = 260; // CSS px the rays off the panels' outlines can reach
 const ROOM = 48; // CSS px a panel's own canvas reaches past it, as in hero-dock.wgsl
 const FROST = 4; // cells per texel of the light behind the frosted glass
 const BEND = 90; // CSS px from the glass that its bevel can bend the light behind it, and a texel of that
+const SPREAD = 160; // CSS px the frosted glass spreads the light behind it, and room to spare; hero-frost.wgsl
 const LIGHT_TEXEL = 6; // CSS px per texel of the pass that draws them
 const REVEAL = 0.6; // seconds the hero takes to fade in
 
@@ -84,7 +85,7 @@ export async function initHeroField(
   const dotMap = offscreen(gpu, { size: [1, 1], format: 'rgba16float', label: 'hero-dots' });
   const params = {
     size: [1, 1], flare: [0, 0], calm: [0, 0, 0, 0], time: 0, dpr: 1, calmLevel: 1, origin: [0, 0], cells: [1, 1],
-    reveal: 0, stacked: 0, covered: [0, 0, 0, 0], under: [0, 0, 0, 0],
+    reveal: 0, stacked: 0, covered: [0, 0, 0, 0], under: [0, 0, 0, 0], lowest: 0,
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let changed = true;
@@ -178,9 +179,9 @@ export async function initHeroField(
     }
     if (dotsDue) {
       dotTime = t;
-      dots.set({ params: { time: t }, rings: ripples, spans: dock.spans });
-      f.pass(dotMap, dots);
       near = [reach[0] - BEND, reach[1] - BEND, reach[2] + BEND, reach[3] + BEND];
+      dots.set({ params: { time: t, lowest: near[3] + SPREAD }, rings: ripples, spans: dock.spans });
+      f.pass(dotMap, dots);
       blur.set({ glass: { near } });
       f.pass(frost, blur);
     }
@@ -205,27 +206,27 @@ export async function initHeroField(
     // Under the dock and the strip on the hero the field would never show. Their corners are round, so
     // stay clear of them.
     const here = panels.filter((panel) => !panel.canvas);
-    const [covered, under] = panels.slice(0, 2).map(({ canvas, uniforms: { box: [x, y, w, h] } }) =>
+    const [covered, under] = panels.slice(0, 2).map(({ canvas, box: [x, y, w, h] }) =>
       !canvas && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0]);
     field.set({ params: { time: t, reveal, covered, under } });
-    here.forEach(({ uniforms }, i) => onHero[i].set({ params: { time: t, reveal }, panel: uniforms }));
-    const paint = (pass: FramePass, glass: Draw, { keys }: { keys: number[][] }) => {
+    here.forEach(({ uniforms }, i) => onHero[i].set({ params: { reveal }, panel: uniforms }));
+    const paint = (pass: FramePass, glass: Draw, buttons: number) => {
       pass.draw(glass, { firstInstance: 0 });
-      pass.draw(glass, { firstInstance: 1, instances: keys.length });
+      if (buttons) pass.draw(glass, { firstInstance: 1, instances: buttons });
     };
     f.pass(target, (pass) => {
       pass.draw(field);
-      here.forEach(({ uniforms }, i) => paint(pass, onHero[i], uniforms));
+      here.forEach(({ buttons }, i) => paint(pass, onHero[i], buttons));
     });
-    for (const { canvas, uniforms } of panels) {
+    for (const { canvas, box, buttons, uniforms } of panels) {
       const own = canvas && apart.get(canvas);
       if (!own) continue;
       const dpr = pixelRatio();
-      const [left, top, width, height] = uniforms.box;
+      const [left, top, width, height] = box;
       const pixels = [width, height].map((v) => Math.max(Math.round((v + ROOM * 2) * dpr), 1)) as [number, number];
       if (pixels.some((v, i) => v !== own.target.size[i])) own.target.resize(pixels);
-      own.draw.set({ params: { size: pixels, dpr, time: t, reveal }, origin: [left - ROOM, top - ROOM], panel: uniforms });
-      f.pass(own.target, (pass) => paint(pass, own.draw, uniforms));
+      own.draw.set({ params: { size: pixels, dpr, reveal }, origin: [left - ROOM, top - ROOM], panel: uniforms });
+      f.pass(own.target, (pass) => paint(pass, own.draw, buttons));
     }
   };
   function redraw() {

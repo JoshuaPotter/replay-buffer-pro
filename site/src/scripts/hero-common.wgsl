@@ -15,6 +15,7 @@ export struct Params {
   reveal: f32,     // 0..1 as the hero fades in
   covered: vec4f,  // the boxes the dock and the strip paint over (x0, y0, x1, y1), CSS px
   under: vec4f,
+  lowest: f32,     // how far down the glass takes light from the dots, CSS px
   stacked: f32,    // 1 where the copy sits above the dock instead of beside it
 }
 

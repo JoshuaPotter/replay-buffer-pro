@@ -106,6 +106,7 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
   let apart = false; // whether the dock floats, on a canvas of its own
   let opened = 0; // how far the light over the newest clip has come up
   let chipGlow = 0;
+  let steady = false; // whether the last step changed nothing on the panels but the lamp
   let swept = 0; // how far across the clip that light is, 0..1
   let hovered: Element | null = null;
   let ripples: { x: number; y: number; span: number; start: number }[] = [];
@@ -240,10 +241,13 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
       // slice of the buffer, whose CSS sets the pace for both.
       const sliceGlow = slice.classList.contains('is-on') || chipGlow > 0 ? Number(getComputedStyle(slice).opacity) : 0;
       opened = approach(opened, now - savedAt > GLOW_AFTER ? 1 : 0, 12, dt);
+      const glowed = chipGlow;
       chipGlow = sliceGlow * opened;
       const passed = still ? 0.5 : Math.min(Math.max((now - savedAt - GLOW_AFTER) / SWEEP, 0), 1);
       swept = passed * passed * (3 - 2 * passed);
-      busy ||= ripples.length > 0 || sliceGlow > 0;
+      busy ||= chipGlow !== glowed || sliceGlow > 0;
+      steady = !busy;
+      busy ||= ripples.length > 0;
 
       // Left alone, or with the pointer far from the glass, the lamp drifts slowly by the top right corner of the panel in front.
       const drift = still ? 0 : now;
@@ -277,7 +281,10 @@ export function followDock(demo: HTMLElement, canvas: HTMLCanvasElement, still: 
     get panels() {
       return [dock, strip, ...saved, ...[window_, box].filter(isOpen)].map((panel) => ({
         canvas: panel === dock && !apart ? null : panel.el.querySelector<HTMLCanvasElement>('.glass-canvas'),
-        uniforms: {
+        box: panel.box,
+        buttons: panel.buttons.length,
+        // Packing the buttons for the GPU costs more than the rest of an idle frame, so leave out what stays.
+        uniforms: steady ? { lamp: [lamp.x, lamp.y] } : {
           box: panel.box,
           lamp: [lamp.x, lamp.y],
           radius: panel.radius,
