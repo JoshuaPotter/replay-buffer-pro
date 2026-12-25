@@ -109,7 +109,7 @@ The plugin answers with one of these results. Because it is an application-level
 
 A request longer than the buffer saves the whole buffer instead of failing, and the result has `"clamped": true`. The dock buttons refuse in that case instead.
 
-Accepted means the save started, not that the file exists. The request returns without waiting for the file, and trimming runs in the background once OBS has written the replay. Wait for the `_trimmed` file described below. With [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) on, there is no `_trimmed` suffix, so leave that option off if your tool needs to find the file. If obs-websocket is not available, the plugin logs a warning at load and the dock and hotkeys work as usual.
+Accepted means the save started, not that the file exists. The request returns without waiting for the file, and trimming runs in the background once OBS has written the replay. Wait for the `_trimmed` file described below. With [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/usage/#custom-filenames) on, `_trimmed` is not added. If your tool takes any new file ending in `_trimmed`, end your filename format with it. If it needs OBS's name before `_trimmed`, leave the option off. If obs-websocket is not available, the plugin logs a warning at load and the dock and hotkeys work as usual.
 
 ## Can I use a Stream Deck or other tools?
 
@@ -125,7 +125,7 @@ A failed trim keeps the original. With [clips written from memory](https://joshu
 
 ## Can I choose how clips are named? {#custom-filenames}
 
-Yes, with a version newer than 1.11.0. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties** and edit the **Filename format** below it. Clips are then named with the format, without the `_trimmed` suffix. The default format is `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss`, which gives names like `Hades II 2026-08-14 21-04-33.mkv`.
+Yes, with a version newer than 1.11.0. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties** and edit the **Filename format** below it. Clips are then named with the format, and `_trimmed` is not added. The default format is `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss`, which gives names like `Hades II 2026-08-14 21-04-33.mkv`.
 
 | Token | Becomes |
 |---|---|
@@ -156,7 +156,9 @@ Characters that file names can't contain become underscores. If a name is too lo
 
 A clip that gets exactly the name OBS gave the replay takes the place of the full-length file. To name clips the way OBS does, include its **Replay Buffer Filename Prefix** (`Replay` to begin with) and suffix, for example `Replay %CCYY-%MM-%DD %hh-%mm-%ss`. If OBS's filename format has folders, use only the part after the last `/`. With **Generate File Name without Space** on, write `_` for each space. Keep the time in such a format, because OBS overwrites files that have the name it picks for a replay.
 
-The option is off by default. Leave it off if you use a tool that looks for `_trimmed` files, such as Smart Replay Mover. Replays saved with **Save Replay Buffer** or outside the plugin keep the name OBS gives them.
+If another tool looks for files ending in `_trimmed`, end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names are then numbered `_trimmed_2`, `_trimmed_3` and so on. This is not enough for Smart Replay Mover, which looks for OBS's name plus `_trimmed`, so leave the option off with it.
+
+The option is off by default. Replays saved with **Save Replay Buffer** or outside the plugin keep the name OBS gives them.
 
 ## Can I skip writing the whole buffer to disk? {#in-memory-clips}
 

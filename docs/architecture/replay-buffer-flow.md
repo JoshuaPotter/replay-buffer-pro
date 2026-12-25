@@ -197,7 +197,7 @@ Successes and failures also surface briefly in the OBS status bar via `StatusRep
 - [Smart Replay Mover](https://github.com/SlonickLab/Smart-Replay-Mover) (SlonickLab) is a third-party OBS Lua script that waits for this plugin to finish trimming, then moves the final `_trimmed` file into per-game folders. See [issue #23](https://github.com/JoshuaPotter/replay-buffer-pro/issues/23).
 - The `_trimmed` suffix and the deletion of the original are unchanged. Trims are now written to a `.rbp-partial.<ext>` scratch file and renamed into place, so the `_trimmed` file appears atomically and is complete the moment it exists — previously a watcher could observe it partially written.
 - A `_trimmed` name that is already taken is now numbered (`_trimmed_2`) instead of replaced.
-- With custom filenames on (off by default), clips have no `_trimmed` suffix, so tools that wait for that suffix do not find them.
+- With custom filenames on (off by default), `_trimmed` is not added, so tools that wait for that suffix find clips only if the format ends with it. That is not enough for Smart Replay Mover, which waits for OBS's name plus `_trimmed` (https://github.com/SlonickLab/Smart-Replay-Mover/issues/44).
 - In-memory clips also appear atomically as `_trimmed` files, but OBS fires no saved event for them and there is no original to delete. Watchers that wait for OBS's event will not see them.
 - If the `_trimmed` suffix, the original-file deletion, or the timing of when the final file appears changes, open an issue at https://github.com/SlonickLab/Smart-Replay-Mover so they can update their compatibility handling.
 
