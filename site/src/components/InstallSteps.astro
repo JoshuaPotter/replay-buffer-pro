@@ -17,7 +17,7 @@ const { platform, downloaded } = Astro.props;
     <>
       {!downloaded && <li><span>Download the <code>.zip</code> for Windows (x64).</span></li>}
       <li><span>Quit OBS Studio completely.</span></li>
-      <li><span>Extract the <code>.zip</code> and copy the <code>replay-buffer-pro</code> folder into <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\</CopyCode> (typically <CopyCode>C:\ProgramData\obs-studio\plugins\</CopyCode>).</span></li>
+      <li><span>Extract the <code>.zip</code> and copy the <code>replay-buffer-pro</code> folder into <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\</CopyCode>. That is usually <CopyCode>C:\ProgramData\obs-studio\plugins\</CopyCode>.</span></li>
     </>
   )}
   {platform === 'macos' && (

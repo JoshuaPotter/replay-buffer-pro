@@ -2,22 +2,22 @@
 // Inline code that copies its text when clicked (clickToCopy in scripts/utils.js).
 // The text goes in the slot, where backslashes in Windows paths stay literal.
 import Copy from '../../icons/copy.svg';
----
-<code class="click-to-copy"><slot /> <Copy /></code>
 
-<style>
-  .click-to-copy {
-    position: relative;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-  }
-  .click-to-copy::after {
+// Paths break after a slash, not at the hyphens inside a folder name, and the last word stays with the icon.
+const [, start, end] = (await Astro.slots.render('default')).trim().match(/^(.*?)([^\\/\s-]*[\\/]?)$/s)!;
+const lines = start.replace(/(?:(?:[A-Z]:|~)[\\/])?[^\\/\s]{3,20}[\\/]/g, (part) => `<span class="nowrap">${part}</span><wbr>`);
+// No line break before <style>: it would show as a space before the punctuation that follows the code.
+---
+<code class="click-to-copy"><Fragment set:html={lines} /><span class="nowrap"><Fragment set:html={end} />&nbsp;<span class="copy-icon"><Copy /></span></span></code><style>
+  .click-to-copy { cursor: pointer; }
+  .click-to-copy :global(.nowrap) { white-space: nowrap; }
+  .copy-icon { position: relative; display: inline-block; }
+  .click-to-copy :global(svg) { vertical-align: -.125em; }
+  .copy-icon::after {
     content: 'Copied to clipboard';
     position: absolute;
     top: -1.5rem;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 0;
     font-size: .75em;
     padding: .1em .35em;
     border-radius: var(--r-sm);
@@ -26,21 +26,19 @@ import Copy from '../../icons/copy.svg';
     color: var(--gray-1000);
     opacity: 0;
   }
-  .click-to-copy.animating::after {
+  .click-to-copy.animating .copy-icon::after {
     animation: slide-up-fade-out 1.5s ease-in-out forwards;
   }
   @keyframes slide-up-fade-out {
-    0% { opacity: 0; transform: translateX(-50%) translateY(25%); }
-    10% { opacity: 1; transform: translateX(-50%) translateY(0); }
-    90% { opacity: 1; transform: translateX(-50%) translateY(0); }
-    100% { opacity: 0; transform: translateX(-50%) translateY(-25%); }
+    0% { opacity: 0; transform: translateY(25%); }
+    10% { opacity: 1; transform: translateY(0); }
+    90% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-25%); }
   }
-</style>
-
-<script>
+</style><script>
   // Copy the path on click and flash the .animating state.
   document.querySelectorAll<HTMLElement>('.click-to-copy').forEach((el) => {
-    const text = el.dataset.copyText || el.textContent;
+    const text = el.dataset.copyText || el.textContent?.trim();
     if (!text) return;
     el.addEventListener('click', () => {
       navigator.clipboard
