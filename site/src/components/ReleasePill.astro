@@ -34,9 +34,9 @@ import ExternalLink from './ui/ExternalLink.astro';
   .release-pill .release-version { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
   .release-pill :global(svg) { color: var(--text-faint); transition: transform .15s ease; }
   .release-pill:hover :global(svg) { transform: translateX(2px); }
-  /* Behind the label and the copy around it, and past the button's edges for the light it throws. */
+  /* Behind the label and the copy around it, and just past the button's edges, for the light along them. */
   .release-pill canvas {
-    --spill: 3.5rem;
+    --spill: .25rem;
     position: absolute;
     inset: calc(-1 * var(--spill));
     z-index: -1;
