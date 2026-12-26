@@ -1,6 +1,7 @@
 import { clock, effect, frame, init, sampler, surface, target as offscreen, texture } from 'vgpu';
-import type { Frame } from 'vgpu';
+import type { Frame, Gpu } from 'vgpu';
 import { glyphField } from './glyph-sdf';
+import type { GlyphField } from './glyph-sdf';
 import cloudShader from './stage-clouds.wgsl';
 import lightShader from './stage-light.wgsl';
 import stageShader from './stage-wordmark.wgsl';
@@ -10,27 +11,75 @@ import type { Step } from './visible-loop';
 const CLOUD_TEXEL = 4; // CSS px per texel of the clouds pass
 const LIGHT_TEXEL = 5; // and of the light pass, which costs more and is softer
 
+// How many times in a row to start again after a failure, and how long a run must last to reset the count.
+const RETRIES = 4;
+const STABLE = 60_000;
+
 // Draws the footer's wordmark as bevelled glass over the hero's particle clouds. An unseen lamp
 // follows the mouse, lights the glass and throws rays off the letters' outlines. The DOM text gives
-// the letters' size and position, and stays visible if WebGPU isn't available.
+// the letters' size and position, and stays visible if WebGPU isn't available. The browser can take
+// the GPU away at any time (sleep, a driver reset, a crash of its GPU process), so this starts again
+// when it does.
 export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasElement): Promise<void> {
   const lines = [...stage.querySelectorAll<HTMLElement>('[data-stage-line]')];
   if (!lines.length) return;
 
-  // The letters' distance field, in em and baked once, so a resize only has to place it again. It takes
-  // longer than starting the GPU, so it runs alongside.
-  const { fontWeight, fontFamily } = getComputedStyle(lines[0]);
-  const baking = document.fonts.load(`${fontWeight} 100px ${fontFamily}`, lines[0].textContent ?? '')
-    .then(() => glyphField(lines))
-    .catch(() => null);
-
-  let gpu;
-  try {
-    gpu = await init({ powerPreference: 'low-power' });
-  } catch {
-    return;
+  let baking: Promise<GlyphField> | undefined; // kept, so starting again only has to upload the field
+  for (let failures = 0; failures <= RETRIES; failures++) {
+    if (failures) await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** failures));
+    await tabVisible();
+    const started = performance.now();
+    const ended = new AbortController();
+    let gpu: Gpu | undefined;
+    try {
+      // Baking takes longer than starting the GPU, so it runs alongside.
+      baking ??= bake(lines);
+      baking.catch(() => { baking = undefined; }); // measure again next time
+      gpu = await init({ powerPreference: 'low-power' });
+      // Compiling can fail or never finish on a lost device, so the loss ends the run either way.
+      const { lost } = gpu;
+      await Promise.race([lost, run(gpu, stage, canvas, lines, baking, ended.signal).then(() => lost)]);
+    } catch (error) {
+      console.warn('Footer wordmark failed to draw', error);
+    }
+    stage.classList.remove('is-ready');
+    ended.abort();
+    gpu?.dispose();
+    if (performance.now() - started > STABLE) failures = 0; // the next wait is the shortest one
   }
+}
 
+function tabVisible(): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', check);
+      resolve();
+    };
+    document.addEventListener('visibilitychange', check);
+    check();
+  });
+}
+
+// The letters' distance field, in em, so a resize only has to place it again.
+async function bake(lines: HTMLElement[]): Promise<GlyphField> {
+  const { fontWeight, fontFamily } = getComputedStyle(lines[0]);
+  // If the font can't be downloaded, the text shows in its fallback and the glass takes that shape.
+  await document.fonts.load(`${fontWeight} 100px ${fontFamily}`, lines[0].textContent ?? '').catch(() => {});
+  const field = await glyphField(lines);
+  if (!field) throw new Error('The letters could not be measured');
+  return field;
+}
+
+// Sets the scene up on `gpu` and draws it until the GPU is lost. `signal` removes its listeners.
+async function run(
+  gpu: Gpu,
+  stage: HTMLElement,
+  canvas: HTMLCanvasElement,
+  lines: HTMLElement[],
+  baking: Promise<GlyphField>,
+  signal: AbortSignal,
+): Promise<void> {
   const target = surface(gpu, canvas, { autoResize: false });
   const cloudMap = offscreen(gpu, { size: [1, 1], format: 'r8unorm', label: 'stage-clouds' });
   const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
@@ -47,7 +96,7 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
   });
 
   const [field] = await Promise.all([baking, sky.compile(cloudMap), beams.compile(lightMap), scene.compile(target)]);
-  if (!field) return;
+  if (signal.aborted) return;
   const upload = (label: string, format: GPUTextureFormat, data: Uint16Array<ArrayBuffer>) => {
     const map = texture(gpu, { kind: '2d', size: [field.width, field.height], format, usage: ['texture_binding', 'copy_dst'], label });
     gpu.gpu.queue.writeTexture({ texture: map.gpu }, data, { bytesPerRow: data.byteLength / field.height }, [field.width, field.height]);
@@ -126,8 +175,7 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
     f.pass(target, scene);
   };
 
-  const ready = () => requestAnimationFrame(() => stage.classList.add('is-ready'));
-  void gpu.lost.then(() => stage.classList.remove('is-ready'));
+  const ready = () => requestAnimationFrame(() => { if (!signal.aborted) stage.classList.add('is-ready'); });
 
   // Reduced motion: one still frame with the lamp at rest, redrawn on resize.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -136,7 +184,9 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
       draw(f, 4);
     });
     drawStill();
-    new ResizeObserver(drawStill).observe(canvas);
+    const resized = new ResizeObserver(drawStill);
+    resized.observe(canvas);
+    signal.addEventListener('abort', () => resized.disconnect());
     ready();
     return;
   }
@@ -145,8 +195,8 @@ export async function initStageWordmark(stage: HTMLElement, canvas: HTMLCanvasEl
     if (e.pointerType !== 'mouse') return;
     const box = canvas.getBoundingClientRect();
     pointer = { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height };
-  });
-  stage.addEventListener('pointerleave', () => { pointer = undefined; });
+  }, { signal });
+  stage.addEventListener('pointerleave', () => { pointer = undefined; }, { signal });
 
   // vgpu skips a tick that comes sooner than 1000/fps after the last, so 100 draws every tick up to
   // 100 Hz and every 2nd or 3rd above that, never under 60 (a cap of 60 would give 45 on 90 Hz and
