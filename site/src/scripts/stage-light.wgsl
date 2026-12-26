@@ -17,7 +17,7 @@ struct Params {
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let p = uv * params.size;
-  let lamp = Lamp(params.lamp, letters.em, 1.0, 1.0, 1.0);
+  let lamp = Lamp(params.lamp, letters.em, false, 1.0, 1.0);
   if (distance(p, lamp.at) > RAY_REACH * lamp.em) { return vec4f(0.0); }
   var rays = 0.0;
   for (var i = 0; i < RAY_STEPS; i++) {
