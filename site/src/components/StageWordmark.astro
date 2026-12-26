@@ -43,7 +43,8 @@
     letter-spacing: -0.045em;
     line-height: .8;
     white-space: nowrap;
-    color: var(--gray-100);
+    /* Dark, but at the 3:1 contrast large text needs on black. */
+    color: color-mix(in srgb, var(--gray-500), var(--gray-600) 40%);
     transition: opacity .4s ease;
   }
   /* The global reduced-motion rule gives everything a .01ms transition, which would ease the font
