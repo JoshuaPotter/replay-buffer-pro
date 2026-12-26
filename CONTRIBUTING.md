@@ -61,12 +61,7 @@ By participating in this project, you agree to maintain a respectful and constru
 
 ## Development Setup
 
-1. Follow the build instructions in the README.md
-2. Ensure you have the following installed:
-   - Visual Studio 2022 with C++ development tools
-   - Qt6 development libraries
-   - CMake 3.16 or newer
-   - OBS Studio development files
+See [build and packaging](docs/architecture/build-and-localization.md) for what to install and how to build the plugin on Windows, macOS and Linux.
 
 ### Website
 
@@ -111,9 +106,9 @@ Follow `.agents/rules/website-style.md` for page structure and styling.
 
 When adding new features or making significant changes:
 
-1. Update the README.md if necessary
+1. Update the website pages in `site/src/content/pages/` if users will notice the change
 2. Add inline documentation for new functions
-3. Update any relevant user documentation
+3. Update the developer docs in `docs/` if the internals or the build changed
 4. Include example usage if applicable
 
 ## Git Flow and Release Process

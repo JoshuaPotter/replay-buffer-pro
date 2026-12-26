@@ -52,6 +52,23 @@ Versions and SHA256 hashes are pinned in `buildspec.json` under `dependencies.<n
 
 Linux follows the template and downloads nothing: there is no `cmake/linux/buildspec.cmake`. The build uses system packages that `.github/scripts/utils.zsh/setup_ubuntu` installs with apt: `obs-studio` from `ppa:obsproject/obs-studio` (it ships the libobs and obs-frontend-api headers and CMake packages), Qt6, FFmpeg (`libavformat-dev`, `libavcodec-dev`, `libavutil-dev`) and `libcurl4-openssl-dev`. The plugin is built against whatever OBS version the PPA carries, and against Ubuntu's FFmpeg, which is what that OBS links. `setup_ubuntu` limits the PPA source to `Architectures: amd64`, because Launchpad advertises an empty amd64v3 index for PPAs (LP#2127888), and on a host using Ubuntu 26.04's amd64v3 packages, such as GitHub's `ubuntu-26.04` runner, apt would otherwise install Ubuntu's own older OBS instead.
 
+Because the plugin links against OBS's FFmpeg libraries by soname, a build only works with OBS versions that ship the same FFmpeg major version.
+
+### Before you build
+
+```bash
+git clone https://github.com/JoshuaPotter/replay-buffer-pro.git
+cd replay-buffer-pro
+```
+
+| Platform | Requirements |
+|---|---|
+| Windows | Windows 10/11 64-bit, Visual Studio 2022 or later with "Desktop development with C++", CMake 3.28+ |
+| macOS | macOS 13.0+, Xcode 26.5+ with macOS SDK 26.5+ (run `xcode-select --install` if needed), CMake 3.28+ |
+| Linux | Ubuntu 24.04 or 26.04 x86_64, CMake 3.28+, Ninja, zsh, and sudo for apt |
+
+On Windows and macOS, the first configure downloads about 500 MB of dependencies, so it needs network access. OBS, Qt6 and FFmpeg don't need to be installed by hand. Close OBS before you install a build.
+
 ### Windows build
 
 ```bash
@@ -72,9 +89,9 @@ The configure step:
 4. Sets `CMAKE_PREFIX_PATH` so `find_package()` resolves all dependencies
 5. FFmpeg libraries (avformat, avcodec, avutil) are found from the prebuilt obs-deps archive
 
-### macOS build
+If the install fails because the folder is protected, run it in a terminal with admin rights.
 
-Requires Xcode 26.5+ and macOS SDK 26.5+.
+### macOS build
 
 ```bash
 # Configure (first run downloads deps and builds OBS — takes a few minutes)
@@ -92,8 +109,6 @@ The configure step is identical in structure to Windows: downloads obs-deps, Qt6
 The build produces a `.plugin` bundle at `build_macos/rundir/<config>/replay-buffer-pro.plugin` for quick testing.
 
 ### Linux build
-
-Requires Ubuntu 24.04 or 26.04 x86_64, zsh, and sudo for apt.
 
 ```bash
 # Install dependencies with apt, configure (Ninja, prefix /usr), build, and stage into release/RelWithDebInfo/
