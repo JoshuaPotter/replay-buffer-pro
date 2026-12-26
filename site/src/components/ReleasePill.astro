@@ -1,0 +1,73 @@
+---
+// The hero's link to the latest release, rendered with vgpu (WebGPU) in the footer wordmark's bevelled
+// glass. The label stays real text on top of the canvas; without WebGPU the button is a flat pill.
+import { RELEASES_URL, VERSION } from '../data/site';
+import ArrowRight from '../icons/arrow-right.svg';
+import ExternalLink from './ui/ExternalLink.astro';
+---
+<ExternalLink class="release-pill" href={RELEASES_URL} data-release-pill>
+  <canvas data-release-pill-canvas aria-hidden="true"></canvas>
+  <span class="release-version" data-prefix="v">v{VERSION}</span>
+  <span>available now</span>
+  <ArrowRight />
+</ExternalLink>
+
+<style>
+  .release-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    height: 1.875rem;
+    padding: 0 .75rem;
+    margin-bottom: 1.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-full);
+    background: var(--bg-raised);
+    font-size: .8125rem;
+    color: var(--text-muted);
+    transition: border-color .15s ease, background-color .15s ease;
+  }
+  .release-pill:hover { border-color: var(--gray-500); background: var(--gray-100); }
+  /* Centres the letters themselves: a line box leaves more room under them than over. */
+  .release-pill span { text-box: trim-both cap alphabetic; }
+  .release-pill .release-version { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .release-pill :global(svg) { color: var(--text-faint); transition: transform .15s ease; }
+  .release-pill:hover :global(svg) { transform: translateX(2px); }
+  /* Behind the label and the copy around it, and past the button's edges for the light it throws. */
+  .release-pill canvas {
+    --spill: 3.5rem;
+    position: absolute;
+    inset: calc(-1 * var(--spill));
+    z-index: -1;
+    width: calc(100% + 2 * var(--spill));
+    height: calc(100% + 2 * var(--spill));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .6s ease;
+  }
+  .release-pill.is-glass canvas { opacity: 1; }
+  .release-pill.is-glass,
+  .release-pill.is-glass:hover { border-color: transparent; background: none; color: var(--text); transition-duration: .6s; }
+  .release-pill.is-glass :global(svg) { color: inherit; }
+</style>
+
+<script>
+  import { getLatestRelease } from '../scripts/release';
+
+  // vgpu is loaded for the hero's field anyway, and only with WebGPU.
+  if ('gpu' in navigator) {
+    const { initReleasePill } = await import('../scripts/release-pill');
+    document.querySelectorAll<HTMLElement>('[data-release-pill]').forEach((pill) => {
+      const canvas = pill.querySelector<HTMLCanvasElement>('[data-release-pill-canvas]');
+      if (canvas) void initReleasePill(pill, canvas);
+    });
+  }
+
+  getLatestRelease().then((release) => {
+    if (!release) return;
+    document.querySelectorAll<HTMLElement>('.release-version').forEach((el) => {
+      el.textContent = `${el.dataset.prefix ?? 'v'}${release.tag_name}`;
+    });
+  });
+</script>
