@@ -70,8 +70,9 @@
     document.querySelectorAll<HTMLElement>('[data-stage]').forEach((stage) => {
       const canvas = stage.querySelector<HTMLCanvasElement>('[data-stage-canvas]');
       if (!canvas) return;
-      const near = new IntersectionObserver(async ([entry]) => {
-        if (!entry.isIntersecting) return;
+      const near = new IntersectionObserver(async (entries) => {
+        // Every entry counts: a busy page can deliver "far" and "near" together.
+        if (!entries.some((entry) => entry.isIntersecting)) return;
         near.disconnect();
         const { initStageWordmark } = await import('../scripts/stage-wordmark');
         void initStageWordmark(stage, canvas);
