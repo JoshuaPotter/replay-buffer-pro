@@ -32,7 +32,7 @@ export const SECTION_LINKS = {
 
 export interface Page {
   slug: string;
-  /** Footer "Explore" link, breadcrumb, and BreadcrumbList name. */
+  /** Name in the docs sidebar, menus, footer and breadcrumb, and the BreadcrumbList name. */
   label: string;
   changefreq: 'weekly' | 'monthly' | 'yearly';
   priority: string;
@@ -40,7 +40,7 @@ export interface Page {
   sources: string[];
 }
 
-/** Content subpages, in footer and sitemap order. */
+/** Content subpages, in sitemap order. */
 export const PAGES: Page[] = [
   { slug: 'usage', label: 'Usage', changefreq: 'monthly', priority: '0.8', sources: ['site/src/content/pages/usage.md', 'site/src/pages/usage.astro'] },
   { slug: 'troubleshooting', label: 'Troubleshooting', changefreq: 'monthly', priority: '0.8', sources: ['site/src/content/pages/troubleshooting.md'] },
@@ -52,6 +52,22 @@ export const PAGES: Page[] = [
   { slug: 'privacy', label: 'Privacy', changefreq: 'yearly', priority: '0.3', sources: ['site/src/content/pages/privacy.md'] },
   { slug: 'changelog', label: 'Changelog', changefreq: 'monthly', priority: '0.6', sources: ['site/src/pages/changelog.astro', 'site/src/content/changelog.md'] },
 ];
+
+/** The docs sidebar's groups, in reading order. Each page listed here gets the docs layout and previous and next links. */
+export const DOCS_GROUPS: { heading: string; slugs: string[] }[] = [
+  { heading: 'Get started', slugs: ['usage', 'obs-replay-buffer-guide'] },
+  { heading: 'Features', slugs: ['custom-filenames', 'obs-websocket', 'integrations'] },
+  { heading: 'Help', slugs: ['troubleshooting'] },
+];
+
+/** Docs pages in reading order. */
+export const DOCS_PAGES: Page[] = DOCS_GROUPS.flatMap(({ slugs }) => slugs.map(pageBySlug));
+
+/** Subpages outside the docs. */
+export const OTHER_PAGES: Page[] = PAGES.filter((page) => !DOCS_PAGES.includes(page));
+
+/** Where a single "Docs" link goes: the first docs page. */
+export const DOCS_LINK = { slug: DOCS_PAGES[0].slug, label: 'Docs' };
 
 export function pageBySlug(slug: string): Page {
   const page = PAGES.find((p) => p.slug === slug);

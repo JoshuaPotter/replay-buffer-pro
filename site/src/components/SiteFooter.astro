@@ -2,7 +2,7 @@
 import StageWordmark from './StageWordmark.astro';
 import Brand from './ui/Brand.astro';
 import ExternalLink from './ui/ExternalLink.astro';
-import { ISSUES_URL, PAGES, RELEASES_URL, REPO_URL, SECTION_LINKS } from '../data/site';
+import { DOCS_LINK, ISSUES_URL, pageBySlug, RELEASES_URL, REPO_URL, SECTION_LINKS } from '../data/site';
 
 interface Props {
   /** Relative path to the site root: '' on the homepage, '../' on subpages. */
@@ -19,6 +19,8 @@ interface FooterLink {
   consent?: boolean;
 }
 
+const pageLink = ({ slug, label }: { slug: string; label: string }): FooterLink => ({ href: `${root}${slug}/`, label });
+
 const columns: { heading: string; links: FooterLink[] }[] = [
   {
     heading: 'Quickstart',
@@ -26,13 +28,13 @@ const columns: { heading: string; links: FooterLink[] }[] = [
   },
   {
     heading: 'Explore',
-    links: PAGES.map((page) => ({ href: `${root}${page.slug}/`, label: page.label })),
+    // The docs sidebar and the mobile menu link the other pages.
+    links: [DOCS_LINK, ...['troubleshooting', 'compare', 'changelog'].map(pageBySlug)].map(pageLink),
   },
   {
     heading: 'Resources',
     links: [
       { href: REPO_URL, label: 'GitHub repository', external: true },
-      { href: `${REPO_URL}#replay-buffer-pro`, label: 'Documentation', external: true },
       { href: RELEASES_URL, label: 'Releases', external: true },
       { href: ISSUES_URL, label: 'Report an issue', external: true },
       { href: `${root}llms.txt`, label: 'llms.txt' },
@@ -42,6 +44,7 @@ const columns: { heading: string; links: FooterLink[] }[] = [
     heading: 'Legal',
     links: [
       { href: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html', label: 'GPL-2.0-or-later', external: true },
+      pageLink(pageBySlug('privacy')),
       { href: '', label: 'Cookie settings', consent: true },
     ],
   },

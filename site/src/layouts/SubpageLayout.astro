@@ -1,9 +1,12 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import DocsShell from '../components/DocsShell.astro';
+import PageHead from '../components/PageHead.astro';
 import SocialMeta from '../components/SocialMeta.astro';
 import JsonLd from '../components/ui/JsonLd.astro';
-import { AUTHOR, SITE_URL, pageBySlug } from '../data/site';
+import { AUTHOR, DOCS_PAGES, SITE_URL, pageBySlug } from '../data/site';
 import { gitDate } from '../lib/repo';
+import type { MarkdownHeading } from 'astro';
 
 interface Props {
   slug: string;
@@ -14,10 +17,13 @@ interface Props {
   lead: string;
   schemaType: 'WebPage' | 'TechArticle';
   datePublished: string;
+  /** The page's headings, for "On this page" in the docs layout. */
+  headings?: MarkdownHeading[];
 }
 
-const { slug, title, description, headline, lead, schemaType, datePublished } = Astro.props;
+const { slug, title, description, headline, lead, schemaType, datePublished, headings = [] } = Astro.props;
 const { label, sources } = pageBySlug(slug);
+const docs = DOCS_PAGES.some((page) => page.slug === slug);
 const url = `${SITE_URL}${slug}/`;
 
 const pageSchema = {
@@ -55,36 +61,15 @@ const breadcrumbSchema = {
     <JsonLd data={breadcrumbSchema} />
   </Fragment>
 
-  <section class="page-head">
-    <div class="container">
-      <nav aria-label="Breadcrumb">
-        <ol class="crumbs">
-          <li><a href="../">Replay Buffer Pro</a></li>
-          <li aria-current="page">{label}</li>
-        </ol>
-      </nav>
-      <h1>{headline}</h1>
-      <p class="hero-lead">{lead}</p>
-    </div>
-  </section>
-
-  <slot />
+  {docs ? (
+    <DocsShell slug={slug} headings={headings}>
+      <PageHead label={label} headline={headline} lead={lead} />
+      <slot />
+    </DocsShell>
+  ) : (
+    <>
+      <PageHead label={label} headline={headline} lead={lead} />
+      <slot />
+    </>
+  )}
 </BaseLayout>
-
-<style>
-  .page-head { padding: clamp(3.5rem, 8vw, 6rem) 0 clamp(1rem, 3vw, 2rem); }
-  .page-head .hero-lead { max-width: 40rem; }
-  .crumbs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin: 0 0 1.5rem;
-    padding: 0;
-    list-style: none;
-    font-size: .8125rem;
-    color: var(--text-faint);
-  }
-  .crumbs li + li::before { content: "/"; margin-right: .5rem; color: var(--gray-500); }
-  .crumbs a { transition: color .15s ease; }
-  .crumbs a:hover { color: var(--text); }
-</style>
