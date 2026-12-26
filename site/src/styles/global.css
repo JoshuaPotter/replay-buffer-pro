@@ -278,11 +278,13 @@ code.click-to-copy:hover svg {
 .prose p + p,
 .prose ul + p,
 .prose ol + p { margin-top: 1rem; }
-/* The first paragraph under a heading is the direct answer */
-.prose h2 + p { color: var(--text); }
-.prose strong { color: var(--text); font-weight: 500; }
+/* White is for headings, the phrase that opens a bullet (lib/prose-plugin.ts), and *emphasis* on what a reader
+   must not miss. Bold marks the names of settings and buttons, which stand out by weight only. */
+.prose strong { font-weight: 500; }
+.prose em { font-style: normal; font-weight: 500; color: var(--text); }
+.prose .lead-in,
+.prose .callout-label { color: var(--text); }
 .prose a { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
-.prose a strong { color: inherit; }
 .prose a:hover { color: var(--text); }
 .prose .heading-link { color: inherit; text-decoration: none; }
 .prose .heading-link::after { content: "#" / ""; margin-left: .375em; color: var(--text-faint); opacity: 0; transition: opacity .15s ease; }

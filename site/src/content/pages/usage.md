@@ -12,7 +12,7 @@ datePublished: "2026-10-06"
 The OBS replay buffer must be turned on and running. Replay Buffer Pro does not capture footage. It trims what OBS saves from the buffer.
 
 1. In OBS **Settings → Output**, tick **Enable Replay Buffer**. In **Advanced** output mode, it is on the **Replay Buffer** tab.
-2. Set the buffer to the longest clip you will want, for example 10 minutes. A clip cannot be longer than the buffer.
+2. Set the buffer to the longest clip you will want, for example 10 minutes. *A clip cannot be longer than the buffer.*
 3. If the same page shows **Maximum Memory**, [raise it to fit that length](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory).
 4. Click **Start Replay Buffer** in OBS's **Controls** dock.
 
@@ -23,7 +23,7 @@ If the option or the button is missing, see [OBS has no Start Replay Buffer butt
 
 ## Ways to save a clip {#ways-to-save}
 
-The dock, hotkeys and obs-websocket all save a clip trimmed to the length you choose. Saves that come from outside the plugin stay at full length.
+The dock, hotkeys and obs-websocket all save a clip trimmed to the length you choose. Saves that come from outside the plugin *stay at full length*.
 
 | Way to save | Best for | Trimmed |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Each save button has its own hotkey.
 
 The same hotkeys are in OBS **Settings → Hotkeys**, listed as **Replay Buffer Pro: Save 30 Seconds** or with your label. Add a second key for a button there.
 
-The **Save Replay Buffer hotkey** on the same page is OBS's own **Save Replay** hotkey. It saves the whole buffer untrimmed. OBS keeps it per profile, so changing it in either place changes both.
+The **Save Replay Buffer hotkey** on the same page is OBS's own **Save Replay** hotkey. It saves the *whole buffer untrimmed*. OBS keeps it per profile, so changing it in either place changes both.
 
 > [!WARNING]
 > On macOS, OBS needs the **Accessibility** permission to see hotkeys while a game is in front. On Linux with Wayland, hotkeys generally don't reach OBS from another window. See [hotkeys don't work in a game](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/#hotkeys-in-games).
@@ -150,7 +150,7 @@ This experimental option writes only the clip to disk, with Replay Buffer Pro 1.
 File names stay the same.
 
 > [!WARNING]
-> Leave it off if you can't afford to lose a clip, or if another tool moves or processes your replays when OBS reports a save.
+> *Leave it off if you can't afford to lose a clip*, or if another tool moves or processes your replays when OBS reports a save.
 
 ### Tradeoffs {#in-memory-tradeoffs}
 
@@ -177,7 +177,7 @@ These still save through OBS:
 
 ## While a clip is saving {#while-saving}
 
-You can save again right away, but wait for the status bar message before you quit OBS.
+You can save again right away, but *wait for the status bar message before you quit OBS*.
 
 ### Saving twice {#save-twice}
 

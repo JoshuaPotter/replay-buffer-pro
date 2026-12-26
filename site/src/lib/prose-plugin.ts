@@ -14,7 +14,7 @@ const CALLOUT = /^\[!(NOTE|TIP|WARNING)\]\s*/;
  * Renders Markdown with the site's components and link rules: tables become .table-wrap > table.compare
  * with row headers, fenced code becomes a .surface code panel (labelled by the fence's title="…"), site links
  * become relative (every Markdown page sits one level below the root) and other links open in a new tab.
- * Alerts become callouts, and h2 and h3 headings with a written `{#id}` link to themselves.
+ * Alerts become callouts, the bold phrase that opens a bullet is marked as its lead-in, and h2 and h3 headings with a written `{#id}` link to themselves.
  */
 export const prosePlugin = defineHastPlugin({
   name: 'replay-buffer-pro-prose',
@@ -38,6 +38,15 @@ export const prosePlugin = defineHastPlugin({
         if (typeof id !== 'string' || node.children.some((child) => isElement(child, 'a'))) return;
         const link: Element = { type: 'element', tagName: 'a', properties: { href: `#${id}`, className: ['heading-link'] }, children: node.children };
         ctx.replaceNode(node, { ...node, children: [link] });
+      },
+    },
+    {
+      // The bold phrase that opens a bullet names it, unlike bold text further in or in a numbered step.
+      filter: ['li'],
+      visit(node, ctx) {
+        const first = node.children.find((child) => child.type !== 'text' || child.value.trim());
+        if (!isElement(first, 'strong') || !isElement(ctx.parent(node), 'ul')) return;
+        ctx.setProperty(first, 'className', ['lead-in']);
       },
     },
     {

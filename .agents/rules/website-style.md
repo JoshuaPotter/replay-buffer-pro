@@ -71,6 +71,7 @@ Short declarative sentences. Sentence-case headings. No emoji, no superlatives. 
 Docs pages are for scanning:
 - Use short topic headings (`Where clips go`) with the answer in the first sentence. Group related topics as `h3` under one `h2`, and give every heading an `{#id}`. When you rename a heading, keep its old id. The replay buffer guide keeps question headings, because people search for those questions.
 - Write anything done in order as a numbered list, one action per step. Use a table to look something up, and bullets that open with a bold phrase for a set of facts.
+- White text is for headings, the bold phrase that opens a bullet, and `*emphasis*`. Use emphasis only for what a reader must not miss, such as losing a file, and at most once per section. Bold marks the names of settings, buttons and menus, which stay muted and stand out by weight.
 - Keep paragraphs to three sentences or so. Move a condition or warning that interrupts the steps into a callout, and use no more than one or two per section.
 
 Give each question one page that answers it in full, and link to it from the others instead of repeating it. On that page, put what the reader needs first, then numbered steps, then limits. State a limit or tradeoff next to the feature it belongs to, with its number and what to do about it.

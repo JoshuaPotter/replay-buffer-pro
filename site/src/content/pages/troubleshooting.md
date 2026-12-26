@@ -62,7 +62,7 @@ Every save writes one `TRIM VERDICT` line to the OBS log, with the reason a clip
 2. Search for `TRIM VERDICT` and find the line for your clip.
 3. Look up its `reason` below.
 
-A failed trim keeps the full-length file. A line with `mode=memory` is a clip [written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips), which has no full-length file to fall back on. `end_offset=` shows how long a save waited behind an earlier one.
+*A failed trim keeps the full-length file.* A line with `mode=memory` is a clip [written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips), which has no full-length file to fall back on. `end_offset=` shows how long a save waited behind an earlier one.
 
 ### The log says skipped {#skipped}
 

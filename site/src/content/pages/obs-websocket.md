@@ -74,7 +74,7 @@ Send `duration` as a number of seconds or as text in any of these forms. Case an
 
 ## Responses and errors {#responses}
 
-The plugin answers as soon as the save starts or is refused. The obs-websocket request itself still succeeds when `accepted` is `false`, so check that field.
+The plugin answers as soon as the save starts or is refused. The obs-websocket request itself *still succeeds when `accepted` is `false`*, so check that field.
 
 ### Accepted {#accepted}
 
