@@ -1,11 +1,11 @@
 import { clock, effect, frame, sampler, surface, target as offscreen } from 'vgpu';
 import type { Frame } from 'vgpu';
 import { heroGpu } from './hero-gpu';
-import lightShader from './release-pill-light.wgsl';
+import cloudShader from './release-pill-clouds.wgsl';
 import pillShader from './release-pill.wgsl';
 import { visibleLoop } from './visible-loop';
 
-const LIGHT_TEXEL = 2; // CSS px per texel of the light pass
+const CLOUD_TEXEL = 2; // CSS px per texel of the clouds pass
 
 // The lamp's scale (its em) next to the button's height. The footer's letters are 0.72em tall, so
 // this gives the lamp the size next to the button that it has there next to a letter.
@@ -14,7 +14,8 @@ const LAMP_EM = 1 / 0.72;
 const NEAR = 1.5;
 
 // Draws the hero's release button in the glass of the footer's wordmark, with an unseen lamp
-// scaled down to it. The canvas lies behind the label and reaches past the button, for the rays.
+// scaled down to it. The canvas lies behind the label and reaches a little past the button, for
+// the light along its outline.
 export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasElement): Promise<void> {
   let gpu;
   try {
@@ -24,12 +25,12 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
   }
 
   const target = surface(gpu, canvas, { autoResize: false, clearColor: [0, 0, 0, 0] });
-  const lightMap = offscreen(gpu, { size: [1, 1], format: 'rg16float', label: 'release-pill-light' });
+  const cloudMap = offscreen(gpu, { size: [1, 1], format: 'r8unorm', label: 'release-pill-clouds' });
   const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
   const params = { size: [1, 1], pill: [0, 0, 1, 1], lamp: [0, 0], em: 1, page: [0, 0], time: 0, dpr: 1 };
-  const light = effect(gpu, lightShader, { label: 'release-pill-light', set: { params } });
-  const glass = effect(gpu, pillShader, { label: 'release-pill', set: { params, linear, lightMap } });
-  await Promise.all([light.compile(lightMap), glass.compile(target)]);
+  const sky = effect(gpu, cloudShader, { label: 'release-pill-clouds', set: { params } });
+  const glass = effect(gpu, pillShader, { label: 'release-pill', set: { params, linear, cloudMap } });
+  await Promise.all([sky.compile(cloudMap), glass.compile(target)]);
 
   // The button's box in the canvas and the canvas's device pixels per CSS px, as last fitted.
   let left = 0;
@@ -39,7 +40,7 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
   let dpr = 0;
   let maxDpr = 2;
   let stale = true; // set when the button may have changed size
-  let lightTime = -Infinity; // when the light was last drawn
+  let cloudTime = -Infinity; // when the clouds were last drawn
   let glassTime = -Infinity; // and the glass
   const fit = () => {
     const ratio = Math.min(Math.max(devicePixelRatio, 1), maxDpr);
@@ -50,7 +51,7 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
     [left, top, width, height] = [button.left - box.left, button.top - box.top, button.width, button.height];
     dpr = ratio;
     target.resize([Math.round(box.width * ratio), Math.round(box.height * ratio)]);
-    lightMap.resize([Math.ceil(box.width / LIGHT_TEXEL), Math.ceil(box.height / LIGHT_TEXEL)]);
+    cloudMap.resize([Math.ceil(box.width / CLOUD_TEXEL), Math.ceil(box.height / CLOUD_TEXEL)]);
     const params = {
       size: [box.width, box.height],
       pill: [left, top, width, height],
@@ -58,9 +59,9 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
       page: [box.left + scrollX, box.top + scrollY],
       dpr: ratio,
     };
-    light.set({ params });
+    sky.set({ params });
     glass.set({ params });
-    lightTime = glassTime = -Infinity;
+    cloudTime = glassTime = -Infinity;
   };
 
   // Lamp position across the button, 0..1 each way, resting where the footer's does.
@@ -71,11 +72,11 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
   const draw = (f: Frame, t: number) => {
     const at = [left + lamp.x * width, top + lamp.y * height];
     glassTime = t;
-    // The rays are soft and the clouds slow, so about 30 updates a second are enough.
-    if (t - lightTime > 0.025) {
-      lightTime = t;
-      light.set({ params: { lamp: at, time: t } });
-      f.pass(lightMap, light);
+    // The clouds drift slowly, so about 30 updates a second are enough.
+    if (t - cloudTime > 0.025) {
+      cloudTime = t;
+      sky.set({ params: { time: t } });
+      f.pass(cloudMap, sky);
     }
     glass.set({ params: { lamp: at, time: t } });
     f.pass(target, glass);
@@ -89,7 +90,7 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
     new ResizeObserver(() => frame(gpu, (f) => {
       stale = true;
       fit();
-      lightTime = -Infinity;
+      cloudTime = -Infinity;
       draw(f, 2.5);
     })).observe(pill);
     ready();
