@@ -35,7 +35,7 @@ Then follow the [install steps](https://joshuapotter.github.io/replay-buffer-pro
 
 ### Documentation
 
-To set up the replay buffer and save your first clip, start with the [**usage guide**](https://joshuapotter.github.io/replay-buffer-pro/usage/). If something isn't working, see [troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/).
+To set up the replay buffer and save your first clip, start with the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/). If something isn't working, see [troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/).
 
 ### Contributing
 
