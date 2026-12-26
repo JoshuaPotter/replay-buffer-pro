@@ -42,9 +42,12 @@ Clips are saved next to OBS's replays with `_trimmed` added to the name, or with
 ### From Release
 
 **Windows:**
-1. Download the latest `.zip` release
-2. Extract the ZIP file
-3. Copy the `replay-buffer-pro` folder to `%ALLUSERSPROFILE%\obs-studio\plugins\` (typically `C:\ProgramData\obs-studio\plugins\`)
+1. Download the latest `-setup.exe` release
+2. Close OBS and run it
+
+**Note:** If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+
+To install by hand instead, download the `.zip`, extract it, and copy the `replay-buffer-pro` folder to `%ALLUSERSPROFILE%\obs-studio\plugins\` (typically `C:\ProgramData\obs-studio\plugins\`). For portable OBS, copy it to the `data\plugins\` folder inside your OBS folder.
 
 **macOS:**
 1. Download the latest `.pkg` release (universal: arm64 + x86_64)
@@ -65,12 +68,12 @@ Clips are saved next to OBS's replays with `_trimmed` added to the name, or with
 
 ### Update
 
-Quit OBS, then install the new release the same way. On Windows, replace the old `replay-buffer-pro` folder. Buttons and hotkeys are kept. When updating from 1.4.0 or older on Windows, also delete the old `replay-buffer-pro.dll` from `C:\Program Files\obs-studio\obs-plugins\64bit\`.
+Quit OBS, then install the new release the same way. On Windows, the installer replaces any older version, including one copied from the `.zip`. If you use the `.zip`, replace the old `replay-buffer-pro` folder. Buttons and hotkeys are kept. When updating from 1.4.0 or older with the `.zip`, also delete the old `replay-buffer-pro.dll` from `C:\Program Files\obs-studio\obs-plugins\64bit\`.
 
 ### Uninstall
 
 1. Quit OBS Studio.
-2. Delete the plugin: `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\` on Windows, or `~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin` on macOS. On Linux, run `sudo apt remove replay-buffer-pro`, or `flatpak uninstall com.obsproject.Studio.Plugin.ReplayBufferPro` for the Flatpak bundle.
+2. On Windows, remove **Replay Buffer Pro** in **Settings → Apps → Installed apps**, or delete `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\` if you copied it from the `.zip`. On macOS, delete `~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin`. On Linux, run `sudo apt remove replay-buffer-pro`, or `flatpak uninstall com.obsproject.Studio.Plugin.ReplayBufferPro` for the Flatpak bundle.
 3. Optionally, delete its settings (hotkey bindings and button durations): `%APPDATA%\obs-studio\plugin_config\replay-buffer-pro\` on Windows, `~/Library/Application Support/obs-studio/plugin_config/replay-buffer-pro/` on macOS, or `~/.config/obs-studio/plugin_config/replay-buffer-pro/` on Linux (`~/.var/app/com.obsproject.Studio/config/obs-studio/plugin_config/replay-buffer-pro/` with Flatpak OBS).
 
 ## Building from Source
@@ -160,7 +163,7 @@ Update the version in `buildspec.json`, then run:
 cmake --preset windows-x64
 cmake --build build_x64 --config RelWithDebInfo --target prepare_release
 ```
-This creates `build_x64/releases/<version>/replay-buffer-pro-windows-x64.zip`.
+This creates `build_x64/releases/<version>/replay-buffer-pro-windows-x64.zip`. The installer is built only in GitHub Actions, by `.github/scripts/Package-Windows.ps1` with [Inno Setup](https://jrsoftware.org/isinfo.php).
 
 ### Release (macOS)
 
@@ -176,7 +179,7 @@ This creates `release/replay-buffer-pro-<version>-x86_64-ubuntu<release>-linux-g
 
 ### CI / GitHub Actions
 
-Pushing a semver tag (e.g., `1.4.0`) to `main`/`master` triggers the GitHub Actions workflow, which builds the plugin for Windows, macOS, Ubuntu 24.04 and 26.04 and Flatpak OBS and creates a draft GitHub release with all artifacts attached (Windows `.zip`, macOS `.pkg`, Ubuntu 24.04 and 26.04 `.deb`s with their `-dbgsym.ddeb`s, the `.flatpak` bundle, and a source `.tar.xz`).
+Pushing a semver tag (e.g., `1.4.0`) to `main`/`master` triggers the GitHub Actions workflow, which builds the plugin for Windows, macOS, Ubuntu 24.04 and 26.04 and Flatpak OBS and creates a draft GitHub release with all artifacts attached (Windows installer and `.zip`, macOS `.pkg`, Ubuntu 24.04 and 26.04 `.deb`s with their `-dbgsym.ddeb`s, the `.flatpak` bundle, and a source `.tar.xz`).
 
 ### Project Structure
 

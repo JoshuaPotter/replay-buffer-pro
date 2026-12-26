@@ -26,8 +26,10 @@ sed -e "s/@VERSION@/${version}/g" -e "s/@OBS@/${obs}/g" -e "s/@MACOS@/${macos}/g
 ## Installation
 
 **Windows**
-1. Download `replay-buffer-pro-@VERSION@-windows-x64.zip`.
-2. Close OBS, extract the ZIP, and copy the `replay-buffer-pro` folder into `%ALLUSERSPROFILE%\obs-studio\plugins\` (typically `C:\ProgramData\obs-studio\plugins\`), overwriting the existing install.
+1. Download `replay-buffer-pro-@VERSION@-windows-x64-setup.exe`.
+2. Close OBS and run it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+
+To install by hand, or into portable OBS, use `replay-buffer-pro-@VERSION@-windows-x64.zip`: extract it and copy the `replay-buffer-pro` folder into `%ALLUSERSPROFILE%\obs-studio\plugins\`, or into `data\plugins\` inside a portable OBS folder, overwriting the existing install.
 
 **macOS**
 1. Download `replay-buffer-pro-@VERSION@-macos-universal.pkg`.

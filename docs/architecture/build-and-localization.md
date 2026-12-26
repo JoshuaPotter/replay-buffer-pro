@@ -150,6 +150,24 @@ The plugin DLL embeds a VERSIONINFO resource (`cmake/windows/resources/resource.
 
 `cmake --build build_x64 --target prepare_release --config RelWithDebInfo` creates a release zip at `build_x64/releases/<version>/replay-buffer-pro-windows-x64.zip` with the standard OBS plugin directory structure. This target is Windows-only; macOS packaging is handled by the CI `package-macos` script.
 
+### Windows packaging
+
+Windows packaging is performed by `.github/scripts/Package-Windows.ps1` (CI only). It produces:
+- `replay-buffer-pro-<version>-windows-x64.zip` — the plugin folder, for copying by hand or into portable OBS
+- `replay-buffer-pro-<version>-windows-x64-setup.exe` — the installer, built from `cmake/windows/resources/installer.iss` with the Inno Setup preinstalled on GitHub's Windows runners
+
+The script passes the metadata from `buildspec.json` to Inno Setup. The installer:
+- installs to `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\` as administrator, with no folder choice, and first removes the `bin` and `data` folders of an older version there
+- removes the 1.4.0 DLL and data from inside the OBS folder, because OBS would load both copies
+- asks the user to close OBS (it checks OBS's `OBSStudioCore` mutex) and never closes it itself, because it may be recording; a silent install fails instead. Portable OBS uses another mutex and is not detected
+- warns when OBS is missing or older than the major.minor version in `buildspec.json`, and lets the user continue; a silent install continues
+- keeps its uninstaller in `C:\Program Files\Replay Buffer Pro\`, because standard users can add files under ProgramData and the uninstaller runs elevated
+- keeps the plugin's settings on uninstall unless the user chooses to delete them
+
+`.github/scripts/Test-WindowsInstaller.ps1` runs after packaging in every Windows build. It installs over a fake older version, reinstalls and uninstalls, and checks the files after each step.
+
+The installer is not code signed, so Windows SmartScreen warns about it.
+
 ### macOS packaging
 
 macOS packaging is performed by `.github/scripts/package-macos` (CI only). It produces:
@@ -171,7 +189,7 @@ The source `.tar.xz` holds the whole checkout minus `.git/`, `.github/`, `build_
 ### CI / GitHub Actions
 
 - **Push to main/develop**: Triggers build for Windows, macOS, Ubuntu 24.04 and 26.04 and the Flatpak bundle, uploads artifacts.
-- **Semver tag push** (e.g. `1.4.0`, `1.5.0-beta1`): Triggers build + creates a draft GitHub release with the Windows zip, macOS `.pkg`, Ubuntu 24.04 and 26.04 `.deb`s and their `-dbgsym.ddeb`s, the `.flatpak` bundle, and the source `.tar.xz` attached with checksums. The `flatpak-build` job runs `tools/flatpak/build-bundle.sh` in Flathub's build image (`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-<version>`, privileged for bubblewrap) on the source `.tar.xz` the 26.04 Ubuntu job uploaded, so the bundle is built from the same tarball the release carries.
+- **Semver tag push** (e.g. `1.4.0`, `1.5.0-beta1`): Triggers build + creates a draft GitHub release with the Windows installer and zip, macOS `.pkg`, Ubuntu 24.04 and 26.04 `.deb`s and their `-dbgsym.ddeb`s, the `.flatpak` bundle, and the source `.tar.xz` attached with checksums. The `flatpak-build` job runs `tools/flatpak/build-bundle.sh` in Flathub's build image (`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-<version>`, privileged for bubblewrap) on the source `.tar.xz` the 26.04 Ubuntu job uploaded, so the bundle is built from the same tarball the release carries.
 - **Pull requests**: Triggers the same builds to validate the PR.
 - **Website**: a push to `main` that touches `site/**` or `buildspec.json` builds `site/` with Astro and deploys GitHub Pages. Pull requests touching the same paths run a build-only Site Check. The site is a separate Node project (Node version in `site/.nvmrc`); it reads the plugin version from `buildspec.json` and page dates from git history at build time, so the deploy checks out full history.
 
@@ -204,7 +222,8 @@ Workflow files:
 - `.github/actions/package-plugin/action.yaml` — composite packaging action (Windows, macOS and Ubuntu)
 - `.github/actions/setup-macos-codesigning/action.yaml` — keychain + certificate setup for macOS codesigning
 - `.github/scripts/Build-Windows.ps1` — PowerShell build script
-- `.github/scripts/Package-Windows.ps1` — PowerShell packaging script
+- `.github/scripts/Package-Windows.ps1` — PowerShell packaging script (`.zip` and installer)
+- `.github/scripts/Test-WindowsInstaller.ps1` — installs, updates and uninstalls the packaged plugin on the runner
 - `.github/scripts/build-macos` — Zsh build script (configures with `macos-ci` preset, builds via xcodebuild)
 - `.github/scripts/package-macos` — Zsh packaging script (tar.xz archive or .pkg installer)
 - `.github/scripts/.Brewfile` — Homebrew dependencies for macOS CI runner (coreutils, cmake, jq, xcbeautify)
