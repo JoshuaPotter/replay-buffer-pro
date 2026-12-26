@@ -1,7 +1,8 @@
 ---
 // The interactive OBS dock on the homepage. scripts/plugin-demo.ts sets the save buttons
 // from the properties modal (opened by the footer gear) and shows toasts when they are
-// clicked. Every slot is rendered; the button count shows or hides them.
+// clicked. Every slot is rendered; the button count shows or hides them. The dock's titles are
+// not headings, because they are part of a picture of the plugin, not of the page's outline.
 import ChevronDown from '../icons/chevron-down.svg';
 import ChevronUp from '../icons/chevron-up.svg';
 import Close from '../icons/close.svg';
@@ -21,7 +22,7 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
 
     <div class="plugin-body">
       <div class="plugin-section">
-        <h3 class="plugin-section-title">Replay Buffer Properties</h3>
+        <div class="plugin-section-title">Replay Buffer Properties</div>
 
         <div class="buffer-length-container">
           <label class="buffer-length-label" for="buffer-length-input">Maximum Replay Buffer Length</label>
@@ -45,7 +46,7 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
       </div>
 
       <div class="plugin-section">
-        <h3 class="plugin-section-title">Save Clips</h3>
+        <div class="plugin-section-title">Save Clips</div>
 
         <div class="clip-buttons-grid">
           {saveButtonSlots.map(({ label }, i) => (
@@ -72,7 +73,7 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
   </div>
 
   <!-- Properties modal (panel-scoped), the Save Buttons page of the real window -->
-  <div id="properties-modal" class="demo-modal-overlay" aria-hidden="true">
+  <div id="properties-modal" class="demo-modal-overlay" inert>
     <div class="demo-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="demo-modal-header">
         <span id="modal-title" class="demo-modal-title">Replay Buffer Pro Properties</span>
@@ -194,6 +195,7 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
     color: #d4d8de;
     margin: 0 0 0.75rem 0;
     letter-spacing: 0.00625rem;
+    line-height: 1.1;
   }
   /* Buffer Length Number Input Styles */
   .buffer-length-container {
@@ -248,26 +250,34 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
     flex-direction: column;
     margin-left: 0.125rem;
   }
+  /* The arrows look 1rem by 0.75rem, but each can be clicked over 1.5rem square (at least 24px):
+     the padding reaches past the field, and the negative margins keep it out of the layout. */
   .buffer-number-step {
     background: none;
+    background-clip: content-box;
     border: none;
     color: #9aa7b2;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1rem;
-    height: 0.75rem;
-    padding: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.75rem -0.25rem 0;
+    padding: 0.75rem 0.25rem 0;
     cursor: pointer;
     border-radius: 0.125rem;
     transition: background 0.15s ease, color 0.15s ease;
   }
+  .buffer-number-step:last-child {
+    margin: 0 -0.25rem -0.75rem;
+    padding: 0 0.25rem 0.75rem;
+  }
   .buffer-number-step:hover {
-    background: #4a505c;
+    background-color: #4a505c;
     color: #c4cdd6;
   }
   .buffer-number-step:active {
-    background: #565d6a;
+    background-color: #565d6a;
   }
   /* Clip Buttons Grid */
   .clip-buttons-grid {
@@ -534,7 +544,7 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
   .demo-modal-unit {
     font-size: 0.6875rem;
     font-weight: 500;
-    color: #9aa7b2;
+    color: #b4bec9;
     white-space: nowrap;
   }
   .demo-modal-footer {

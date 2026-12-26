@@ -121,7 +121,8 @@ function initializePropertiesModal() {
       updatePlaceholder(i);
     });
     showRows(buttons.length);
-    modal.setAttribute('aria-hidden', 'false');
+    modal.inert = false;
+    if (panel) panel.inert = true;
 
     // Recede the panel first, then reveal the modal after a beat
     // so the push-back is visible before focus shifts to the card.
@@ -134,8 +135,11 @@ function initializePropertiesModal() {
 
   function closeModal() {
     modal.classList.remove('show');
-    modal.setAttribute('aria-hidden', 'true');
-    if (panel) panel.classList.remove('panel-recessed');
+    modal.inert = true;
+    if (panel) {
+      panel.inert = false;
+      panel.classList.remove('panel-recessed');
+    }
     openBtn!.focus();
   }
 
@@ -279,6 +283,7 @@ const adjectives = ['excellent', 'impressive', 'unstoppable', 'dominating', 'mon
     toastContainer = document.createElement('div');
     toastContainer.id = 'toast-container';
     toastContainer.className = 'toast-container';
+    toastContainer.setAttribute('role', 'status');
     document.body.appendChild(toastContainer);
   }
   const toasts = toastContainer;
