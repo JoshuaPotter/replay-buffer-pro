@@ -1,0 +1,36 @@
+name: Installer trial
+on:
+  push:
+    branches: [chore/installer-trial]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the released plugin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.12.0 -p '*windows-x64.zip' -O plugin.zip
+          Expand-Archive plugin.zip release/RelWithDebInfo
+          Get-ChildItem release -Recurse | % FullName
+      - name: Package
+        run: .github/scripts/Package-Windows.ps1
+      - name: Test
+        run: .github/scripts/Test-WindowsInstaller.ps1
+      - name: Real OBS and screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/trial.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial
+          path: |
+            shots
+            release/*.exe
