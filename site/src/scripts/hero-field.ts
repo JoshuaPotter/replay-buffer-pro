@@ -1,7 +1,8 @@
-import { clock, effect, frame, init, surface, target as offscreen } from 'vgpu';
+import { clock, effect, frame, surface, target as offscreen } from 'vgpu';
 import type { Frame } from 'vgpu';
 import dotsShader from './hero-dots.wgsl';
 import heroFieldShader from './hero-field.wgsl';
+import { heroGpu } from './hero-gpu';
 import { visibleLoop } from './visible-loop';
 
 // The dot grid's cell size and rotation. Must match CELL and ANGLE in halftone.wgsl.
@@ -54,7 +55,7 @@ export async function initHeroField(
 ): Promise<void> {
   let gpu;
   try {
-    gpu = await init({ powerPreference: 'low-power' });
+    gpu = await heroGpu();
   } catch {
     return;
   }
