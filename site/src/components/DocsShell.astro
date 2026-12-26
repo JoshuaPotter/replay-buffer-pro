@@ -76,7 +76,8 @@ const updatedText = new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-US',
 <style>
   .docs { display: grid; grid-template-columns: minmax(0, 1fr); }
   .docs-side { display: none; }
-  .docs-main { padding: 1.5rem 0 clamp(3.5rem, 8vw, 6rem); }
+  /* One width for text, callouts, tables, code and cards, so their edges line up: about 75 characters a line. */
+  .docs-main { max-width: 40rem; padding: 1.5rem 0 clamp(3.5rem, 8vw, 6rem); }
 
   /* The page's own sections sit in the middle column, so they drop the full-page gutters and spacing. */
   .docs-main :global(.container) { padding: 0; }
@@ -92,9 +93,6 @@ const updatedText = new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-US',
     letter-spacing: -0.035em;
   }
 
-  /* Shorter lines than the full-width pages: about 70 characters. Tables and code use the whole column. */
-  .docs-main :global(.prose > :not(.table-wrap, .surface)) { max-width: 37rem; }
-  .docs-main :global(.prose > .surface) { max-width: none; }
   .docs-main :global(.prose h2) { margin-top: 3.25rem; font-size: clamp(1.375rem, 2.6vw, 1.625rem); }
   .docs-main :global(.prose > h2:first-child) { margin-top: 0; }
   /* The numbers have to fit in the narrow column, and two-column tables on a phone. */
