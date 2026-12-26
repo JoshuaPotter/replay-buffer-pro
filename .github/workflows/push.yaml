@@ -77,7 +77,7 @@ jobs:
           commit_hash="${GITHUB_SHA:0:9}"
 
           # Collect Windows, macOS, Ubuntu, Flatpak and source artifacts
-          windows_candidates=(*-windows-x64-${commit_hash}/*.@(zip))
+          windows_candidates=(*-windows-x64-${commit_hash}/*.@(zip|exe))
           macos_candidates=(*-macos-universal-${commit_hash}/*.@(tar.xz|pkg))
           ubuntu_candidates=(*-ubuntu-24.04-x86_64-${commit_hash}/*.@(tar.xz|deb|ddeb) *-ubuntu-26.04-x86_64-${commit_hash}/*.@(tar.xz|deb|ddeb))
           source_candidates=(*-sources-${commit_hash}/*.@(tar.xz))
@@ -95,7 +95,7 @@ jobs:
           shopt -s extglob
 
           echo "### Checksums" > ${{ github.workspace }}/CHECKSUMS.txt
-          for file in ${{ github.workspace }}/@(*.zip|*.tar.xz|*.pkg|*.deb|*.ddeb|*.flatpak); do
+          for file in ${{ github.workspace }}/@(*.exe|*.zip|*.tar.xz|*.pkg|*.deb|*.ddeb|*.flatpak); do
             echo "    ${file##*/}: $(sha256sum "${file}" | cut -d " " -f 1)" >> ${{ github.workspace }}/CHECKSUMS.txt
           done
 
@@ -110,6 +110,7 @@ jobs:
           name: ${{ needs.build-project.outputs.pluginName }} ${{ steps.check.outputs.version }}
           body_path: ${{ github.workspace }}/CHECKSUMS.txt
           files: |
+            ${{ github.workspace }}/*.exe
             ${{ github.workspace }}/*.zip
             ${{ github.workspace }}/*.tar.xz
             ${{ github.workspace }}/*.pkg

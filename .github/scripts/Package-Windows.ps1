@@ -53,6 +53,7 @@ function Package {
         ErrorAction = 'SilentlyContinue'
         Path = @(
             "${ProjectRoot}/release/${ProductName}-*-windows-*.zip"
+            "${ProjectRoot}/release/${ProductName}-*-windows-*.exe"
         )
     }
 
@@ -71,6 +72,27 @@ function Package {
         Verbose = ($Env:CI -ne $null)
     }
     Compress-Archive -Force @CompressArgs
+    Log-Group
+
+    Log-Group "Building the ${ProductName} installer..."
+    # Preinstalled on GitHub's Windows runners
+    $InnoSetup = "${Env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+    $ObsVersion = [version] $BuildSpec.dependencies.'obs-studio'.version
+    $InnoArgs = @(
+        '/Qp'
+        "/DName=${ProductName}"
+        "/DDisplayName=$($BuildSpec.displayName)"
+        "/DVersion=${ProductVersion}"
+        "/DPublisher=$($BuildSpec.author)"
+        "/DWebsite=$($BuildSpec.website)"
+        "/DMinObsMajor=$($ObsVersion.Major)"
+        "/DMinObsMinor=$($ObsVersion.Minor)"
+        "/DSourceDir=${ProjectRoot}\release\${Configuration}\${ProductName}"
+        "/DOutputDir=${ProjectRoot}\release"
+        "/DOutputName=${OutputName}-setup"
+        "${ProjectRoot}/cmake/windows/resources/installer.iss"
+    )
+    Invoke-External $InnoSetup @InnoArgs
     Log-Group
 }
 
