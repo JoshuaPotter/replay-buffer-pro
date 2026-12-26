@@ -104,7 +104,7 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, sheenAt: vec2f,
   return SILVER * (0.075 + behind + rim * 0.24 + light * lamp.power);
 }
 
-// How the rays off a lit outline are gathered: a walk from each point toward the lamp that adds up the
+// How the rays off a lit outline are gathered, for the footer's letters: a walk from each point toward the lamp that adds up the
 // outlines on the way. The steps grow with the distance, and the outlines widen and dim to match, so
 // none falls between two steps and shows as a band.
 export const RAY_STEPS = 24;
@@ -140,7 +140,7 @@ export fn rayContrast(rays: f32) -> f32 {
   return pow(rays * 3.25, 1.35) * 0.5;
 }
 
-// The light on and around an edge `d` px away: the rays over a point, and the fine bright line the
+// The light on and around an edge `d` px away: the rays over a point (the button has none), and the fine bright line the
 // lamp draws along the outlines near it.
 export fn edgeLight(lamp: Lamp, p: vec2f, d: f32, rays: f32) -> vec3f {
   var line = 0.0;
