@@ -170,7 +170,9 @@ const label = variant === 'hero' || variant === 'cta';
     document.querySelectorAll<HTMLAnchorElement>('[data-download-split] [data-download]').forEach((el) => {
       const matcher = ASSET_MATCHERS[el.dataset.download ?? ''];
       const asset = matcher && release.assets.find((a) => matcher.test(a.name));
-      if (asset) el.href = asset.browser_download_url;
+      if (!asset) return;
+      el.href = asset.browser_download_url;
+      el.dataset.downloadFile = asset.name; // DownloadNext opens for links that have it.
     });
   });
 </script>
