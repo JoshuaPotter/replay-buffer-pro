@@ -3,20 +3,18 @@ import type { Frame, Gpu } from 'vgpu';
 import { glyphField } from './glyph-sdf';
 import type { GlyphField } from './glyph-sdf';
 import cloudShader from './stage-clouds.wgsl';
-import lightShader from './stage-light.wgsl';
 import stageShader from './stage-wordmark.wgsl';
 import { visibleLoop } from './visible-loop';
 import type { Step } from './visible-loop';
 
 const CLOUD_TEXEL = 4; // CSS px per texel of the clouds pass
-const LIGHT_TEXEL = 5; // and of the light pass, which costs more and is softer
 
 // How many times in a row to start again after a failure, and how long a run must last to reset the count.
 const RETRIES = 4;
 const STABLE = 60_000;
 
 // Draws the footer's wordmark as bevelled glass over the hero's particle clouds. An unseen lamp
-// follows the mouse, lights the glass and throws rays off the letters' outlines. The DOM text gives
+// follows the mouse and lights the glass and the letters' outlines. The DOM text gives
 // the letters' size and position, and stays visible if WebGPU isn't available. The browser can take
 // the GPU away at any time (sleep, a driver reset, a crash of its GPU process), so this starts again
 // when it does.
@@ -83,19 +81,14 @@ async function run(
   const target = surface(gpu, canvas, { autoResize: false });
   const cloudMap = offscreen(gpu, { size: [1, 1], format: 'r8unorm', label: 'stage-clouds' });
   const linear = sampler(gpu, { minFilter: 'linear', magFilter: 'linear' });
-  const lightMap = offscreen(gpu, { size: [1, 1], format: 'r16float', label: 'stage-light' });
   const sky = effect(gpu, cloudShader, { label: 'stage-clouds', set: { params: { size: [1, 1], time: 0 } } });
   const letters = { field: [0, 0, 1, 1], shift: [0, 0], split: 0, em: 1 };
-  const beams = effect(gpu, lightShader, {
-    label: 'stage-light',
-    set: { params: { size: [1, 1], lamp: [0, 0] }, letters, linear },
-  });
   const scene = effect(gpu, stageShader, {
     label: 'stage',
-    set: { params: { size: [1, 1], lamp: [0, 0], time: 0, dpr: 1 }, letters, linear, cloudMap, lightMap },
+    set: { params: { size: [1, 1], lamp: [0, 0], time: 0, dpr: 1 }, letters, linear, cloudMap },
   });
 
-  const [field] = await Promise.all([baking, sky.compile(cloudMap), beams.compile(lightMap), scene.compile(target)]);
+  const [field] = await Promise.all([baking, sky.compile(cloudMap), scene.compile(target)]);
   if (signal.aborted) return;
   const upload = (label: string, format: GPUTextureFormat, data: Uint16Array<ArrayBuffer>) => {
     const map = texture(gpu, { kind: '2d', size: [field.width, field.height], format, usage: ['texture_binding', 'copy_dst'], label });
@@ -103,7 +96,6 @@ async function run(
     return map;
   };
   const glyphs = upload('wordmark', 'r16float', field.data);
-  beams.set({ glyphs });
   scene.set({ glyphs, slopes: upload('wordmark-slopes', 'rg16float', field.slopes) });
 
   // The field follows the first line, and `shift` is how far the last one is from where it was baked.
@@ -119,7 +111,6 @@ async function run(
       split: field.split,
       em,
     };
-    beams.set({ letters });
     scene.set({ letters });
   };
 
@@ -129,8 +120,6 @@ async function run(
   let dpr = 0;
   let maxDpr = 1.5;
   let cloudTime = -Infinity; // when the clouds were last drawn
-  let lightTime = -Infinity; // and the rays
-  let lit = [0, 0]; // where the lamp was then
   // Called before every frame. Reading the size forces layout, so the canvas keeps up with the page
   // within the same frame.
   const fit = () => {
@@ -141,10 +130,8 @@ async function run(
     [width, height, dpr] = [w, h, ratio];
     target.resize([Math.round(w * ratio), Math.round(h * ratio)]);
     cloudMap.resize([Math.ceil(w / CLOUD_TEXEL), Math.ceil(h / CLOUD_TEXEL)]);
-    lightMap.resize([Math.ceil(w / LIGHT_TEXEL), Math.ceil(h / LIGHT_TEXEL)]);
     sky.set({ params: { size: [w, h] } });
-    cloudTime = lightTime = -Infinity;
-    beams.set({ params: { size: [w, h] } });
+    cloudTime = -Infinity;
     scene.set({ params: { size: [w, h], dpr: ratio } });
     place();
   };
@@ -156,21 +143,12 @@ async function run(
 
   const draw = (f: Frame, t: number) => {
     // The clouds drift slowly, so about 30 updates a second are enough at any frame rate.
-    const cloudsDue = t - cloudTime > 0.025;
-    if (cloudsDue) {
+    if (t - cloudTime > 0.025) {
       cloudTime = t;
       sky.set({ params: { time: t } });
       f.pass(cloudMap, sky);
     }
     const at = [lamp.x * width, lamp.y * height];
-    // The rays take the frames between, so at 60 fps no frame draws both. They only change with the lamp.
-    const moved = lightTime < 0 || Math.hypot(at[0] - lit[0], at[1] - lit[1]) > 0.05;
-    if (moved && (!cloudsDue || t - lightTime > 0.025)) {
-      lightTime = t;
-      lit = at;
-      beams.set({ params: { lamp: at } });
-      f.pass(lightMap, beams);
-    }
     scene.set({ params: { lamp: at, time: t } });
     f.pass(target, scene);
   };

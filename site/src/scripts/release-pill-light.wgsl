@@ -1,5 +1,5 @@
 // What the release button's glass needs that is soft, in its own small pass: the rays the lamp throws
-// off its outline, as stage-light.wgsl does for the footer's letters (red), and the hero's clouds
+// off its outline (red), and the hero's clouds
 // behind it (green). All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
 import { RAY_REACH, RAY_STEPS, rayContrast, rayLight, rayStep } from "./glass.wgsl";
@@ -8,11 +8,10 @@ import { Params, pillField, pillLamp } from "./release-pill-shape.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
 
-// The button is one outline where the wordmark has many, each adding its rays, so its own are stronger.
+// The rays' brightness, set by eye.
 const RAY_GAIN = 1.7;
 
-// The gaps between the footer's letters cut its light into beams. The button has none, so its beam comes
-// from here: one shaft below the lamp and a fainter one opposite, over the soft light all around. `away`
+// An outline this smooth throws an even glow, so the beam's shape comes from here: one shaft below the lamp and a fainter one opposite, over the soft light all around. `away`
 // points from the lamp.
 fn beams(away: vec2f) -> f32 {
   let along = dot(away / max(length(away), 0.001), vec2f(0.46, 0.888));
