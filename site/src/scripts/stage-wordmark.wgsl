@@ -60,7 +60,7 @@ fn particles(p: vec2f) -> vec3f {
 
   // The lamp draws a fine bright line along the outlines near it, and their rays shine on past them,
   // over the glass too but fainter. A little grain keeps the soft light from banding.
-  let lamp = Lamp(params.lamp, letters.em, 1.0);
+  let lamp = Lamp(params.lamp, letters.em, 1.0, 1.0, 1.0);
   let grain = unitFloat(pcg2d(vec2u(p * params.dpr)).x) - 0.5;
   let rays = textureSampleLevel(lightMap, linear, uv, 0.0).r * (1.0 + 0.16 * grain) * mix(1.0, 0.45, inside);
   let light = edgeLight(lamp, p, d, rays) + grain / 255.0;

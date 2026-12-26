@@ -29,6 +29,8 @@ import ExternalLink from './ui/ExternalLink.astro';
     transition: border-color .15s ease, background-color .15s ease;
   }
   .release-pill:hover { border-color: var(--gray-500); background: var(--gray-100); }
+  /* Centres the letters themselves: a line box leaves more room under them than over. */
+  .release-pill span { text-box: trim-both cap alphabetic; }
   .release-pill .release-version { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
   .release-pill :global(svg) { color: var(--text-faint); transition: transform .15s ease; }
   .release-pill:hover :global(svg) { transform: translateX(2px); }

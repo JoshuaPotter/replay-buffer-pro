@@ -12,8 +12,9 @@ export struct Params {
 }
 
 // A letter's strokes only ever show a piece of the lamp's rings. The button is one wide face, which would
-// show them whole behind the label, so there they are nearly gone and only the bevel has them.
-export fn pillLamp(params: Params) -> Lamp { return Lamp(params.lamp, params.em, 0.12); }
+// show them whole behind the label, so there they are nearly gone and only the bevel has them. All its light is
+// calmer too: half the footer's, and less again along the top, which is one long bright edge here.
+export fn pillLamp(params: Params) -> Lamp { return Lamp(params.lamp, params.em, 0.12, 0.5, 0.45); }
 
 // Distance to the button's edge, positive inside, and the direction it grows in.
 export fn pillField(pill: vec4f, p: vec2f) -> vec3f {

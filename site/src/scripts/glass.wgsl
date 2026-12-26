@@ -13,6 +13,8 @@ export struct Lamp {
   at: vec2f,
   em: f32,   // the letters' font size in the footer
   face: f32, // how much of its rings a flat face shows, 0..1; a bevel always bends all of them
+  power: f32, // how strong all the light on the glass is, 1 in the footer
+  top: f32,   // how much of the soft light from overhead there is besides, 1 in the footer
 }
 
 // The glass's surface at a point.
@@ -84,8 +86,8 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, sheenAt: vec2f,
   // Where refracted light and highlight overlap, roll off instead of clipping to white.
   var lit = through * 0.9 + lampSpec * 1.5;
   lit = lit / (1.0 + 0.6 * lit);
-  return SILVER * (0.075 + lit + behind
-    + topSpec * 0.42 + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * (0.24 + 0.5 * ring.y));
+  let light = lit + topSpec * 0.42 * lamp.top + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * 0.5 * ring.y;
+  return SILVER * (0.075 + behind + rim * 0.24 + light * lamp.power);
 }
 
 // How the rays off a lit outline are gathered: a walk from each point toward the lamp that adds up the
@@ -129,5 +131,5 @@ export fn rayContrast(rays: f32) -> f32 {
 export fn edgeLight(lamp: Lamp, p: vec2f, d: f32, rays: f32) -> vec3f {
   var line = 0.0;
   if (abs(d) < 2.5) { line = exp(-d * d * 1.1) * lampReach(lamp, p); }
-  return SILVER * (1.0 - exp(-rays - line * 0.375));
+  return SILVER * (1.0 - exp(-(rays + line * 0.375) * lamp.power));
 }
