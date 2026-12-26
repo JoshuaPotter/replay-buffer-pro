@@ -103,45 +103,17 @@ const updatedText = new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-US',
   .docs-main :global(.compare:not(:has(th:nth-child(3)))) { min-width: 0; }
   .docs-main :global(.compare:not(:has(th:nth-child(3))) td code) { white-space: normal; }
 
-  /* Numbered steps: a circled number, joined by a line. An empty list-style string keeps Safari announcing a list. */
-  .docs-main :global(.prose > ol) {
-    counter-reset: step;
-    gap: 0;
-    margin: 1.5rem 0;
-    padding: 0;
-    list-style-type: "";
-  }
-  .docs-main :global(.prose > ol > li) {
-    position: relative;
-    counter-increment: step;
-    padding: 0 0 1rem 2.5rem;
-  }
-  .docs-main :global(.prose > ol > li::before) {
-    content: counter(step);
-    position: absolute;
-    top: .0625rem;
-    left: 0;
-    display: grid;
-    place-items: center;
-    width: 1.625rem;
-    height: 1.625rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-full);
-    background: var(--bg-raised);
-    font-size: .75rem;
+  /* Numbered steps: quiet numerals in a hanging column, lined up with the bullets' text. */
+  .docs-main :global(.prose > ol) { gap: .75rem; margin: 1.25rem 0; padding-left: 1.5rem; }
+  .docs-main :global(.prose > ol > li) { padding-left: .25rem; }
+  .docs-main :global(.prose > ol > li::marker) {
+    font-size: .875rem;
     font-variant-numeric: tabular-nums;
-    color: var(--text);
+    color: var(--text-faint);
   }
-  .docs-main :global(.prose > ol > li:not(:last-child)::after) {
-    content: "";
-    position: absolute;
-    top: 2rem;
-    bottom: .25rem;
-    left: .8125rem;
-    width: 1px;
-    background: var(--border);
-  }
-  .docs-main :global(.prose > ol > li:last-child) { padding-bottom: 0; }
+  .docs-main :global(.prose > ul) { padding-left: 1.5rem; }
+  .docs-main :global(.prose > ul > li) { padding-left: .25rem; }
+  .docs-main :global(.prose > ul > li::marker) { color: var(--gray-500); }
 
   .docs-updated { margin-top: 2.5rem; font-size: .8125rem; color: var(--text-faint); }
 
