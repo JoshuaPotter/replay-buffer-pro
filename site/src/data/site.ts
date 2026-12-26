@@ -60,6 +60,9 @@ export const DOCS_GROUPS: { heading: string; slugs: string[] }[] = [
   { heading: 'Help', slugs: ['troubleshooting'] },
 ];
 
+/** The heading of a docs page's sidebar group. */
+export const docsGroup = (slug: string) => DOCS_GROUPS.find(({ slugs }) => slugs.includes(slug))?.heading;
+
 /** Docs pages in reading order. */
 export const DOCS_PAGES: Page[] = DOCS_GROUPS.flatMap(({ slugs }) => slugs.map(pageBySlug));
 

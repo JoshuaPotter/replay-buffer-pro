@@ -282,7 +282,14 @@ code.click-to-copy:hover svg {
 .prose h2 + p { color: var(--text); }
 .prose strong { color: var(--text); font-weight: 500; }
 .prose a { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
+.prose a strong { color: inherit; }
 .prose a:hover { color: var(--text); }
+.prose .heading-link { color: inherit; text-decoration: none; }
+.prose .heading-link::after { content: "#" / ""; margin-left: .375em; color: var(--text-faint); opacity: 0; transition: opacity .15s ease; }
+.prose .heading-link:hover::after,
+.prose .heading-link:focus-visible::after { opacity: 1; }
+.prose h3 { margin: 2.25rem 0 .75rem; font-size: 1.1875rem; letter-spacing: -0.02em; }
+.prose h4 { margin: 1.5rem 0 .5rem; font-size: 1rem; }
 .prose ul,
 .prose ol {
   display: flex;
@@ -329,6 +336,20 @@ code.click-to-copy:hover svg {
 .prose .compare td code { white-space: nowrap; }
 .compare a { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
 .compare a:hover { color: var(--text); }
+
+/* Callouts, from > [!NOTE], [!TIP] and [!WARNING] */
+.callout {
+  margin: 1.5rem 0;
+  padding: .875rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg-raised);
+}
+.callout:last-child { margin-bottom: 0; }
+.callout-label { display: block; margin-bottom: .125rem; font-size: .8125rem; }
+.callout-warning { border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+.prose .callout-warning .callout-label { color: var(--amber); }
+.prose .callout p { font-size: .9375rem; line-height: 1.6; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

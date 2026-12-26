@@ -1,5 +1,5 @@
 ---
-// "On this page": links to the page's h2 headings. Its script marks the section being read.
+// "On this page": links to the page's h2 headings, with their h3 headings indented. Its script marks the section being read.
 import type { MarkdownHeading } from 'astro';
 
 interface Props {
@@ -10,7 +10,7 @@ const { headings } = Astro.props;
 ---
 <nav aria-label="On this page" data-docs-toc>
   <ul>
-    {headings.map(({ slug, text }) => <li><a href={`#${slug}`}>{text}</a></li>)}
+    {headings.map(({ depth, slug, text }) => <li class:list={{ nested: depth === 3 }}><a href={`#${slug}`}>{text}</a></li>)}
   </ul>
 </nav>
 
@@ -25,6 +25,7 @@ const { headings } = Astro.props;
     text-wrap: pretty;
     transition: color .15s ease;
   }
+  .nested a { padding-left: 1.5rem; }
   a:hover,
   a[aria-current] { color: var(--text); }
   a:focus-visible { outline-offset: -2px; }
