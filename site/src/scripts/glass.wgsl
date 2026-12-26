@@ -8,11 +8,12 @@ const LAMP = 0.55;      // lamp radius in em
 const INNER = 0.2;      // radius of its inner ring in em
 const LAMP_POWER = 0.315;
 
-// Two rings of light, one inside the other. Everything about the lamp scales with its em.
+// Two rings of light, one inside the other, or a single soft spot. Everything about the lamp scales
+// with its em.
 export struct Lamp {
   at: vec2f,
-  em: f32,   // the letters' font size in the footer
-  face: f32, // how much of its rings a flat face shows, 0..1; a bevel always bends all of them
+  em: f32,    // the letters' font size in the footer
+  spot: bool, // a spot, which leaves the glass one soft highlight where the rings leave several
   power: f32, // how strong all the light on the glass is, 1 in the footer
   top: f32,   // how much of the soft light from overhead there is besides, 1 in the footer
 }
@@ -34,13 +35,14 @@ export fn bevelled(x: f32, inward: vec2f, em: f32) -> Facet {
 }
 
 // The lamp as the glass sees it: a soft ring and the bloom around it, with a fainter inner ring and a
-// glow in the middle, so glass right behind the pointer is lit too. `rings` is how strong the rings are.
-fn lampLight(lamp: Lamp, p: vec2f, rings: f32) -> f32 {
+// glow in the middle, so glass right behind the pointer is lit too. The spot is one pool of light.
+fn lampLight(lamp: Lamp, p: vec2f) -> f32 {
   let r = length(p - lamp.at) / lamp.em;
+  if (lamp.spot) { return LAMP_POWER * (0.6 * exp(-r * r * 2.2) + 0.16 * exp(-r * 1.1)); }
   let d = abs(r - LAMP) / LAMP;
   let i = abs(r - INNER) / LAMP;
-  let outer = rings * 0.95 * exp(-d * d * 60.0) + exp(-d * 7.0) * 0.34 + exp(-d * 1.9) * 0.1;
-  let inner = rings * 0.6 * exp(-i * i * 60.0) + 0.22 * exp(-r * r * 9.0);
+  let outer = 0.95 * exp(-d * d * 60.0) + exp(-d * 7.0) * 0.34 + exp(-d * 1.9) * 0.1;
+  let inner = 0.6 * exp(-i * i * 60.0) + 0.22 * exp(-r * r * 9.0);
   return LAMP_POWER * (outer + inner);
 }
 
@@ -52,7 +54,7 @@ export fn lampReach(lamp: Lamp, p: vec2f) -> f32 {
 }
 
 // The highlight one ring leaves on the glass, and how strongly it reaches this point. A ring is a
-// long curve, so both come from its nearest point.
+// long curve, so both come from its nearest point. The spot is a ring of no radius.
 fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
   let away = p - lamp.at;
   let nearest = lamp.at + away / max(length(away), 0.001) * radius * lamp.em;
@@ -65,18 +67,18 @@ fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
 // crosses the faces it lies, and `behind` is how bright what shows through it is.
 export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, sheenAt: vec2f, time: f32, behind: f32) -> vec3f {
   let n = facet.n;
-  let rings = mix(1.0, lamp.face, facet.x);
   var through: vec3f;
   if (facet.x < 1.0) {
     // Refract the light behind, a little more for blue than for red.
-    through = vec3f(lampLight(lamp, p + facet.bend * 0.88, rings), lampLight(lamp, p + facet.bend, rings), lampLight(lamp, p + facet.bend * 1.12, rings));
+    through = vec3f(lampLight(lamp, p + facet.bend * 0.88), lampLight(lamp, p + facet.bend), lampLight(lamp, p + facet.bend * 1.12));
   } else {
     // The flat faces look straight out and bend nothing, so they need the lamp only once.
-    through = vec3f(lampLight(lamp, p, rings));
+    through = vec3f(lampLight(lamp, p));
   }
 
-  let ring = glint(lamp, p, n, LAMP);
-  let lampSpec = rings * (ring.x + 0.6 * glint(lamp, p, n, INNER).x);
+  let main = glint(lamp, p, n, select(LAMP, 0.0, lamp.spot));
+  var lampSpec = main.x;
+  if (!lamp.spot) { lampSpec += 0.6 * glint(lamp, p, n, INNER).x; }
   // A soft light overhead catches the top edges.
   let topSpec = pow(saturate(dot(n, normalize(vec3f(0.12, -0.75, 0.65)))), 14.0);
   // A slow glint across the faces, like the hero's sheen.
@@ -86,7 +88,7 @@ export fn glassLight(lamp: Lamp, p: vec2f, d: f32, facet: Facet, sheenAt: vec2f,
   // Where refracted light and highlight overlap, roll off instead of clipping to white.
   var lit = through * 0.9 + lampSpec * 1.5;
   lit = lit / (1.0 + 0.6 * lit);
-  let light = lit + topSpec * 0.42 * lamp.top + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * 0.5 * ring.y;
+  let light = lit + topSpec * 0.42 * lamp.top + sheen * (0.08 + 0.3 * (1.0 - facet.x)) + rim * 0.5 * main.y;
   return SILVER * (0.075 + behind + rim * 0.24 + light * lamp.power);
 }
 
