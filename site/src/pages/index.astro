@@ -275,33 +275,41 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
         <button type="button" class="os-tab" role="tab" id="tab-ubuntu" aria-controls="panel-ubuntu" data-os-tab="ubuntu">Ubuntu</button>
       </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" data-os-panel="windows">
-        <li><span class="os-step-text">Download the <code>.zip</code> for Windows (x64).</span></li>
-        <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Extract the <code>.zip</code> and copy the <code>replay-buffer-pro</code> folder into <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\</CopyCode> (typically <CopyCode>C:\ProgramData\obs-studio\plugins\</CopyCode>).</span></li>
-        <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" data-os-panel="windows">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Download the <code>.zip</code> for Windows (x64).</span></li>
+          <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Extract the <code>.zip</code> and copy the <code>replay-buffer-pro</code> folder into <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\</CopyCode> (typically <CopyCode>C:\ProgramData\obs-studio\plugins\</CopyCode>).</span></li>
+          <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
+        </ol>
+      </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" data-os-panel="macos">
-        <li><span class="os-step-text">Download the universal <code>.pkg</code>.</span></li>
-        <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Open the <code>.pkg</code> and follow the installer — it writes to <code>~/Library/Application Support/obs-studio/plugins/</code> automatically. If macOS blocks it as coming from an unidentified developer, Control-click the <code>.pkg</code>, choose <strong>Open</strong>, and confirm.</span></li>
-        <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" data-os-panel="macos">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Download the universal <code>.pkg</code>.</span></li>
+          <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Open the <code>.pkg</code> and follow the installer — it writes to <code>~/Library/Application Support/obs-studio/plugins/</code> automatically. If macOS blocks it as coming from an unidentified developer, Control-click the <code>.pkg</code>, choose <strong>Open</strong>, and confirm.</span></li>
+          <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
+        </ol>
+      </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-os-panel="linux">
-        <li><span class="os-step-text">Use OBS Studio from Flathub, on any x86_64 Linux distribution: <CopyCode>flatpak install flathub com.obsproject.Studio</CopyCode>.</span></li>
-        <li><span class="os-step-text">Download the <code>.flatpak</code> for Linux (x64) and quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Install it from the folder you downloaded it to with <CopyCode>flatpak install --user ./replay-buffer-pro-*-x86_64.flatpak</CopyCode>. Install each new release's <code>.flatpak</code> the same way to update.</span></li>
-        <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-os-panel="linux">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Use OBS Studio from Flathub, on any x86_64 Linux distribution: <CopyCode>flatpak install flathub com.obsproject.Studio</CopyCode>.</span></li>
+          <li><span class="os-step-text">Download the <code>.flatpak</code> for Linux (x64) and quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Install it from the folder you downloaded it to with <CopyCode>flatpak install --user ./replay-buffer-pro-*-x86_64.flatpak</CopyCode>. Install each new release's <code>.flatpak</code> the same way to update.</span></li>
+          <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
+        </ol>
+      </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-ubuntu" aria-labelledby="tab-ubuntu" data-os-panel="ubuntu">
-        <li><span class="os-step-text">Install OBS Studio from its PPA: <CopyCode>sudo add-apt-repository ppa:obsproject/obs-studio</CopyCode>, then <CopyCode>sudo apt install obs-studio</CopyCode>. For the Flatpak version of OBS, follow the Flatpak steps instead.</span></li>
-        <li><span class="os-step-text">Download the <code>.deb</code> for your Ubuntu release (24.04 or 26.04, x64) and quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Install it from the folder you downloaded it to with <CopyCode>sudo apt install ./replay-buffer-pro-*-x86_64-ubuntu24.04-linux-gnu.deb</CopyCode> (or <code>-ubuntu26.04-linux-gnu.deb</code>).</span></li>
-        <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-ubuntu" aria-labelledby="tab-ubuntu" data-os-panel="ubuntu">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Install OBS Studio from its PPA: <CopyCode>sudo add-apt-repository ppa:obsproject/obs-studio</CopyCode>, then <CopyCode>sudo apt install obs-studio</CopyCode>. For the Flatpak version of OBS, follow the Flatpak steps instead.</span></li>
+          <li><span class="os-step-text">Download the <code>.deb</code> for your Ubuntu release (24.04 or 26.04, x64) and quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Install it from the folder you downloaded it to with <CopyCode>sudo apt install ./replay-buffer-pro-*-x86_64-ubuntu24.04-linux-gnu.deb</CopyCode> (or <code>-ubuntu26.04-linux-gnu.deb</code>).</span></li>
+          <li><span class="os-step-text">Restart OBS Studio — the dock is under <strong>Docks → Replay Buffer Pro</strong>.</span></li>
+        </ol>
+      </div>
     </div>
 
     <h3 class="subhead">Then, in OBS Studio</h3>
@@ -325,29 +333,37 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
         <button type="button" class="os-tab" role="tab" id="tab-uninstall-ubuntu" aria-controls="panel-uninstall-ubuntu" data-os-tab="ubuntu">Ubuntu</button>
       </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-uninstall-windows" aria-labelledby="tab-uninstall-windows" data-os-panel="windows">
-        <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Delete <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\</CopyCode> to remove the plugin.</span></li>
-        <li><span class="os-step-text">Optionally, delete <CopyCode>%APPDATA%\obs-studio\plugin_config\replay-buffer-pro\</CopyCode> to remove your hotkeys and button durations too.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-uninstall-windows" aria-labelledby="tab-uninstall-windows" data-os-panel="windows">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Delete <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\</CopyCode> to remove the plugin.</span></li>
+          <li><span class="os-step-text">Optionally, delete <CopyCode>%APPDATA%\obs-studio\plugin_config\replay-buffer-pro\</CopyCode> to remove your hotkeys and button durations too.</span></li>
+        </ol>
+      </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-uninstall-macos" aria-labelledby="tab-uninstall-macos" data-os-panel="macos">
-        <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Delete <CopyCode>~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin</CopyCode> to remove the plugin.</span></li>
-        <li><span class="os-step-text">Optionally, delete <CopyCode>~/Library/Application Support/obs-studio/plugin_config/replay-buffer-pro/</CopyCode> to remove your hotkeys and button durations too.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-uninstall-macos" aria-labelledby="tab-uninstall-macos" data-os-panel="macos">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Delete <CopyCode>~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin</CopyCode> to remove the plugin.</span></li>
+          <li><span class="os-step-text">Optionally, delete <CopyCode>~/Library/Application Support/obs-studio/plugin_config/replay-buffer-pro/</CopyCode> to remove your hotkeys and button durations too.</span></li>
+        </ol>
+      </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-uninstall-linux" aria-labelledby="tab-uninstall-linux" data-os-panel="linux">
-        <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Run <CopyCode>flatpak uninstall com.obsproject.Studio.Plugin.ReplayBufferPro</CopyCode> to remove the plugin.</span></li>
-        <li><span class="os-step-text">Optionally, delete <CopyCode>~/.var/app/com.obsproject.Studio/config/obs-studio/plugin_config/replay-buffer-pro/</CopyCode> to remove your hotkeys and button durations too.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-uninstall-linux" aria-labelledby="tab-uninstall-linux" data-os-panel="linux">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Run <CopyCode>flatpak uninstall com.obsproject.Studio.Plugin.ReplayBufferPro</CopyCode> to remove the plugin.</span></li>
+          <li><span class="os-step-text">Optionally, delete <CopyCode>~/.var/app/com.obsproject.Studio/config/obs-studio/plugin_config/replay-buffer-pro/</CopyCode> to remove your hotkeys and button durations too.</span></li>
+        </ol>
+      </div>
 
-      <ol class="os-tabpanel" role="tabpanel" id="panel-uninstall-ubuntu" aria-labelledby="tab-uninstall-ubuntu" data-os-panel="ubuntu">
-        <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
-        <li><span class="os-step-text">Run <CopyCode>sudo apt remove replay-buffer-pro</CopyCode> to remove the plugin.</span></li>
-        <li><span class="os-step-text">Optionally, delete <CopyCode>~/.config/obs-studio/plugin_config/replay-buffer-pro/</CopyCode> to remove your hotkeys and button durations too.</span></li>
-      </ol>
+      <div role="tabpanel" id="panel-uninstall-ubuntu" aria-labelledby="tab-uninstall-ubuntu" data-os-panel="ubuntu">
+        <ol class="os-steps">
+          <li><span class="os-step-text">Quit OBS Studio completely.</span></li>
+          <li><span class="os-step-text">Run <CopyCode>sudo apt remove replay-buffer-pro</CopyCode> to remove the plugin.</span></li>
+          <li><span class="os-step-text">Optionally, delete <CopyCode>~/.config/obs-studio/plugin_config/replay-buffer-pro/</CopyCode> to remove your hotkeys and button durations too.</span></li>
+        </ol>
+      </div>
     </div>
   </Section>
 
@@ -562,7 +578,7 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
   }
   .os-tab:hover { color: var(--text); }
   .os-tab[aria-selected="true"] { background: var(--gray-300); color: var(--text); }
-  .os-tabpanel,
+  .os-steps,
   .numbered-list {
     counter-reset: step;
     list-style: none;
@@ -572,8 +588,7 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     border-radius: var(--r-xl);
     overflow: hidden;
   }
-  .os-tabpanel[hidden] { display: none; }
-  .os-tabpanel li,
+  .os-steps li,
   .numbered-list li {
     counter-increment: step;
     display: flex;
@@ -585,9 +600,9 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     line-height: 1.6;
     color: var(--text-muted);
   }
-  .os-tabpanel li:last-child,
+  .os-steps li:last-child,
   .numbered-list li:last-child { border-bottom: 0; }
-  .os-tabpanel li::before,
+  .os-steps li::before,
   .numbered-list li::before {
     content: counter(step);
     flex-shrink: 0;
@@ -604,10 +619,10 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     position: relative;
     top: .125rem;
   }
-  .os-tabpanel strong,
+  .os-steps strong,
   .numbered-list strong { color: var(--text); font-weight: 500; }
   /* Long paths and commands wrap instead of being cut off on phones. */
-  .os-tabpanel li > span,
+  .os-steps li > span,
   .numbered-list li > span { min-width: 0; overflow-wrap: anywhere; }
   .numbered-list a,
   .faq-body :global(a) { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
