@@ -2,15 +2,14 @@
 // Inline code that copies its text when clicked (clickToCopy in scripts/utils.js).
 // The text goes in the slot, where backslashes in Windows paths stay literal.
 import Copy from '../../icons/copy.svg';
+import { breakCode } from '../../lib/break-code';
 
-// Paths break after a slash, not at the hyphens inside a folder name, and the last word stays with the icon.
-const [, start, end] = (await Astro.slots.render('default')).trim().match(/^(.*?)([^\\/\s-]*[\\/]?)$/s)!;
-const lines = start.replace(/(?:(?:[A-Z]:|~)[\\/])?[^\\/\s]{3,20}[\\/]/g, (part) => `<span class="nowrap">${part}</span><wbr>`);
+// The icon stays on the line with the last piece of the text.
+const [before, after] = breakCode((await Astro.slots.render('default')).trim(), '|icon|').split('|icon|');
 // No line break before <style>: it would show as a space before the punctuation that follows the code.
 ---
-<code class="click-to-copy"><Fragment set:html={lines} /><span class="nowrap"><Fragment set:html={end} />&nbsp;<span class="copy-icon"><Copy /></span></span></code><style>
+<code class="click-to-copy"><Fragment set:html={before} />&nbsp;<span class="copy-icon"><Copy /></span><Fragment set:html={after} /></code><style>
   .click-to-copy { cursor: pointer; }
-  .click-to-copy :global(.nowrap) { white-space: nowrap; }
   .copy-icon { position: relative; display: inline-block; }
   .click-to-copy :global(svg) { vertical-align: -.125em; }
   .copy-icon::after {

@@ -109,6 +109,8 @@ code {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* Pieces that stay on one line, marked by lib/break-code.ts. */
+code .nowrap { white-space: nowrap; }
 code.click-to-copy:hover svg {
   stroke: #fff;
 }
