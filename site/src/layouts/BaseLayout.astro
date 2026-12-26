@@ -3,6 +3,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import ClosingCta from '../components/ClosingCta.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import ConsentBanner from '../components/ConsentBanner.astro';
+import DownloadNext from '../components/DownloadNext.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -85,5 +86,7 @@ const { title, description, root } = Astro.props;
     <SiteFooter root={root} />
 
     <ConsentBanner root={root} />
+
+    <DownloadNext root={root} />
   </body>
 </html>

@@ -105,10 +105,12 @@ code {
   background: var(--gray-100);
   border: 1px solid var(--border);
   color: var(--gray-1000);
+  /* Code that wraps keeps a whole box on each line. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
-code.click-to-copy svg {
-  margin-left: .25rem;
-}
+/* Pieces that stay on one line, marked by lib/break-code.ts. */
+code .nowrap { white-space: nowrap; }
 code.click-to-copy:hover svg {
   stroke: #fff;
 }

@@ -1,0 +1,131 @@
+---
+import InstallSteps from './InstallSteps.astro';
+import ButtonLink from './ui/ButtonLink.astro';
+import Close from '../icons/close.svg';
+
+// Opens when a visitor clicks a download link that points at a file (see DownloadSplit), and shows
+// the install steps for that file. The page can't tell whether the browser saved the file, blocked
+// it or is asking first, so the text never claims that the download started.
+interface Props {
+  /** Relative path to the site root: '' on the homepage, '../' on subpages. */
+  root: string;
+}
+
+const { root } = Astro.props;
+const platforms = ['windows', 'macos', 'linux', 'ubuntu24', 'ubuntu26'] as const;
+---
+<dialog class="download-next" aria-labelledby="download-next-title" data-download-next>
+  <div class="download-next-inner">
+    <div class="download-next-head">
+      <h2 id="download-next-title" tabindex="-1" autofocus>Next, install the plugin</h2>
+      <button type="button" class="btn btn-icon-only download-next-close" aria-label="Close" data-download-next-close><Close /></button>
+    </div>
+    <p class="download-next-file">
+      Look for <code data-download-next-name></code> in your browser's downloads. Your browser may ask you to approve it first. Not there? <a data-download-next-retry>Try the download again</a>.
+    </p>
+    {platforms.map((platform) => (
+      <div data-download-next-steps={platform} hidden>
+        <InstallSteps platform={platform} downloaded />
+      </div>
+    ))}
+    <div class="download-next-foot">
+      <p>Once it's installed, turn on the replay buffer in OBS Studio.</p>
+      <ButtonLink variant="primary" href={`${root}#setup`} data-download-next-setup>Set up your first clip</ButtonLink>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .download-next {
+    width: min(40rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-xl);
+    background: var(--bg-raised);
+    color: var(--text);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .download-next::backdrop { background: color-mix(in srgb, var(--bg) 72%, transparent); }
+  .download-next[open],
+  .download-next[open]::backdrop { animation: download-next-in .15s ease; }
+  @keyframes download-next-in { from { opacity: 0; } }
+  .download-next-inner { padding: 1.5rem; }
+  .download-next-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .download-next-head h2 { font-size: 1.375rem; letter-spacing: -0.035em; }
+  /* Focus starts on the title so screen readers announce it; it is not a control. */
+  .download-next-head h2:focus { outline: none; }
+  .download-next-close { flex-shrink: 0; margin-right: -.5rem; background: transparent; }
+  .download-next-file {
+    margin: .75rem 0 1.25rem;
+    font-size: .9375rem;
+    color: var(--text-muted);
+    text-wrap: pretty;
+  }
+  .download-next-file code { overflow-wrap: anywhere; }
+  .download-next-file a { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
+  .download-next-file a:hover { color: var(--text); }
+  .download-next-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+  .download-next-foot p { font-size: .875rem; color: var(--text-muted); }
+
+  @media (max-width: 30rem) {
+    .download-next-inner { padding: 1.25rem 1rem; }
+    .download-next-foot > :global(.btn) { width: 100%; }
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-download-next]');
+
+  if (dialog) {
+    const name = dialog.querySelector<HTMLElement>('[data-download-next-name]')!;
+    const retry = dialog.querySelector<HTMLAnchorElement>('[data-download-next-retry]')!;
+    const steps = dialog.querySelectorAll<HTMLElement>('[data-download-next-steps]');
+    let opener: HTMLAnchorElement | null = null;
+    let platform = '';
+
+    // The link keeps its default action, so the browser handles the file as usual. Links without
+    // a file name lead to the release page instead, and leave this page.
+    document.addEventListener('click', (e) => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>('a[data-download-file]');
+      if (!link) return;
+      opener = link;
+      platform = link.dataset.download ?? '';
+      name.textContent = link.dataset.downloadFile ?? '';
+      retry.href = link.href;
+      steps.forEach((el) => { el.hidden = el.dataset.downloadNextSteps !== platform; });
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+
+    dialog.querySelector('[data-download-next-close]')?.addEventListener('click', () => dialog.close());
+    // The dialog has no padding of its own, so a click on it is a click on the backdrop.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    // On the homepage, the steps above the setup section switch to the file's platform too.
+    dialog.querySelector('[data-download-next-setup]')?.addEventListener('click', () => {
+      opener = null;
+      dialog.close();
+      const tab = platform.startsWith('ubuntu') ? 'ubuntu' : platform;
+      document.querySelector<HTMLElement>(`#install [data-os-tab="${tab}"]`)?.click();
+    });
+
+    // A platform picked from the menu is hidden again by now, so focus goes back to the menu's button.
+    dialog.addEventListener('close', () => {
+      const target = opener?.offsetParent
+        ? opener
+        : opener?.closest('[data-download-split]')?.querySelector<HTMLElement>('.download-split-toggle');
+      target?.focus({ preventScroll: true });
+    });
+  }
+</script>
