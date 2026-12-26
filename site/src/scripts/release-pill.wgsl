@@ -2,14 +2,13 @@
 // page, so the light around it comes out transparent. All lengths are CSS px.
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
-import { bevelled, edgeLight, FLAT, glassLight } from "./glass.wgsl";
+import { domed, edgeLight, glassLight } from "./glass.wgsl";
 import { Params, pillField, pillLamp } from "./release-pill-shape.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var linear: sampler;
 @group(0) @binding(2) var lightMap: texture_2d<f32>; // rays and clouds, from release-pill-light.wgsl
 
-const BEVEL = 7.0;        // px; the label starts where it ends
 const LETTER_EM = 200.0;  // the footer's font size on a desktop, to scale its sheen by
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
@@ -30,8 +29,8 @@ const LETTER_EM = 200.0;  // the footer's font size on a desktop, to scale its s
   // Grain only where there is light: on its own it would show as a box around the button.
   colour = max(colour + grain / 255.0 * saturate(colour.g * 64.0), vec3f(0.0));
   if (inside > 0.0) {
-    var facet = FLAT;
-    if (d < BEVEL) { facet = bevelled(saturate(d / BEVEL), field.yz, params.em); }
+    // Curved all the way across: a bevel around a flat face would light the two separately.
+    let facet = domed(saturate(d / (params.pill.w * 0.5)), field.yz, params.em);
     let cloud = textureSampleLevel(lightMap, linear, (p + facet.bend) / params.size, 0.0).g;
     let depth = saturate((p.y - params.pill.y) / params.pill.w);
     let sheenAt = (p - params.pill.xy) * LETTER_EM / params.em;

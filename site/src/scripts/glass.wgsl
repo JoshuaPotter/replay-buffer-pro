@@ -34,6 +34,15 @@ export fn bevelled(x: f32, inward: vec2f, em: f32) -> Facet {
   return Facet(n, -n.xy * em * 0.3, x);
 }
 
+// One curve from the edge to the middle, for glass with no flat face: `x` is 1 only in the middle. It
+// levels out so gently that no line shows where the bend ends, and bends the light little enough that
+// the lamp's pool stays whole across it. Its edge takes less of the sheen, which would sit on it alone.
+export fn domed(x: f32, inward: vec2f, em: f32) -> Facet {
+  let fall = (1.0 - x) * (1.0 - x);
+  let n = normalize(vec3f(-inward * fall * 1.6, 1.0));
+  return Facet(n, -n.xy * em * 0.1, 1.0 - fall * 0.25);
+}
+
 // The lamp as the glass sees it: a soft ring and the bloom around it, with a fainter inner ring and a
 // glow in the middle, so glass right behind the pointer is lit too. The spot is one pool of light.
 fn lampLight(lamp: Lamp, p: vec2f) -> f32 {
@@ -54,13 +63,16 @@ export fn lampReach(lamp: Lamp, p: vec2f) -> f32 {
 }
 
 // The highlight one ring leaves on the glass, and how strongly it reaches this point. A ring is a
-// long curve, so both come from its nearest point. The spot is a ring of no radius.
+// long curve, so both come from its nearest point. The spot is a ring of no radius,
+// and its highlight is wider and fainter, to melt into its pool of light.
 fn glint(lamp: Lamp, p: vec2f, n: vec3f, radius: f32) -> vec2f {
   let away = p - lamp.at;
   let nearest = lamp.at + away / max(length(away), 0.001) * radius * lamp.em;
   let to = vec3f(nearest - p, lamp.em * 0.45);
   let reach = LAMP_POWER / (1.0 + dot(to, to) / (lamp.em * lamp.em * 1.4));
-  return vec2f(pow(saturate(dot(n, normalize(normalize(to) + vec3f(0.0, 0.0, 1.0)))), 48.0) * reach, reach);
+  let facing = saturate(dot(n, normalize(normalize(to) + vec3f(0.0, 0.0, 1.0))));
+  let spec = select(pow(facing, 48.0), 0.5 * pow(facing, 10.0), lamp.spot);
+  return vec2f(spec * reach, reach);
 }
 
 // The glass's colour at `p`, `d` px in from its edge. `sheenAt` is where on the slow glint that
