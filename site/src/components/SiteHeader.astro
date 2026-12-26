@@ -6,7 +6,7 @@ import ExternalLink from './ui/ExternalLink.astro';
 import Close from '../icons/close.svg';
 import GitHub from '../icons/github.svg';
 import Menu from '../icons/menu.svg';
-import { PAGES, REPO_URL, SECTION_LINKS } from '../data/site';
+import { DOCS_LINK, DOCS_PAGES, OTHER_PAGES, REPO_URL, SECTION_LINKS, type Page } from '../data/site';
 
 interface Props {
   /** Relative path to the site root: '' on the homepage, '../' on subpages. */
@@ -18,16 +18,17 @@ const { howItWorks, install, faq } = SECTION_LINKS;
 const nav = [
   { href: `${root}${howItWorks.hash}`, label: howItWorks.label },
   { href: `${root}${install.hash}`, label: install.label },
-  { href: `${root}usage/`, label: 'Usage' },
-  { href: `${root}obs-replay-buffer-guide/`, label: 'Guide' },
+  { href: `${root}${DOCS_LINK.slug}/`, label: DOCS_LINK.label },
   { href: `${root}compare/`, label: 'Compare' },
   { href: `${root}${faq.hash}`, label: faq.label },
 ];
 
-// The mobile menu lists every homepage section and page, grouped like the footer.
+// The mobile menu lists every homepage section and page, so each page is linked from every other one.
+const pageLinks = (pages: Page[]) => pages.map(({ slug, label }) => ({ href: `${root}${slug}/`, label }));
 const menuGroups = [
   { heading: 'Quickstart', links: Object.values(SECTION_LINKS).map(({ hash, label }) => ({ href: `${root}${hash}`, label })) },
-  { heading: 'Explore', links: PAGES.map(({ slug, label }) => ({ href: `${root}${slug}/`, label })) },
+  { heading: 'Docs', links: pageLinks(DOCS_PAGES) },
+  { heading: 'More', links: pageLinks(OTHER_PAGES) },
 ];
 ---
 <div class="header-sentinel" data-header-sentinel aria-hidden="true"></div>

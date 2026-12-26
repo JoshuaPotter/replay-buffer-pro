@@ -28,13 +28,13 @@ integrations:
           href: "https://github.com/JoshuaPotter/replay-buffer-pro/issues/23"
 ---
 
-## Can I use a Stream Deck with Replay Buffer Pro?
+## Can I use a Stream Deck with Replay Buffer Pro? {#can-i-use-a-stream-deck-with-replay-buffer-pro}
 
 Yes. Use the community Stream Deck plugin above, have the Stream Deck press a save button's hotkey, or use any tool that sends a [`SaveClip` request over obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/).
 
 The official Stream Deck OBS Studio plugin's Save Replay Buffer action saves the full buffer without trimming, because the save comes from outside Replay Buffer Pro.
 
-## What do file-organizing tools need to know about the output files?
+## What do file-organizing tools need to know about the output files? {#what-do-file-organizing-tools-need-to-know-about-the-output-files}
 
 Wait for the `<name>_trimmed.<ext>` file next to the original replay. It is complete the moment it appears, because it is written as `.rbp-partial.<ext>` and then renamed. The full-length original is deleted after that, so don't act on it.
 
@@ -43,6 +43,6 @@ Two optional features, both off by default, change this:
 - **[Custom filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/#other-tools)** don't add `_trimmed`. A tool that takes any file ending in `_trimmed` still works if the format ends with it. Smart Replay Mover needs OBS's name plus `_trimmed`, so leave the option off with it.
 - **[Clips written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips)** have no original file, and OBS does not report the save. Tools that wait for OBS's replay-saved event, including obs-websocket's `ReplayBufferSaved`, miss them. Watch the folder instead.
 
-## How do I get my integration listed here?
+## How do I get my integration listed here? {#how-do-i-get-my-integration-listed-here}
 
 Open a thread in [GitHub Discussions](https://github.com/JoshuaPotter/replay-buffer-pro/discussions) with a link to your project, what it does, and which Replay Buffer Pro version you have used it with. Listings are informational and don't imply endorsement or testing.

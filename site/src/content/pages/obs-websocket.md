@@ -7,7 +7,9 @@ schemaType: "TechArticle"
 datePublished: "2026-12-25"
 ---
 
-## Before you start
+## Before you start {#before-you-start}
+
+You need:
 
 - Replay Buffer Pro 1.8.0 or later. The `duration` field needs 1.9.0 or later.
 - The obs-websocket server turned on in OBS, under **Tools → WebSocket Server Settings**.
@@ -46,7 +48,7 @@ const { responseData: clip } = await obs.call('CallVendorRequest', {
   requestData: { duration: '2:00' },
 });
 
-console.log(clip); // { accepted: true, durationSeconds: 120, requestedSeconds: 120, clamped: false }
+console.log(clip.accepted); // true if the save started
 ```
 
 ## Duration formats {#duration-formats}
@@ -60,27 +62,56 @@ Send `duration` as a number of seconds or as text in any of these forms. Case an
 | Hours, minutes and seconds (`h:mm:ss`) | `"1:05:00"` | 3900 |
 | Units, largest first | `"90s"`, `"5m"`, `"1.5h"`, `"1h30m"`, `"5m 22s"`, `"2 min"` | 90, 300, 5400, 5400, 322, 120 |
 
-- A time with one colon is always minutes and seconds, and one with two colons is hours, minutes and seconds. The parts after the first colon are two digits from `00` to `59`, so `5:2` is rejected rather than guessed.
-- Units are `s`, `sec`, `secs`, `second`, `seconds`, `m`, `min`, `mins`, `minute`, `minutes`, `h`, `hr`, `hrs`, `hour` and `hours`. Each unit appears at most once.
-- After rounding, the duration must be from 1 to 21600 seconds (6 hours), so `"0.4"` is rejected and `"0.5"` saves 1 second.
-- Negative numbers, decimal commas (`5,5`), mixed forms (`1:30m`) and ISO 8601 durations (`PT5M`) are rejected.
+### Rules {#duration-rules}
 
-The older `durationSeconds` field still works and accepts only a whole JSON number of seconds. Send `duration` or `durationSeconds`, not both.
+- **Range.** From 1 to 21600 seconds (6 hours) after rounding, so `"0.4"` is rejected and `"0.5"` saves 1 second.
+- **Clock times.** One colon always means minutes and seconds, and two mean hours, minutes and seconds. Every part after the first colon has two digits, from `00` to `59`, so `5:2` is rejected.
+- **Units.** `s`, `m` and `h`, also written `sec`, `secs`, `second`, `seconds`, `min`, `mins`, `minute`, `minutes`, `hr`, `hrs`, `hour` and `hours`. Each unit appears at most once.
+- **Rejected.** Negative numbers, decimal commas (`5,5`), mixed forms (`1:30m`) and ISO 8601 durations (`PT5M`).
+
+> [!NOTE]
+> The older `durationSeconds` field still works and accepts only a whole JSON number of seconds. Send `duration` or `durationSeconds`, not both.
 
 ## Responses and errors {#responses}
 
-The plugin answers as soon as the save starts or is refused. The obs-websocket request itself still succeeds when `accepted` is `false`, so check that field.
+The plugin answers as soon as the save starts or is refused. The obs-websocket request itself *still succeeds when `accepted` is `false`*, so check that field.
 
-| Result | Meaning |
+### Accepted {#accepted}
+
+The save started.
+
+```json title="Response"
+{
+  "accepted": true,
+  "durationSeconds": 120,
+  "requestedSeconds": 120,
+  "clamped": false
+}
+```
+
+| Field | Meaning |
 | --- | --- |
-| `{"accepted": true, ...}` | The save started. `durationSeconds` is the length being saved and `requestedSeconds` is how the plugin read your duration. `clamped` is `true` when the buffer was shorter than requested. |
-| `{"accepted": false, "error": "invalid-duration"}` | Neither or both duration fields were sent, the duration is not in a form above, or it is outside 1 to 21600 seconds. |
-| `{"accepted": false, "error": "buffer-inactive"}` | The replay buffer is not running. |
-| `{"accepted": false, "error": "save-refused"}` | OBS would drop the save, for example because recording is paused. |
-| `{"accepted": false, "error": "unavailable"}` | OBS is shutting down. |
-| `{"accepted": false, "error": "timeout"}` | OBS was busy and did not start the save within 2 seconds. Nothing was saved. |
+| `durationSeconds` | The length being saved |
+| `requestedSeconds` | How the plugin read your duration |
+| `clamped` | `true` when the buffer was shorter than requested, so the whole buffer is saved |
 
-## Limits
+### Refused {#errors}
+
+Nothing was saved. `error` says why.
+
+```json title="Response"
+{ "accepted": false, "error": "buffer-inactive" }
+```
+
+| Error | Meaning |
+| --- | --- |
+| `invalid-duration` | Neither or both duration fields were sent, the duration is not in a form above, or it is outside 1 to 21600 seconds. |
+| `buffer-inactive` | The replay buffer is not running. |
+| `save-refused` | OBS would drop the save, for example because recording is paused. |
+| `unavailable` | OBS is shutting down. |
+| `timeout` | OBS was busy and did not start the save within 2 seconds. |
+
+## Limits {#limits}
 
 - **Accepted does not mean the file exists.** Trimming runs in the background after OBS writes the replay. Wait for the finished file, described in [where clips go](https://joshuapotter.github.io/replay-buffer-pro/usage/#where-clips-go).
 - **No event says when a clip is ready.** Watch the folder instead. With [clips written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips), obs-websocket's own `ReplayBufferSaved` event is not sent either.

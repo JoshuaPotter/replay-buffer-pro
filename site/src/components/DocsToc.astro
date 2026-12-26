@@ -1,0 +1,66 @@
+---
+// "On this page": links to the page's h2 headings, with their h3 headings indented. Its script marks the section being read.
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+---
+<nav aria-label="On this page" data-docs-toc>
+  <ul>
+    {headings.map(({ depth, slug, text }) => <li class:list={{ nested: depth === 3 }}><a href={`#${slug}`}>{text}</a></li>)}
+  </ul>
+</nav>
+
+<style>
+  ul { margin: 0; padding: 0; list-style: none; }
+  a {
+    display: block;
+    padding: .3125rem .75rem;
+    font-size: .8125rem;
+    line-height: 1.45;
+    color: var(--text-faint);
+    text-wrap: pretty;
+    transition: color .15s ease;
+  }
+  .nested a { padding-left: 1.5rem; }
+  a:hover,
+  a[aria-current] { color: var(--text); }
+  a:focus-visible { outline-offset: -2px; }
+</style>
+
+<script>
+  const tocs = [...document.querySelectorAll<HTMLElement>('[data-docs-toc]')];
+  const headings = [...new Set(tocs.flatMap((toc) => [...toc.querySelectorAll('a')].map((a) => a.hash.slice(1))))]
+    .map((id) => document.getElementById(id))
+    .filter((el) => el !== null);
+
+  // A followed link leaves its heading at the page's scroll padding, so the line sits a little below that.
+  const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 24;
+
+  const markCurrent = () => {
+    const current = headings.findLast((heading) => heading.getBoundingClientRect().top < line);
+    for (const toc of tocs) {
+      for (const link of toc.querySelectorAll('a')) {
+        if (link.hash.slice(1) !== current?.id) {
+          link.removeAttribute('aria-current');
+          continue;
+        }
+        link.setAttribute('aria-current', 'location');
+        // Keep it in view when the list itself scrolls. scrollIntoView could interrupt the page's own scroll.
+        const box = toc.closest<HTMLElement>('[data-docs-scroll]');
+        if (!box) continue;
+        const outer = box.getBoundingClientRect();
+        const inner = link.getBoundingClientRect();
+        if (inner.top < outer.top) box.scrollTop -= outer.top - inner.top;
+        else if (inner.bottom > outer.bottom) box.scrollTop += inner.bottom - outer.bottom;
+      }
+    }
+  };
+
+  // Runs only as a heading crosses the line (partly or fully), not on every scroll event.
+  const observer = new IntersectionObserver(markCurrent, { rootMargin: `-${line}px 0px 0px`, threshold: [0, 1] });
+  headings.forEach((heading) => observer.observe(heading));
+</script>

@@ -1,0 +1,210 @@
+---
+/**
+ * The docs layout around a page: the sidebar, "On this page" and previous and next links.
+ * Below 60rem the sidebar becomes a disclosure above the page, and below 75rem so does "On this page".
+ * Both forms are in the HTML and CSS shows one, so neither needs a script.
+ */
+import type { MarkdownHeading } from 'astro';
+import DocsNav from './DocsNav.astro';
+import DocsToc from './DocsToc.astro';
+import CodeCopy from './CodeCopy.astro';
+import Caret from '../icons/caret.svg';
+import { DOCS_PAGES, docsGroup } from '../data/site';
+import { gitDate } from '../lib/repo';
+
+interface Props {
+  slug: string;
+  headings: MarkdownHeading[];
+}
+
+const { slug } = Astro.props;
+const headings = Astro.props.headings.filter(({ depth }) => depth === 2 || depth === 3);
+const index = DOCS_PAGES.findIndex((page) => page.slug === slug);
+const pager = [
+  { rel: 'prev', label: 'Previous', page: DOCS_PAGES[index - 1] },
+  { rel: 'next', label: 'Next', page: DOCS_PAGES[index + 1] },
+].filter(({ page }) => page);
+
+const { label: current, sources } = DOCS_PAGES[index];
+const group = docsGroup(slug);
+const updated = gitDate(sources);
+const updatedText = new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' });
+---
+<div class="container docs">
+  <div class="docs-side docs-sidebar">
+    <DocsNav slug={slug} />
+  </div>
+
+  <div class="docs-main">
+    <div class="docs-menus">
+      <details class="docs-menu-pages">
+        {/* Names where you are, so it needs no title of its own and stands in for the breadcrumb. */}
+        <summary aria-label={`Docs pages: ${group} / ${current}`}>
+          <span><span class="docs-menu-group">{group} /</span> {current}</span>
+          <Caret class="caret" />
+        </summary>
+        <div class="docs-menu-body"><DocsNav slug={slug} /></div>
+      </details>
+      <details>
+        <summary>On this page <Caret class="caret" /></summary>
+        <div class="docs-menu-body"><DocsToc headings={headings} /></div>
+      </details>
+    </div>
+
+    <slot />
+
+    <p class="docs-updated">Last updated <time datetime={updated}>{updatedText}</time></p>
+
+    <nav class="docs-pager" aria-label="Previous and next page">
+      {pager.map(({ rel, label, page }) => (
+        <a href={`../${page.slug}/`} rel={rel} class={`docs-pager-${rel}`}>
+          <span>{label}</span>
+          {page.label}
+        </a>
+      ))}
+    </nav>
+  </div>
+
+  <div class="docs-side docs-toc" data-docs-scroll>
+    <p>On this page</p>
+    <DocsToc headings={headings} />
+  </div>
+</div>
+
+<CodeCopy />
+
+<style>
+  .docs { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .docs-side { display: none; }
+  .docs-main { padding: 1.5rem 0 clamp(3.5rem, 8vw, 6rem); }
+
+  /* The page's own sections sit in the middle column, so they drop the full-page gutters and spacing. */
+  .docs-main :global(.container) { padding: 0; }
+  .docs-main :global(.section) { padding: 1.5rem 0; }
+  .docs-main :global(.page-head) { padding: 2rem 0 1rem; }
+  .docs-main :global(h1) {
+    font-size: clamp(2rem, 4.5vw, 2.75rem);
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+  }
+  .docs-main :global(.section-intro h2) {
+    font-size: clamp(1.375rem, 2.6vw, 1.75rem);
+    letter-spacing: -0.035em;
+  }
+
+  /* Shorter lines than the full-width pages: about 70 characters. Tables and code use the whole column. */
+  .docs-main :global(.prose > :not(.table-wrap, .surface)) { max-width: 37rem; }
+  .docs-main :global(.prose > .surface) { max-width: none; }
+  .docs-main :global(.prose h2) { margin-top: 3.25rem; font-size: clamp(1.375rem, 2.6vw, 1.625rem); }
+  .docs-main :global(.prose > h2:first-child) { margin-top: 0; }
+  /* The numbers have to fit in the narrow column, and two-column tables on a phone. */
+  .docs-main :global(.compare th),
+  .docs-main :global(.compare td) { padding: .75rem 1rem; line-height: 1.55; }
+  .docs-main :global(.compare:not(:has(th:nth-child(3)))) { min-width: 0; }
+  .docs-main :global(.compare:not(:has(th:nth-child(3))) td code) { white-space: normal; }
+
+  /* Numbered steps: quiet numerals in a hanging column, lined up with the bullets' text. */
+  .docs-main :global(.prose > ol) { gap: .75rem; margin: 1.25rem 0; padding-left: 1.5rem; }
+  .docs-main :global(.prose > ol > li) { padding-left: .25rem; }
+  .docs-main :global(.prose > ol > li::marker) {
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-faint);
+  }
+  .docs-main :global(.prose > ul) { padding-left: 1.5rem; }
+  .docs-main :global(.prose > ul > li) { padding-left: .25rem; }
+  .docs-main :global(.prose > ul > li::marker) { color: var(--gray-500); }
+
+  .docs-updated { margin-top: 2.5rem; font-size: .8125rem; color: var(--text-faint); }
+
+  .docs-menus {
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    background: var(--bg-raised);
+    overflow: hidden;
+  }
+  .docs-menus details + details { border-top: 1px solid var(--border); }
+  .docs-menus summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .75rem 1rem;
+    font-size: .875rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .docs-menu-group { color: var(--text-faint); }
+  .docs-menus summary::-webkit-details-marker { display: none; }
+  .docs-menus summary:focus-visible { outline-offset: -2px; border-radius: var(--r-xl); }
+  .docs-menus summary :global(.caret) { color: var(--text-faint); transition: transform .15s ease; }
+  .docs-menus details[open] summary :global(.caret) { transform: rotate(180deg); }
+  .docs-menu-body { padding: .25rem .25rem 1rem; }
+
+  .docs-pager {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .docs-pager a {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    font-size: .9375rem;
+    font-weight: 500;
+    transition: border-color .15s ease;
+  }
+  .docs-pager a:hover { border-color: var(--gray-500); }
+  .docs-pager a:focus-visible { border-radius: var(--r-xl); }
+  .docs-pager span {
+    display: block;
+    margin-bottom: .125rem;
+    font-size: .8125rem;
+    font-weight: 400;
+    color: var(--text-faint);
+  }
+  .docs-pager-next { text-align: right; }
+
+  @media (max-width: 59.9375rem) {
+    .docs-main :global(.page-head nav) { display: none; }
+  }
+
+  @media (min-width: 48rem) {
+    .docs-pager { grid-template-columns: repeat(2, 1fr); }
+    .docs-pager-next { grid-column: 2; }
+  }
+
+  @media (min-width: 60rem) {
+    .docs { grid-template-columns: 13rem minmax(0, 1fr); gap: 3rem; }
+    .docs-menu-pages { display: none; }
+    .docs-menus details + details { border-top: 0; }
+    .docs-sidebar { display: block; }
+    .docs-side {
+      position: sticky;
+      top: var(--header-h);
+      align-self: start;
+      max-height: calc(100dvh - var(--header-h));
+      padding: 2.5rem 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+    /* Lines the group names up with the page's left edge. */
+    .docs-sidebar { margin-left: -.75rem; }
+  }
+
+  @media (min-width: 75rem) {
+    .docs { grid-template-columns: 13rem minmax(0, 1fr) 13rem; }
+    .docs-menus { display: none; }
+    .docs-main { padding-top: 0; }
+    .docs-main :global(.page-head) { padding-top: 2.5rem; }
+    .docs-toc { display: block; }
+    .docs-toc p {
+      margin-bottom: .375rem;
+      padding: 0 .75rem;
+      font-size: .8125rem;
+      font-weight: 500;
+    }
+  }
+</style>
