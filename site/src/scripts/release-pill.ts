@@ -13,7 +13,7 @@ const LAMP_EM = 1 / 0.72;
 // How near the button the mouse has to be for the lamp to follow it, in em. Beyond, the glass would go dark.
 const NEAR = 1.5;
 
-// Draws the hero's release button in the glass of the footer's wordmark, with the same unseen lamp
+// Draws the hero's release button in the glass of the footer's wordmark, with an unseen lamp
 // scaled down to it. The canvas lies behind the label and reaches past the button, for the rays.
 export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasElement): Promise<void> {
   let gpu;
