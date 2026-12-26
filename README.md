@@ -6,9 +6,11 @@
 
 Replay Buffer Pro is a free OBS Studio plugin that saves the last 15 seconds, 5 minutes or any other length of your replay buffer, with a button and a hotkey for each length. Clips are cut without re-encoding, so they keep their original quality.
 
-OBS Studio's built-in replay buffer always saves its full length. With this plugin you keep one long buffer, for example 10 minutes, and choose how much of it to save each time, like "Save Recent Gameplay" on PlayStation and Xbox.
-
 **[Website](https://joshuapotter.github.io/replay-buffer-pro/)** · **[Usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/)** · **[Troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/)** · **[Download](https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest)**
+
+https://github.com/user-attachments/assets/08f0ff10-c7ad-4180-8858-b6b12369bc02
+
+OBS Studio's built-in replay buffer always saves its full length. With this plugin you keep one long buffer, for example 10 minutes, and choose how much of it to save each time, like "Save Recent Gameplay" on PlayStation and Xbox.
 
 | | Requirements |
 | --- | --- |
