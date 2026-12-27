@@ -18,7 +18,7 @@ Custom filenames need Replay Buffer Pro 1.12.0 or later and are off by default.
 Clearing the field brings the default format back.
 
 > [!WARNING]
-> If another tool moves or renames your clips, read [other tools](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/#other-tools) first. It may stop finding them.
+> If another tool moves or renames your clips, read [other tools](https://replaybufferpro.joshuapotter.net/custom-filenames/#other-tools) first. It may stop finding them.
 
 ## Example formats {#examples}
 

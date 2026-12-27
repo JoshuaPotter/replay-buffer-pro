@@ -48,7 +48,7 @@ Use `##` headings in this order, and include only the ones that have content:
 
 - **Headline:** bold and in sentence case. It names the benefit, or the fixed symptom in the words a user would use. Examples: "No more freeze when restarting obs-websocket", "Clips end when you press save", "Save clips from other apps", "Flexible durations for `SaveClip`". Don't put a period inside the bold.
 - **Em dash:** use a spaced em dash (` — `), then continue the sentence in lowercase unless the next word is a proper noun or code, as 1.8.0 to 1.9.0 do.
-- **Explanation:** say what was wrong or missing, what happens now, and where the limits are. Give exact numbers and API shapes, and show a minimal example for an API (`{"durationSeconds": 120}`). When an API changes, say what stays compatible ("`durationSeconds` works exactly as before."). For long detail, link the usage guide section instead of listing everything: "See the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/#duration-formats) for every accepted form."
+- **Explanation:** say what was wrong or missing, what happens now, and where the limits are. Give exact numbers and API shapes, and show a minimal example for an API (`{"durationSeconds": 120}`). When an API changes, say what stays compatible ("`durationSeconds` works exactly as before."). For long detail, link the usage guide section instead of listing everything: "See the [usage guide](https://replaybufferpro.joshuapotter.net/usage/#duration-formats) for every accepted form."
 - **Credit:** put it after the explanation, before the link.
   - A PR from someone other than the maintainer (author association not `OWNER`): "Thanks @Lyelt!"
   - An issue someone else opened: "Suggested by MillerTKG in [#58](https://github.com/JoshuaPotter/replay-buffer-pro/issues/58)." or "Reported by … in …". Write the login without `@`.
@@ -72,7 +72,7 @@ Minor release (1.9.0):
 Replay Buffer Pro 1.9.0 lets obs-websocket clients write clip durations the way their tools show them.
 
 ## Core
-- **Flexible durations for `SaveClip`** — a new `duration` field accepts seconds (`120` or `"120"`), clock times (`"5:22"`, `"1:05:00"`) or units (`"90s"`, `"1.5h"`, `"1h30m"`). Fractions round to the nearest second, so timer output like `"5:22.6"` can be sent as is. `durationSeconds` works exactly as before. See the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/#duration-formats) for every accepted form. Suggested by MillerTKG in [#58](https://github.com/JoshuaPotter/replay-buffer-pro/issues/58). ([#59](https://github.com/JoshuaPotter/replay-buffer-pro/pull/59))
+- **Flexible durations for `SaveClip`** — a new `duration` field accepts seconds (`120` or `"120"`), clock times (`"5:22"`, `"1:05:00"`) or units (`"90s"`, `"1.5h"`, `"1h30m"`). Fractions round to the nearest second, so timer output like `"5:22.6"` can be sent as is. `durationSeconds` works exactly as before. See the [usage guide](https://replaybufferpro.joshuapotter.net/usage/#duration-formats) for every accepted form. Suggested by MillerTKG in [#58](https://github.com/JoshuaPotter/replay-buffer-pro/issues/58). ([#59](https://github.com/JoshuaPotter/replay-buffer-pro/pull/59))
 - **See how your duration was read** — accepted responses now include `requestedSeconds`, so a client can check the parsed value even when the save is clamped to the buffer.
 ```
 
