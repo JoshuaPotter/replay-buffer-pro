@@ -13,13 +13,13 @@ The OBS replay buffer must be turned on and running. Replay Buffer Pro does not 
 
 1. In OBS **Settings → Output**, tick **Enable Replay Buffer**. In **Advanced** output mode, it is on the **Replay Buffer** tab.
 2. Set the buffer to the longest clip you will want, for example 10 minutes. *A clip cannot be longer than the buffer.*
-3. If the same page shows **Maximum Memory**, [raise it to fit that length](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory).
+3. If the same page shows **Maximum Memory**, [raise it to fit that length](https://replaybufferpro.joshuapotter.net/usage/#maximum-memory).
 4. Click **Start Replay Buffer** in OBS's **Controls** dock.
 
 > [!TIP]
 > To start the buffer with every stream, turn on **Settings → General → Automatically start replay buffer when streaming**.
 
-If the option or the button is missing, see [OBS has no Start Replay Buffer button](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/#no-start-button).
+If the option or the button is missing, see [OBS has no Start Replay Buffer button](https://replaybufferpro.joshuapotter.net/troubleshooting/#no-start-button).
 
 ## Ways to save a clip {#ways-to-save}
 
@@ -27,9 +27,9 @@ The dock, hotkeys and obs-websocket all save a clip trimmed to the length you ch
 
 | Way to save | Best for | Trimmed |
 | --- | --- | --- |
-| [Dock buttons](https://joshuapotter.github.io/replay-buffer-pro/usage/#dock) | Saving while OBS is in front | Yes |
-| [Hotkeys](https://joshuapotter.github.io/replay-buffer-pro/usage/#hotkeys) | Saving from inside a game | Yes |
-| [obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/) | Stream Deck plugins, scripts and other apps | Yes |
+| [Dock buttons](https://replaybufferpro.joshuapotter.net/usage/#dock) | Saving while OBS is in front | Yes |
+| [Hotkeys](https://replaybufferpro.joshuapotter.net/usage/#hotkeys) | Saving from inside a game | Yes |
+| [obs-websocket](https://replaybufferpro.joshuapotter.net/obs-websocket/) | Stream Deck plugins, scripts and other apps | Yes |
 | **Save Replay Buffer** button | Keeping the whole buffer | No |
 | OBS's own Save Replay hotkey, tray menu or `SaveReplayBuffer` request | Saving without the plugin | No |
 
@@ -40,7 +40,7 @@ The dock, hotkeys and obs-websocket all save a clip trimmed to the length you ch
 
 Open **Docks → Replay Buffer Pro** in OBS Studio.
 
-- **Maximum Replay Buffer Length** sets the buffer from 1 second to 6 hours. It is the same setting as in OBS **Settings → Output**, and is locked while the buffer is running. It does not change OBS's [**Maximum Memory**](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory).
+- **Maximum Replay Buffer Length** sets the buffer from 1 second to 6 hours. It is the same setting as in OBS **Settings → Output**, and is locked while the buffer is running. It does not change OBS's [**Maximum Memory**](https://replaybufferpro.joshuapotter.net/usage/#maximum-memory).
 - **Save Clips** has a button for each length. A button is disabled when the buffer is shorter than its duration.
 - **Save Replay Buffer** saves the whole buffer without trimming.
 - **The gear button** opens **Replay Buffer Pro Properties**. So does **Tools → Replay Buffer Pro Properties**.
@@ -59,21 +59,21 @@ The same hotkeys are in OBS **Settings → Hotkeys**, listed as **Replay Buffer 
 The **Save Replay Buffer hotkey** on the same page is OBS's own **Save Replay** hotkey. It saves the *whole buffer untrimmed*. OBS keeps it per profile, so changing it in either place changes both.
 
 > [!WARNING]
-> On macOS, OBS needs the **Accessibility** permission to see hotkeys while a game is in front. On Linux with Wayland, hotkeys generally don't reach OBS from another window. See [hotkeys don't work in a game](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/#hotkeys-in-games).
+> On macOS, OBS needs the **Accessibility** permission to see hotkeys while a game is in front. On Linux with Wayland, hotkeys generally don't reach OBS from another window. See [hotkeys don't work in a game](https://replaybufferpro.joshuapotter.net/troubleshooting/#hotkeys-in-games).
 
 ### obs-websocket {#obs-websocket}
 
-Send a `CallVendorRequest` with vendor `replay-buffer-pro`, request `SaveClip` and data such as `{"duration": "2:00"}`. It works from any obs-websocket v5 client, with Replay Buffer Pro 1.8.0 or later. See [save clips over obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/) for examples, responses and errors.
+Send a `CallVendorRequest` with vendor `replay-buffer-pro`, request `SaveClip` and data such as `{"duration": "2:00"}`. It works from any obs-websocket v5 client, with Replay Buffer Pro 1.8.0 or later. See [save clips over obs-websocket](https://replaybufferpro.joshuapotter.net/obs-websocket/) for examples, responses and errors.
 
 #### Duration formats {#duration-formats}
 
-`duration` takes seconds (`120`), clock times (`"5:22"`, `"1:05:00"`) or units (`"90s"`, `"1h30m"`), from 1 second to 6 hours. See [every accepted form](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/#duration-formats).
+`duration` takes seconds (`120`), clock times (`"5:22"`, `"1:05:00"`) or units (`"90s"`, `"1h30m"`), from 1 second to 6 hours. See [every accepted form](https://replaybufferpro.joshuapotter.net/obs-websocket/#duration-formats).
 
 ### Stream Deck and other tools {#can-i-use-a-stream-deck-or-other-tools}
 
 A Stream Deck can save trimmed clips in two ways:
 
-- **obs-websocket.** Use a tool that sends `SaveClip`, such as the [community Stream Deck plugin](https://joshuapotter.github.io/replay-buffer-pro/integrations/). It needs no hotkeys.
+- **obs-websocket.** Use a tool that sends `SaveClip`, such as the [community Stream Deck plugin](https://replaybufferpro.joshuapotter.net/integrations/). It needs no hotkeys.
 - **Hotkeys.** Have the Stream Deck send the key you set for a save button.
 
 The official Stream Deck OBS Studio plugin's **Save Replay Buffer** action saves the full buffer without trimming, because it does not go through Replay Buffer Pro.
@@ -105,7 +105,7 @@ Replay 2026-08-14 21-04-33_trimmed.mkv
 
 ### Custom filenames {#custom-filenames}
 
-With Replay Buffer Pro 1.12.0 or later, you can name clips after the game, the scene and the time. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties**. Window titles work on Windows only. See [custom clip filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/) for setup, every token and how it works with other tools.
+With Replay Buffer Pro 1.12.0 or later, you can name clips after the game, the scene and the time. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties**. Window titles work on Windows only. See [custom clip filenames](https://replaybufferpro.joshuapotter.net/custom-filenames/) for setup, every token and how it works with other tools.
 
 ## Why a clip is shorter or longer {#length}
 
@@ -192,8 +192,8 @@ Clips written from memory don't wait for each other. Each press saves its own cl
 Wait for the message in OBS's status bar, such as **Replay Buffer Pro: saved last 30 Seconds**. When OBS closes, the plugin finishes the clip it is writing and drops the ones still waiting:
 
 - **Waiting to be trimmed.** The clip stays on disk at full length.
-- **Waiting to be [written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips).** The clip is lost.
+- **Waiting to be [written from memory](https://replaybufferpro.joshuapotter.net/usage/#in-memory-clips).** The clip is lost.
 
 ## Get help {#help}
 
-See [troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/) for missing docks, disabled buttons, untrimmed clips and what each log message means.
+See [troubleshooting](https://replaybufferpro.joshuapotter.net/troubleshooting/) for missing docks, disabled buttons, untrimmed clips and what each log message means.

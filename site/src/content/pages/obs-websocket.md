@@ -13,7 +13,7 @@ You need:
 
 - Replay Buffer Pro 1.8.0 or later. The `duration` field needs 1.9.0 or later.
 - The obs-websocket server turned on in OBS, under **Tools → WebSocket Server Settings**.
-- The [replay buffer running](https://joshuapotter.github.io/replay-buffer-pro/usage/#before-you-start), with recording not paused.
+- The [replay buffer running](https://replaybufferpro.joshuapotter.net/usage/#before-you-start), with recording not paused.
 
 ## Send a SaveClip request {#save-clip}
 
@@ -113,8 +113,8 @@ Nothing was saved. `error` says why.
 
 ## Limits {#limits}
 
-- **Accepted does not mean the file exists.** Trimming runs in the background after OBS writes the replay. Wait for the finished file, described in [where clips go](https://joshuapotter.github.io/replay-buffer-pro/usage/#where-clips-go).
-- **No event says when a clip is ready.** Watch the folder instead. With [clips written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips), obs-websocket's own `ReplayBufferSaved` event is not sent either.
+- **Accepted does not mean the file exists.** Trimming runs in the background after OBS writes the replay. Wait for the finished file, described in [where clips go](https://replaybufferpro.joshuapotter.net/usage/#where-clips-go).
+- **No event says when a clip is ready.** Watch the folder instead. With [clips written from memory](https://replaybufferpro.joshuapotter.net/usage/#in-memory-clips), obs-websocket's own `ReplayBufferSaved` event is not sent either.
 - **A request longer than the buffer saves the whole buffer.** The result has `"clamped": true`. The dock buttons refuse in that case.
 - **OBS's own `SaveReplayBuffer` request is not trimmed.** It saves the full buffer, because it does not go through the plugin.
 

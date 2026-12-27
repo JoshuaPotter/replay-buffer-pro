@@ -5,8 +5,7 @@ import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import { prosePlugin } from './src/lib/prose-plugin';
 
 export default defineConfig({
-  site: 'https://joshuapotter.github.io',
-  base: '/replay-buffer-pro',
+  site: 'https://replaybufferpro.joshuapotter.net',
   build: {
     // Subpages are emitted as <slug>/index.html; their ../ relative links depend on it.
     format: 'directory',

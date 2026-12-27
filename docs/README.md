@@ -2,7 +2,7 @@
 
 This folder documents the Replay Buffer Pro OBS Studio plugin. The plugin adds a dockable UI panel that controls the built-in OBS replay buffer, and trims saved files to a selected duration using FFmpeg libraries.
 
-End-user behavior (dock, hotkeys, obs-websocket `SaveClip`) is documented on the website: the [usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/), [obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/), [custom filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/) and [troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/) pages, whose sources are in `site/src/content/pages/`. The pages below cover internals.
+End-user behavior (dock, hotkeys, obs-websocket `SaveClip`) is documented on the website: the [usage guide](https://replaybufferpro.joshuapotter.net/usage/), [obs-websocket](https://replaybufferpro.joshuapotter.net/obs-websocket/), [custom filenames](https://replaybufferpro.joshuapotter.net/custom-filenames/) and [troubleshooting](https://replaybufferpro.joshuapotter.net/troubleshooting/) pages, whose sources are in `site/src/content/pages/`. The pages below cover internals.
 
 ## Architecture map
 If you are new to the plugin, read in order:

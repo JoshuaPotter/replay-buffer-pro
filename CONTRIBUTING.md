@@ -70,7 +70,7 @@ The project website in `site/` is an Astro project, separate from the plugin bui
 ```bash
 cd site
 npm ci          # install pinned dependencies
-npm run dev     # http://localhost:4321/replay-buffer-pro/
+npm run dev     # http://localhost:4321/
 npm run check   # type-check
 npm run build   # static output in site/dist/
 ```

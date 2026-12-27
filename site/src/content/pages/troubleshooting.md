@@ -40,18 +40,18 @@ The replay buffer is running. Stop it in OBS's **Controls** dock, change the len
 
 ## A clip is shorter than its button {#short-clip}
 
-The buffer held less footage than you asked for. Either it had not filled yet, or OBS reached **Maximum Memory**, which is 512 MB by default. [Raise the limit](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory) to keep longer clips.
+The buffer held less footage than you asked for. Either it had not filled yet, or OBS reached **Maximum Memory**, which is 512 MB by default. [Raise the limit](https://replaybufferpro.joshuapotter.net/usage/#maximum-memory) to keep longer clips.
 
 ## A clip is longer than its button {#long-clip}
 
-A clip starts on a keyframe, so it can run longer by up to one keyframe interval. Set the **Keyframe Interval** in OBS's encoder settings to 1 or 2 seconds. See [clip length](https://joshuapotter.github.io/replay-buffer-pro/usage/#clip-length).
+A clip starts on a keyframe, so it can run longer by up to one keyframe interval. Set the **Keyframe Interval** in OBS's encoder settings to 1 or 2 seconds. See [clip length](https://replaybufferpro.joshuapotter.net/usage/#clip-length).
 
 ## Hotkeys don't work in a game {#hotkeys-in-games}
 
 The key press is not reaching OBS.
 
 - **macOS.** Grant OBS the **Accessibility** permission under **OBS Studio → Review App Permissions**. OBS needs it to see keys while another app is in front. See [OBS's permissions guide](https://obsproject.com/kb/macos-permissions-guide).
-- **Linux with Wayland.** Apps generally can't read keys while another window has focus, and that includes OBS. Use an X11 session, or [save over obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/).
+- **Linux with Wayland.** Apps generally can't read keys while another window has focus, and that includes OBS. Use an X11 session, or [save over obs-websocket](https://replaybufferpro.joshuapotter.net/obs-websocket/).
 - **A Stream Deck that sends the hotkey.** Check that it sends the same keys you set in **Replay Buffer Pro Properties**.
 
 ## A clip wasn't trimmed or wasn't saved {#trim-verdict}
@@ -62,7 +62,7 @@ Every save writes one `TRIM VERDICT` line to the OBS log, with the reason a clip
 2. Search for `TRIM VERDICT` and find the line for your clip.
 3. Look up its `reason` below.
 
-*A failed trim keeps the full-length file.* A line with `mode=memory` is a clip [written from memory](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips), which has no full-length file to fall back on. `end_offset=` shows how long a save waited behind an earlier one.
+*A failed trim keeps the full-length file.* A line with `mode=memory` is a clip [written from memory](https://replaybufferpro.joshuapotter.net/usage/#in-memory-clips), which has no full-length file to fall back on. `end_offset=` shows how long a save waited behind an earlier one.
 
 ### The log says skipped {#skipped}
 
@@ -93,7 +93,7 @@ OBS closed before the plugin reached them.
 - **Waiting to be trimmed.** The clip stays on disk at full length.
 - **Waiting to be written from memory.** The clip is lost.
 
-[Wait for the status bar message](https://joshuapotter.github.io/replay-buffer-pro/usage/#quit) before you quit.
+[Wait for the status bar message](https://replaybufferpro.joshuapotter.net/usage/#quit) before you quit.
 
 ## Report a problem {#report}
 
