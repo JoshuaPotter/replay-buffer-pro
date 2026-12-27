@@ -73,8 +73,8 @@ export async function initHeroField(
 
   // The flare sits behind the dock, a little above its middle; when the hero stacks (below
   // 48rem) it moves up to the dock's top edge, lighting the clouds between text and dock. The
-  // copy stays calm: faint clouds behind it side by side, none at all when stacked, where the
-  // field would otherwise sit right behind the buttons.
+  // clouds are fainter behind the copy (calmLevel), but less so when stacked, where the copy
+  // spans the screen and leaves no open field beside it.
   const wide = matchMedia('(min-width: 48rem)');
   const place = () => {
     const box = canvas.getBoundingClientRect();
@@ -88,7 +88,7 @@ export async function initHeroField(
       : [0, 0, 0, 0];
     const { origin, cells } = dotGrid(target.size, dpr);
     dotMap.resize(cells); // reallocates only when the number of cells changes
-    const params = { size: target.size, flare: [x * dpr, y * dpr], calm, dpr, calmLevel: wide.matches ? 0.5 : 0, origin };
+    const params = { size: target.size, flare: [x * dpr, y * dpr], calm, dpr, calmLevel: wide.matches ? 0.5 : 0.75, origin };
     dots.set({ params });
     field.set({ params });
   };
