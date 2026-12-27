@@ -51,6 +51,12 @@ namespace ReplayBufferPro
 		replayManager->setFilenameTemplate(
 			pluginProperties->getCustomFilenames() ? pluginProperties->getFilenameTemplate() : std::string(),
 			pluginProperties->getTitleFallback());
+
+		// Queued: clips finish on the manager's worker thread
+		clipLoader = new ClipLoader(this);
+		clipLoader->setTarget(pluginProperties->getClipTarget());
+		connect(replayManager, &ReplayBufferManager::clipFinished, clipLoader,
+				[this](const QString &path) { clipLoader->load(path.toStdString()); }, Qt::QueuedConnection);
 		
 		// Create UI components with callbacks
 		ui = new UIComponents(this, 
@@ -155,6 +161,8 @@ namespace ReplayBufferPro
 			if (plugin->replayManager) {
 				plugin->replayManager->shutdown();
 			}
+			// Sources are about to be destroyed
+			plugin->clipLoader->setTarget({});
 			if (plugin->settingsMonitorTimer) {
 				plugin->settingsMonitorTimer->stop();
 			}
@@ -235,7 +243,8 @@ namespace ReplayBufferPro
 		auto *mainWindow = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 		PropertiesDialog dialog(pluginProperties->getButtons(), hotkeys,
 							  pluginProperties->getInMemoryClips(), pluginProperties->getCustomFilenames(),
-							  pluginProperties->getFilenameTemplate(), pluginProperties->getTitleFallback(), page,
+							  pluginProperties->getFilenameTemplate(), pluginProperties->getTitleFallback(),
+							  pluginProperties->getClipTarget(), page,
 							  mainWindow ? static_cast<QWidget *>(mainWindow) : this);
 		dialog.restoreSize(pluginProperties->getWindowWidth(), pluginProperties->getWindowHeight());
 		connect(&dialog, &PropertiesDialog::applied, this, [this, &dialog]() { applyProperties(dialog); });
@@ -264,6 +273,8 @@ namespace ReplayBufferPro
 		pluginProperties->setCustomFilenames(dialog.customFilenames());
 		pluginProperties->setFilenameTemplate(dialog.filenameTemplate());
 		pluginProperties->setTitleFallback(dialog.titleFallback());
+		pluginProperties->setClipTarget(dialog.clipTarget());
+		clipLoader->setTarget(dialog.clipTarget());
 		replayManager->setInMemoryClips(dialog.inMemoryClips());
 		replayManager->setFilenameTemplate(dialog.customFilenames() ? dialog.filenameTemplate() : std::string(),
 			dialog.titleFallback());

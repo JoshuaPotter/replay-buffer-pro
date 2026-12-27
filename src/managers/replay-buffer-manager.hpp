@@ -165,6 +165,15 @@ namespace ReplayBufferPro
      */
     void shutdown();
 
+  signals:
+    /**
+     * @brief A clip has its final name and is ready to use
+     *
+     * Emitted from the worker thread for trims and clips from memory alike,
+     * not for full Save Replay Buffer files or failed trims.
+     */
+    void clipFinished(const QString &path);
+
   private:
     //=========================================================================
     // TYPES

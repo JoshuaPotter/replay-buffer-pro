@@ -1236,6 +1236,7 @@ namespace ReplayBufferPro
       fail("rename-failed", "could not rename to " + finalPath);
       return;
     }
+    emit clipFinished(QString::fromStdString(finalPath));
 
     std::string line = "file=" + quoted(finalPath) +
                        " requested=" + requested +
@@ -1330,6 +1331,7 @@ namespace ReplayBufferPro
       fail("rename-failed", "could not rename to " + job.finalPath);
       return;
     }
+    emit clipFinished(QString::fromStdString(job.finalPath));
 
     reportVerdict("ok",
                   "mode=memory file=" + quoted(job.finalPath) +

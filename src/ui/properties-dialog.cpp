@@ -6,6 +6,7 @@
 #include "ui/properties-dialog.hpp"
 #include "ui/hotkey-edit.hpp"
 #include "config/config.hpp"
+#include "managers/clip-loader.hpp"
 #include "utils/duration-format.hpp"
 #include "utils/update-checker.hpp"
 
@@ -17,6 +18,7 @@
 
 // Qt includes
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGridLayout>
@@ -113,7 +115,8 @@ namespace ReplayBufferPro
   PropertiesDialog::PropertiesDialog(const std::vector<SaveButton> &buttons,
                                  const std::vector<obs_key_combination_t> &hotkeys,
                                  bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
-                                 const std::string &titleFallback, Page page, QWidget *parent)
+                                 const std::string &titleFallback, const ClipTarget &clipTarget, Page page,
+                                 QWidget *parent)
       : QDialog(parent)
   {
     setWindowTitle(obs_module_text("PropertiesTitle"));
@@ -130,7 +133,7 @@ namespace ReplayBufferPro
 
     pages = new QStackedWidget(this);
     addPage(createSaveButtonsPage(buttons, hotkeys));
-    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate, titleFallback));
+    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate, titleFallback, clipTarget));
     addPage(createAboutPage());
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
@@ -333,7 +336,8 @@ namespace ReplayBufferPro
 
   QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips, bool customFilenames,
                                                     const std::string &filenameTemplate,
-                                                    const std::string &titleFallback)
+                                                    const std::string &titleFallback,
+                                                    const ClipTarget &clipTarget)
   {
     auto *page = new QWidget(this);
 
@@ -344,6 +348,10 @@ namespace ReplayBufferPro
     auto *layout = new QVBoxLayout(page);
     layout->addLayout(createSettingRow(obs_module_text("InMemoryClips"), obs_module_text("InMemoryClipsTooltip"),
                                        inMemoryClipsCheckBox, page));
+
+    clipTargetInput = createClipTargetInput(clipTarget, page);
+    layout->addLayout(createSettingRow(obs_module_text("ClipTarget"), obs_module_text("ClipTargetTooltip"),
+                                       clipTargetInput, page));
 
     customFilenamesCheckBox = new QCheckBox(page);
     customFilenamesCheckBox->setChecked(customFilenames);
@@ -365,6 +373,40 @@ namespace ReplayBufferPro
                                         titleFallbackInput, page));
     layout->addStretch();
     return page;
+  }
+
+  QComboBox *PropertiesDialog::createClipTargetInput(const ClipTarget &clipTarget, QWidget *parent)
+  {
+    auto *input = new QComboBox(parent);
+    input->setFixedWidth(200);
+
+    auto add = [&](const ClipTarget &target, const QString &text) {
+      clipTargets.push_back(target);
+      input->addItem(text);
+    };
+
+    add({}, QString::fromUtf8(obs_module_text("ClipTargetNone")));
+    for (const ClipTarget &source : ClipLoader::mediaSources())
+    {
+      add(source, QString::fromStdString(source.name));
+    }
+
+    if (!clipTarget.isEmpty())
+    {
+      OBSSourceAutoRelease current = ClipLoader::find(clipTarget);
+      const std::string uuid = current ? obs_source_get_uuid(current) : std::string();
+      auto match = std::find_if(clipTargets.begin() + 1, clipTargets.end(),
+                                [&](const ClipTarget &target) { return target.uuid == uuid; });
+      if (match == clipTargets.end())
+      {
+        // Kept, so applying other changes from another scene collection doesn't turn it off
+        add(clipTarget, QString::fromUtf8(obs_module_text("ClipTargetMissing"))
+                          .arg(QString::fromStdString(clipTarget.name)));
+        match = clipTargets.end() - 1;
+      }
+      input->setCurrentIndex(static_cast<int>(match - clipTargets.begin()));
+    }
+    return input;
   }
 
   QWidget *PropertiesDialog::createAboutPage()
@@ -464,6 +506,7 @@ namespace ReplayBufferPro
 
   std::string PropertiesDialog::filenameTemplate() const { return filenameTemplateInput->text().toStdString(); }
   std::string PropertiesDialog::titleFallback() const { return titleFallbackInput->text().toStdString(); }
+  ClipTarget PropertiesDialog::clipTarget() const { return clipTargets[clipTargetInput->currentIndex()]; }
 
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {

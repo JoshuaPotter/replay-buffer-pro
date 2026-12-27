@@ -26,6 +26,7 @@
 #include "utils/update-checker.hpp"
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -73,13 +74,15 @@ namespace ReplayBufferPro
      * @param customFilenames Whether custom filenames are on
      * @param filenameTemplate Filename format, kept while custom filenames are off
      * @param titleFallback Title for clips without a window title
+     * @param clipTarget Source finished clips load into, empty if off
      * @param page Page to open on
      * @param parent Parent widget
      */
     PropertiesDialog(const std::vector<SaveButton> &buttons,
                    const std::vector<obs_key_combination_t> &hotkeys,
                    bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
-                   const std::string &titleFallback, Page page, QWidget *parent = nullptr);
+                   const std::string &titleFallback, const ClipTarget &clipTarget, Page page,
+                   QWidget *parent = nullptr);
     ~PropertiesDialog() override;
 
     /**
@@ -90,6 +93,7 @@ namespace ReplayBufferPro
     bool customFilenames() const;
     std::string filenameTemplate() const;
     std::string titleFallback() const;
+    ClipTarget clipTarget() const;
 
     /**
      * @brief Hotkeys the user picked or cleared since the last Apply, for buttons in use
@@ -137,6 +141,8 @@ namespace ReplayBufferPro
     QCheckBox *customFilenamesCheckBox;
     QLineEdit *filenameTemplateInput;
     QLineEdit *titleFallbackInput;
+    QComboBox *clipTargetInput;
+    std::vector<ClipTarget> clipTargets; ///< One per item of clipTargetInput; the first is empty
     QPushButton *checkUpdatesButton;
     QLabel *updateStatusLabel;
     UpdateChecker *updateChecker;
@@ -144,7 +150,9 @@ namespace ReplayBufferPro
     QWidget *createSaveButtonsPage(const std::vector<SaveButton> &buttons,
                                    const std::vector<obs_key_combination_t> &hotkeys);
     QWidget *createExperimentalPage(bool inMemoryClips, bool customFilenames,
-                                    const std::string &filenameTemplate, const std::string &titleFallback);
+                                    const std::string &filenameTemplate, const std::string &titleFallback,
+                                    const ClipTarget &clipTarget);
+    QComboBox *createClipTargetInput(const ClipTarget &clipTarget, QWidget *parent);
     QWidget *createAboutPage();
     void showButtonRows(int count);
     void checkForUpdates();
