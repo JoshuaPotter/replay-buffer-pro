@@ -9,7 +9,7 @@ Load each clip into a media source for instant replays, and an overhauled settin
 - **Instant replays.** Pick a Media Source or VLC Video Source on the new Instant Replay page of the properties window, and each finished clip loads into it, whatever its length. You switch to the replay scene yourself. A new clip replaces the last one at once, even if it is on air. Saving the full replay buffer doesn't load it. Off by default.
 - **Overhauled settings panel.** The properties window now has Save Buttons, Save Method, Filenames, Instant Replay and About pages. Custom filenames and writing clips straight from memory moved there from the Experimental page. Your current settings carry over.
 - **See a clip's name before you save it.** The Filenames page previews the name a clip saved now would get. Buttons insert tokens into the format, and a warning appears when a token is in the wrong case or has nothing to show.
-- **Check your recording format.** With the replay buffer running, the Save Method page says whether your current recording settings support writing clips straight from memory.
+- **See if in-memory clips will work for you.** Clips can be saved straight from memory only with some recording formats. Choose Straight from memory on the Save Method page while the replay buffer is running, and it tells you whether yours is one of them. If it isn't, clips save through OBS as usual.
 
 ## 1.12.0 (2026-12-24)
 
