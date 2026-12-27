@@ -1,7 +1,12 @@
 /**
- * Every save button slot of the homepage dock demo, matching Config::SAVE_BUTTON_DEFAULTS
- * in the plugin. The first DEFAULT_BUTTON_COUNT are the default buttons; the rest are what
- * a button starts at when the properties modal raises the count.
+ * Data for the homepage dock demo (components/PluginDemo.astro and PluginProperties.astro).
+ * Defaults mirror src/config/config.hpp and the strings data/locale/en-US.ini.
+ */
+
+/**
+ * Every save button slot, matching Config::SAVE_BUTTON_DEFAULTS. The first
+ * DEFAULT_BUTTON_COUNT are the default buttons; the rest are what a button starts
+ * at when the properties window raises the count.
  */
 export const saveButtonSlots = [
   { seconds: 15, label: 'Last 15 Seconds' },
@@ -23,3 +28,32 @@ export const DEFAULT_BUTTON_COUNT = 6;
 
 /** The homepage dock demo's default save buttons */
 export const clipButtons = saveButtonSlots.slice(0, DEFAULT_BUTTON_COUNT);
+
+export const MAX_BUFFER_LENGTH = 21600;
+export const MAX_LABEL_LENGTH = 40;
+export const TRIMMED_SUFFIX = '_trimmed';
+export const DEFAULT_FILENAME_TEMPLATE = '%TITLE %CCYY-%MM-%DD %hh-%mm-%ss';
+export const DEFAULT_TITLE_FALLBACK = '%CAPTURE_SOURCE';
+
+/** The buffer length the demo starts with, long enough for every default button */
+export const START_BUFFER_LENGTH = 2700;
+
+/** The media sources in the simulated scene collection, which clips can load into. */
+export const MEDIA_SOURCES = ['Instant Replay', 'Highlights'];
+
+/** The program the simulated OBS is capturing. */
+export const DEMO_PROGRAM = {
+  title: 'Hades II',
+  executable: 'Hades2.exe',
+  captureSource: 'Game Capture',
+  scene: 'Gameplay',
+};
+
+export const messages = {
+  memorySupported: 'Works with your current recording settings.',
+  wrongCase: (token: string) => `Tokens are case-sensitive. Write ${token} in capitals.`,
+  defaultTitle: 'What %TITLE says when there is no window title, such as with a display capture.',
+  defaultTitleUnused: 'Not used, because the format has no %TITLE.',
+  checking: 'Checking…',
+  upToDate: 'You have the latest version.',
+};

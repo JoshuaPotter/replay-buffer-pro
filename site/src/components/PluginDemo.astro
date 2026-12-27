@@ -1,134 +1,104 @@
 ---
-// The interactive OBS dock on the homepage. scripts/plugin-demo.ts sets the save buttons
-// from the properties modal (opened by the footer gear) and shows toasts when they are
-// clicked. Every slot is rendered; the button count shows or hides them. The dock's titles are
-// not headings, because they are part of a picture of the plugin, not of the page's outline.
+// The interactive OBS dock on the homepage. scripts/plugin-demo.ts drives it: the gear opens the
+// properties window (PluginProperties.astro), which sets the save buttons, and each save shows a
+// toast. Every slot is rendered; the button count shows or hides them. The dock's titles are not
+// headings, because they are part of a picture of the plugin, not of the page's outline.
+import PluginProperties from './PluginProperties.astro';
 import ChevronDown from '../icons/chevron-down.svg';
 import ChevronUp from '../icons/chevron-up.svg';
 import Close from '../icons/close.svg';
 import Gear from '../icons/gear.svg';
-import Popout from '../icons/popout.svg';
-import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
+import { saveButtonSlots, DEFAULT_BUTTON_COUNT, MAX_BUFFER_LENGTH, START_BUFFER_LENGTH } from '../data/demo';
 ---
-<div class="plugin-ui-stage">
-  <div class="plugin-ui-demo" id="plugin-ui-demo">
-    <div class="plugin-header">
-      <span class="plugin-title">Replay Buffer Pro</span>
-      <div class="plugin-controls">
-        <button class="plugin-control-btn" aria-label="Popout"><Popout /></button>
-        <button class="plugin-control-btn" aria-label="Close"><Close width="16" height="16" /></button>
-      </div>
-    </div>
-
-    <div class="plugin-body">
-      <div class="plugin-section">
-        <div class="plugin-section-title">Replay Buffer Properties</div>
-
-        <div class="buffer-length-container">
-          <label class="buffer-length-label" for="buffer-length-input">Maximum Replay Buffer Length</label>
-          <div class="buffer-number-input" id="buffer-number-input">
-            <input
-              type="number"
-              class="buffer-length-value-input"
-              id="buffer-length-input"
-              value="7200"
-              min="1"
-              max="21600"
-              step="1"
-            >
-            <span class="buffer-length-unit">sec</span>
-            <div class="buffer-number-steppers">
-              <button type="button" class="buffer-number-step" id="buffer-step-up" aria-label="Increase buffer length"><ChevronUp /></button>
-              <button type="button" class="buffer-number-step" id="buffer-step-down" aria-label="Decrease buffer length"><ChevronDown /></button>
-            </div>
-          </div>
+<div class="demo-root" data-plugin-demo>
+  <div class="plugin-ui-stage">
+    <div class="plugin-ui-demo">
+      <div class="plugin-header">
+        <span class="plugin-title">Replay Buffer Pro</span>
+        <div class="plugin-controls">
+          <!-- For show: the demo has nothing without its dock -->
+          <span class="plugin-control-icon" aria-hidden="true"><Close width="16" height="16" /></span>
         </div>
       </div>
 
-      <div class="plugin-section">
-        <div class="plugin-section-title">Save Clips</div>
+      <div class="plugin-body">
+        <div class="plugin-section">
+          <div class="plugin-section-title">Replay Buffer Properties</div>
 
-        <div class="clip-buttons-grid">
-          {saveButtonSlots.map(({ label }, i) => (
-            <button class="clip-btn" hidden={i >= DEFAULT_BUTTON_COUNT}>{label}</button>
-          ))}
-        </div>
-
-        <button class="save-buffer-btn">Save Replay Buffer</button>
-      </div>
-    </div>
-
-    <!-- The dock's footer toolbar: a separator, then the properties button on the right -->
-    <div class="plugin-footer">
-      <span class="plugin-footer-separator"></span>
-      <button
-        type="button"
-        class="plugin-control-btn"
-        id="properties-btn"
-        aria-label="Replay Buffer Pro Properties"
-        title="Replay Buffer Pro Properties"
-        aria-haspopup="dialog"
-      ><Gear /></button>
-    </div>
-  </div>
-
-  <!-- Properties modal (panel-scoped), the Save Buttons page of the real window -->
-  <div id="properties-modal" class="demo-modal-overlay" inert>
-    <div class="demo-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div class="demo-modal-header">
-        <span id="modal-title" class="demo-modal-title">Replay Buffer Pro Properties</span>
-        <button type="button" class="demo-modal-close" id="modal-close" aria-label="Close"><Close /></button>
-      </div>
-      <div class="demo-modal-body">
-        <div class="demo-modal-row demo-modal-count">
-          <label class="demo-modal-label" for="btn-count">Number of buttons</label>
-          <div class="demo-modal-input-wrap">
-            <input
-              type="number"
-              class="demo-modal-input demo-modal-input-short"
-              id="btn-count"
-              min="1"
-              max={saveButtonSlots.length}
-              value={DEFAULT_BUTTON_COUNT}
-            >
-          </div>
-        </div>
-
-        <div class="demo-modal-form" id="modal-form">
-          <div class="demo-modal-row demo-modal-columns" aria-hidden="true">
-            <span class="demo-modal-label"></span>
-            <span class="demo-modal-heading demo-modal-heading-duration">Duration</span>
-            <span class="demo-modal-heading demo-modal-heading-label">Label</span>
-          </div>
-          {saveButtonSlots.map(({ seconds, label }, i) => (
-            <div class="demo-modal-row" data-slot-row hidden={i >= DEFAULT_BUTTON_COUNT}>
-              <label class="demo-modal-label" for={`btn-input-${i}`}>Button {i + 1}</label>
-              <div class="demo-modal-input-wrap">
-                <input type="number" class="demo-modal-input" id={`btn-input-${i}`} min="1" max="21600" value={seconds}>
-                <span class="demo-modal-unit">sec</span>
-              </div>
+          <div class="buffer-length-container">
+            <label class="buffer-length-label" for="buffer-length-input">Maximum Replay Buffer Length</label>
+            <div class="buffer-number-input">
               <input
-                type="text"
-                class="demo-modal-text"
-                id={`btn-label-${i}`}
-                maxlength="40"
-                placeholder={label}
-                aria-label={`Button ${i + 1} label`}
+                type="number"
+                class="buffer-length-value-input"
+                id="buffer-length-input"
+                value={START_BUFFER_LENGTH}
+                min="1"
+                max={MAX_BUFFER_LENGTH}
+                step="1"
               >
+              <span class="buffer-length-unit">sec</span>
+              <div class="buffer-number-steppers">
+                <button type="button" class="buffer-number-step" id="buffer-step-up" aria-label="Increase buffer length"><ChevronUp /></button>
+                <button type="button" class="buffer-number-step" id="buffer-step-down" aria-label="Decrease buffer length"><ChevronDown /></button>
+              </div>
             </div>
-          ))}
+          </div>
+        </div>
+
+        <div class="plugin-section">
+          <div class="plugin-section-title">Save Clips</div>
+
+          <div class="clip-buttons-grid">
+            {saveButtonSlots.map(({ label }, i) => (
+              <button class="clip-btn" hidden={i >= DEFAULT_BUTTON_COUNT}>{label}</button>
+            ))}
+          </div>
+
+          <button class="save-buffer-btn">Save Replay Buffer</button>
         </div>
       </div>
-      <div class="demo-modal-footer">
-        <button type="button" class="demo-modal-btn demo-modal-cancel" id="modal-cancel">Cancel</button>
-        <button type="button" class="demo-modal-btn demo-modal-cancel" id="modal-apply">Apply</button>
-        <button type="button" class="demo-modal-btn demo-modal-save" id="modal-ok">OK</button>
+
+      <!-- The dock's footer toolbar: a separator, then the properties button on the right -->
+      <div class="plugin-footer">
+        <span class="plugin-footer-separator"></span>
+        <button
+          type="button"
+          class="plugin-control-btn"
+          id="properties-btn"
+          aria-label="Replay Buffer Pro Properties"
+          title="Replay Buffer Pro Properties"
+          aria-haspopup="dialog"
+        ><Gear /></button>
       </div>
     </div>
   </div>
+
+  <PluginProperties />
 </div>
 
 <style>
+  .demo-root {
+    width: 100%;
+    /* The properties window's colours, from the dock's */
+    --obs-pane: #2b2f38;
+    --obs-title-bar: #1e2229;
+    --obs-key: #4a5060;
+    --obs-key-hover: #555c6e;
+    --obs-field: #3a3f4a;
+    --obs-field-disabled: #30343e;
+    --obs-text: #e8eaed;
+    --obs-text-muted: #b4bec9;
+    --obs-text-disabled: #8f97a3;
+    --obs-solid: #1e2229;
+    --obs-line: rgba(0, 0, 0, 0.3);
+    --obs-hover: rgba(255, 255, 255, 0.08);
+    --obs-selected: #284cb8;
+    --obs-link: #8ab8ff;
+    --obs-focus: #6ba3ff;
+    --obs-good: #6fd083;
+    --obs-radius: 0.25rem;
+  }
   /* The dock copies OBS Studio's own dark theme rather than the site's tokens, so it
      reads as a screenshot of the real plugin. Its hex colours are deliberate. */
   .plugin-ui-demo {
@@ -139,11 +109,6 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
     box-shadow: 0 1.25rem 3.125rem rgba(0, 0, 0, 0.5);
     border: 0.0625rem solid rgba(0, 0, 0, 0.4);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    transform-origin: center bottom;
-    transition:
-      transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-      filter 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 0.32s cubic-bezier(0.4, 0, 0.2, 1);
   }
   .plugin-header {
     display: flex;
@@ -164,7 +129,8 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
     gap: 0.375rem;
     align-items: center;
   }
-  .plugin-control-btn {
+  .plugin-control-btn,
+  .plugin-control-icon {
     padding: 0.1875rem;
     background: transparent;
     border: none;
@@ -176,6 +142,7 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
     border-radius: 0.1875rem;
     transition: all 0.15s ease;
   }
+  .plugin-control-icon { cursor: default; }
   .plugin-control-btn:hover {
     background: rgba(255, 255, 255, 0.08);
     color: #d4d8de;
@@ -361,230 +328,13 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
   .plugin-ui-stage {
     max-width: 26rem;
     zoom: 1.125;
-    /* Extra vertical room so the modal card can overflow the panel top edge */
-    padding-top: 0.5rem;
+    margin: 0 auto;
+    /* Comes in with the hero's field, rather than before it */
+    animation: demo-in 0.6s linear backwards;
   }
-  /* Panel recession effect when modal is open */
-  .plugin-ui-demo.panel-recessed {
-    transform: scale(0.94);
-    filter: blur(3px) brightness(0.55);
-    box-shadow:
-      0 2.5rem 6rem rgba(0, 0, 0, 0.8),
-      0 0 0 0.0625rem rgba(0, 0, 0, 0.5);
-    pointer-events: none;
-    overflow: visible;
-  }
-  .demo-modal-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10;
-    pointer-events: none;
-  }
-  .demo-modal-overlay.show {
-    pointer-events: auto;
-  }
-  .demo-modal {
-    background: #2b2f38;
-    border: 0.0625rem solid rgba(255, 255, 255, 0.13);
-    border-radius: 0.5rem;
-    box-shadow:
-      0 0 0 0.0625rem rgba(0, 0, 0, 0.35),
-      0 0.5rem 1.25rem rgba(0, 0, 0, 0.35);
-    width: 100%;
-    max-width: 20rem;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    opacity: 0;
-    transform: scale(1.06);
-    transition:
-      opacity 0.22s ease,
-      transform 0.28s cubic-bezier(0.2, 0, 0.3, 1);
-  }
-  .demo-modal-overlay.show .demo-modal {
-    opacity: 1;
-    transform: scale(1);
-  }
-  .demo-modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 0.875rem 0.625rem;
-    border-bottom: 0.0625rem solid rgba(0, 0, 0, 0.3);
-    background: #1e2229;
-    border-radius: 0.5rem 0.5rem 0 0;
-  }
-  .demo-modal-title {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: #d4d8de;
-    letter-spacing: 0.00625rem;
-  }
-  .demo-modal-close {
-    background: transparent;
-    border: none;
-    color: #9aa7b2;
-    cursor: pointer;
-    padding: 0.1875rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.1875rem;
-    transition: all 0.15s ease;
-    line-height: 1;
-  }
-  .demo-modal-close:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #d4d8de;
-  }
-  /* Twelve rows don't fit the dock, so the page scrolls as the real window's does */
-  .demo-modal-body {
-    padding: 0.75rem 0.875rem;
-    max-height: 15rem;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-  }
-  /* One set of columns for every row, so the headings sit over their inputs */
-  .demo-modal-form {
-    display: grid;
-    grid-template-columns: 3.25rem auto minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-  .demo-modal-row {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-  }
-  .demo-modal-row[hidden] {
-    display: none;
-  }
-  .demo-modal-count {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.625rem;
-    margin-bottom: 0.625rem;
-    border-bottom: 0.0625rem solid rgba(0, 0, 0, 0.3);
-  }
-  .demo-modal-columns {
-    margin-bottom: -0.25rem;
-  }
-  .demo-modal-heading {
-    font-size: 0.6875rem;
-    color: #9aa7b2;
-  }
-  .demo-modal-text {
-    width: 100%;
-    min-width: 0;
-    background: #3a3f4a;
-    border: 0.0625rem solid rgba(0, 0, 0, 0.3);
-    border-radius: 0.25rem;
-    padding: 0.1875rem 0.5rem;
-    color: #d4d8de;
-    font-size: 0.6875rem;
-    font-weight: 500;
-    font-family: inherit;
-    line-height: inherit;
-    outline: none;
-    transition: border-color 0.15s ease;
-  }
-  .demo-modal-text::placeholder {
-    color: #7e8490;
-  }
-  .demo-modal-text:focus {
-    border-color: rgba(107, 163, 255, 0.5);
-    box-shadow: 0 0 0 0.125rem rgba(107, 163, 255, 0.15);
-  }
-  .demo-modal-label {
-    font-size: 0.75rem;
-    color: #b4bec9;
-    flex: 1;
-    min-width: 0;
-  }
-  .demo-modal-input-wrap {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    background: #3a3f4a;
-    border: 0.0625rem solid rgba(0, 0, 0, 0.3);
-    border-radius: 0.25rem;
-    padding: 0.1875rem 0.5rem;
-    transition: border-color 0.15s ease;
-  }
-  .demo-modal-input-wrap:focus-within {
-    border-color: rgba(107, 163, 255, 0.5);
-    box-shadow: 0 0 0 0.125rem rgba(107, 163, 255, 0.15);
-  }
-  .demo-modal-input {
-    background: transparent;
-    border: none;
-    color: #d4d8de;
-    font-size: 0.6875rem;
-    font-weight: 500;
-    font-family: inherit;
-    width: 2.25rem;
-    text-align: right;
-    outline: none;
-    padding: 0;
-    appearance: textfield;
-    -moz-appearance: textfield;
-  }
-  .demo-modal-input-short {
-    width: 1.5rem;
-  }
-  .demo-modal-input::-webkit-outer-spin-button,
-  .demo-modal-input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  .demo-modal-unit {
-    font-size: 0.6875rem;
-    font-weight: 500;
-    color: #b4bec9;
-    white-space: nowrap;
-  }
-  .demo-modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    padding: 0.625rem 0.875rem 0.75rem;
-    border-top: 0.0625rem solid rgba(0, 0, 0, 0.3);
-  }
-  .demo-modal-btn {
-    padding: 0.375rem 0.875rem;
-    border-radius: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    border: 0.0625rem solid transparent;
-  }
-  .demo-modal-cancel {
-    background: transparent;
-    border-color: rgba(255, 255, 255, 0.1);
-    color: #9aa7b2;
-  }
-  .demo-modal-cancel:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.18);
-    color: #c4cdd6;
-  }
-  .demo-modal-save {
-    background: #4a5060;
-    border-color: rgba(0, 0, 0, 0.3);
-    color: #e8eaed;
-  }
-  .demo-modal-save:hover {
-    background: #555c6e;
-    border-color: rgba(255, 255, 255, 0.1);
-  }
-  .demo-modal-save:active {
-    opacity: 0.9;
+  @keyframes demo-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .plugin-ui-stage { animation: none; }
   }
 </style>
 
@@ -592,119 +342,36 @@ import { saveButtonSlots, DEFAULT_BUTTON_COUNT } from '../data/demo';
   /* Toasts are created by scripts/plugin-demo.ts at the end of <body>, outside this component. */
   .toast-container {
     position: fixed;
-    bottom: 24px;
-    right: 24px;
-    width: 360px;
-    max-height: 80vh;
+    right: 1.5rem;
+    bottom: 1.5rem;
     z-index: 9999;
-    pointer-events: none;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 4px;
-
-    /* Custom scrollbar */
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-  }
-  .toast-container::-webkit-scrollbar {
-    width: 6px;
-  }
-  .toast-container::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .toast-container::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 3px;
-  }
-  .toast-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
+    gap: .5rem;
+    width: 22.5rem;
+    pointer-events: none;
   }
   .clip-toast {
-    background: linear-gradient(135deg, rgba(40, 40, 40, 0.98) 0%, rgba(30, 30, 30, 0.98) 100%);
-    backdrop-filter: blur(10px);
-    color: #fff;
-    padding: 16px 20px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    box-shadow:
-      0 4px 20px rgba(0, 0, 0, 0.4),
-      0 0 0 1px rgba(255, 255, 255, 0.1) inset;
-    opacity: 0;
-    transform: translateX(20px) scale(0.9);
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    pointer-events: auto;
-    min-width: 280px;
-    max-width: 360px;
+    padding: .75rem 1rem;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: .5rem;
+    background: #2b2f38;
+    color: #e8eaed;
+    font-size: .8125rem;
+    animation: toast-in .3s ease;
+    transition: opacity .3s ease;
   }
-  .clip-toast.show {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-  .clip-toast.fade-out {
-    opacity: 0;
-    transform: translateX(20px) scale(0.9);
-  }
-  .clip-toast.achievement-toast {
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.95) 0%, rgba(99, 102, 241, 0.95) 100%);
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    animation: achievement-pulse 0.6s ease-out;
-  }
-  @keyframes achievement-pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-  }
-  .toast-icon {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    color: #10b981;
-  }
-  .achievement-toast .toast-icon {
-    font-size: 24px;
-    color: #fff;
-  }
-  .toast-icon svg {
-    display: block;
-  }
-  .toast-content {
-    flex: 1;
-    min-width: 0;
-  }
-  .toast-title {
-    display: block;
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 4px;
-    color: #fff;
-  }
+  .clip-toast.fade-out { opacity: 0; }
+  @keyframes toast-in { from { opacity: 0; } }
+  .toast-title { display: block; margin-bottom: .125rem; font-weight: 600; }
   .toast-subtitle {
-    font-size: 12px;
-    opacity: 0.85;
-    color: rgba(255, 255, 255, 0.9);
-    font-family: 'Courier New', monospace;
-    word-break: break-all;
+    color: #b4bec9;
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    overflow-wrap: anywhere;
   }
-
-  @media (max-width: 768px) {
-    /* Mobile adjustments */
-    .toast-container {
-      bottom: 16px;
-      right: 16px;
-      left: 16px;
-      width: auto;
-      max-height: 50vh;
-    }
-    .clip-toast {
-      min-width: auto;
-    }
+  @media (max-width: 48rem) {
+    .toast-container { right: 1rem; bottom: 1rem; left: 1rem; width: auto; }
   }
 </style>
 
