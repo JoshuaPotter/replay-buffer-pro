@@ -280,7 +280,9 @@ const tokens = [
   .details { margin-top: .875rem; }
   hr + .details { margin-top: 0; }
   .details ul, .details ol { display: grid; gap: .375rem; margin: .375rem 0 0; padding-left: 1.125rem; }
-  .preview { font-size: 1rem; overflow-wrap: anywhere; }
+  /* OBS's text-large, about 15% over the rest */
+  .preview, .about-title { font-size: .9375rem; }
+  .preview { overflow-wrap: anywhere; }
   .editor { margin-top: .875rem; }
   .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
   .field-head.stacked { display: grid; gap: .125rem; margin-top: .875rem; }
@@ -383,7 +385,6 @@ const tokens = [
   .field-duration { position: relative; }
   .full-input { display: flex; gap: .5rem; flex-shrink: 0; }
   .full-input input[type='text'] { width: 12.5rem; }
-  .about-title { font-size: 1.25rem; font-weight: 600; }
   .update { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0 1rem; }
   .push[aria-disabled='true'] { color: var(--glass-text-disabled); cursor: default; }
   .links { margin: 0 0 1rem; padding: 0; list-style: none; }
