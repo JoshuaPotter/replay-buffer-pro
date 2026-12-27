@@ -1024,7 +1024,7 @@ namespace ReplayBufferPro
 
     Logger::info("SAVE STATE: captured gen=%llu duration=%ds clip=%.1fs buffered=%.1fs packets=%zu",
                  static_cast<unsigned long long>(pending.generation), pending.duration,
-                 capture.clipSeconds, capture.bufferedSeconds, capture.packets.packets.size());
+                 capture.clipSeconds, capture.bufferedSeconds, capture.packets.size());
 
     ClipJob job;
     job.packets = std::move(capture.packets);
@@ -1360,7 +1360,7 @@ namespace ReplayBufferPro
       removeFileWithRetry(partialPath);
     }
 
-    const ClipWriteResult write = ClipWriter::write(partialPath, job.streams, job.packets.packets);
+    const ClipWriteResult write = ClipWriter::write(partialPath, job.streams, job.packets.list());
     if (!write.success)
     {
       fail(write.reason, write.detail);

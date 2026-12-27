@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -22,22 +23,40 @@
 namespace ReplayBufferPro
 {
   /**
-   * @brief Owns one reference to each packet in a list, released on destruction
+   * @brief A video keyframe and every packet up to the next one, each held by reference
    */
-  class PacketRefs
+  struct PacketGroup
   {
-  public:
-    PacketRefs() = default;
-    ~PacketRefs();
-    PacketRefs(PacketRefs &&other) noexcept;
-    PacketRefs &operator=(PacketRefs &&other) noexcept;
-    PacketRefs(const PacketRefs &) = delete;
-    PacketRefs &operator=(const PacketRefs &) = delete;
+    PacketGroup() = default;
+    ~PacketGroup();
+    PacketGroup(const PacketGroup &) = delete;
+    PacketGroup &operator=(const PacketGroup &) = delete;
+
+    /**
+     * @brief Stores a reference to a packet
+     */
+    void add(encoder_packet *packet);
 
     std::vector<encoder_packet> packets;
+    int64_t bytes = 0; ///< Total size of the packets
+  };
 
-  private:
-    void release();
+  /**
+   * @brief The packets of one clip, oldest first
+   *
+   * Shares the ring's groups instead of referencing each packet again, so
+   * taking a clip costs the same whatever its bitrate or frame rate.
+   */
+  struct ClipPackets
+  {
+    std::vector<std::shared_ptr<const PacketGroup>> groups;
+
+    size_t size() const;
+
+    /**
+     * @brief Every packet in order; the pointers live as long as this does
+     */
+    std::vector<const encoder_packet *> list() const;
   };
 
   /**
@@ -47,7 +66,7 @@ namespace ReplayBufferPro
   {
     bool success = false;
     std::string reason;             ///< Short failure token, empty on success
-    PacketRefs packets;             ///< The clip, oldest first
+    ClipPackets packets;            ///< The clip, oldest first
     double clipSeconds = 0.0;       ///< Video span of the clip
     double bufferedSeconds = 0.0;   ///< Video span of the whole ring at the time
   };
@@ -129,9 +148,9 @@ namespace ReplayBufferPro
     /**
      * @brief Takes a capture whose end packet has arrived
      *
-     * Takes the lock in short spans while it references the clip's packets,
-     * because the interleave thread waits on it for every packet. The capture
-     * stays open meanwhile, so purging stays paused and indices stay put.
+     * Shares whole groups and references only the packets of the last one, so
+     * it holds the lock, which the interleave thread needs for every packet,
+     * for microseconds even for an hour-long clip.
      *
      * @param captureId Id from beginCapture()
      * @param durationSeconds Requested clip length
@@ -159,14 +178,20 @@ namespace ReplayBufferPro
       uint64_t endSeq = 0; ///< Sequence number of the end packet, once ready
     };
 
+    struct Group
+    {
+      std::shared_ptr<PacketGroup> data;
+      int64_t startDtsUsec = 0; ///< dts_usec of its keyframe
+      uint64_t startSeq = 0;    ///< Sequence number of its keyframe
+    };
+
     static void onPacket(obs_output_t *output, encoder_packet *packet,
                          encoder_packet_time *packetTime, void *param);
     void push(encoder_packet *packet);
     void storeLocked(encoder_packet *packet, bool keyframe, std::vector<uint64_t> *readyIds);
-    bool purgeFront();
+    void popGroupLocked();
     void dropPacketsLocked();
     void clearLocked();
-    void closeCaptureLocked(uint64_t captureId);
     double spanSecondsLocked() const;
 
     ReadyCallback onReady;
@@ -176,10 +201,10 @@ namespace ReplayBufferPro
 
     // Guarded by mutex; shared with the interleave thread
     mutable std::mutex mutex;
-    std::deque<encoder_packet> packets;
-    uint64_t frontSeq = 0;         ///< Sequence number of packets.front()
+    std::deque<Group> groups;
+    uint64_t nextSeq = 0;          ///< Sequence number the next packet gets
     int64_t curSize = 0;           ///< Bytes held, as OBS's cur_size
-    int keyframes = 0;             ///< Video keyframes held, as OBS's keyframes
+    int64_t lastDtsUsec = 0;       ///< dts_usec of the newest packet held
     std::optional<int64_t> lastVideoDtsUsec; ///< Newest video DTS seen; one not after it is a restart
     int64_t maxTimeUsec = 0;
     int64_t maxSizeBytes = 0;

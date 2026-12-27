@@ -13,38 +13,47 @@
 namespace ReplayBufferPro
 {
   //=============================================================================
-  // PACKET REFS
+  // PACKET GROUPS
   //=============================================================================
 
-  PacketRefs::~PacketRefs()
-  {
-    release();
-  }
-
-  PacketRefs::PacketRefs(PacketRefs &&other) noexcept
-      : packets(std::move(other.packets))
-  {
-    other.packets.clear();
-  }
-
-  PacketRefs &PacketRefs::operator=(PacketRefs &&other) noexcept
-  {
-    if (this != &other)
-    {
-      release();
-      packets = std::move(other.packets);
-      other.packets.clear();
-    }
-    return *this;
-  }
-
-  void PacketRefs::release()
+  PacketGroup::~PacketGroup()
   {
     for (auto &packet : packets)
     {
       obs_encoder_packet_release(&packet);
     }
-    packets.clear();
+  }
+
+  void PacketGroup::add(encoder_packet *packet)
+  {
+    encoder_packet ref;
+    obs_encoder_packet_ref(&ref, packet);
+    packets.push_back(ref);
+    bytes += static_cast<int64_t>(ref.size);
+  }
+
+  size_t ClipPackets::size() const
+  {
+    size_t count = 0;
+    for (const auto &group : groups)
+    {
+      count += group->packets.size();
+    }
+    return count;
+  }
+
+  std::vector<const encoder_packet *> ClipPackets::list() const
+  {
+    std::vector<const encoder_packet *> all;
+    all.reserve(size());
+    for (const auto &group : groups)
+    {
+      for (const encoder_packet &packet : group->packets)
+      {
+        all.push_back(&packet);
+      }
+    }
+    return all;
   }
 
   //=============================================================================
@@ -115,15 +124,9 @@ namespace ReplayBufferPro
 
   void PacketRing::dropPacketsLocked()
   {
-    for (auto &packet : packets)
-    {
-      obs_encoder_packet_release(&packet);
-    }
-    frontSeq += packets.size();
-    packets.clear();
+    groups.clear();
 
     curSize = 0;
-    keyframes = 0;
     lastVideoDtsUsec.reset();
     waitingForKeyframe = true;
     filled = false;
@@ -143,11 +146,11 @@ namespace ReplayBufferPro
 
   double PacketRing::spanSecondsLocked() const
   {
-    if (packets.empty())
+    if (groups.empty())
     {
       return 0.0;
     }
-    return static_cast<double>(packets.back().dts_usec - packets.front().dts_usec) / 1e6;
+    return static_cast<double>(lastDtsUsec - groups.front().startDtsUsec) / 1e6;
   }
 
   //=============================================================================
@@ -176,11 +179,6 @@ namespace ReplayBufferPro
   void PacketRing::cancelCapture(uint64_t captureId)
   {
     std::lock_guard<std::mutex> lock(mutex);
-    closeCaptureLocked(captureId);
-  }
-
-  void PacketRing::closeCaptureLocked(uint64_t captureId)
-  {
     captures.erase(std::remove_if(captures.begin(), captures.end(),
                                   [captureId](const Capture &c) { return c.id == captureId; }),
                    captures.end());
@@ -189,111 +187,76 @@ namespace ReplayBufferPro
   CaptureResult PacketRing::takeCapture(uint64_t captureId, int durationSeconds)
   {
     CaptureResult result;
+    std::lock_guard<std::mutex> lock(mutex);
 
-    // Packets referenced per hold of the lock
-    constexpr size_t CHUNK = 2048;
-
-    uint64_t startSeq = 0;
-    uint64_t endSeq = 0;
-
+    auto it = std::find_if(captures.begin(), captures.end(),
+                           [captureId](const Capture &c) { return c.id == captureId; });
+    if (it == captures.end())
     {
-      std::lock_guard<std::mutex> lock(mutex);
-
-      auto it = std::find_if(captures.begin(), captures.end(),
-                             [captureId](const Capture &c) { return c.id == captureId; });
-      if (it == captures.end())
-      {
-        result.reason = "capture-not-found";
-        return result;
-      }
-
-      const Capture capture = *it;
-      result.bufferedSeconds = spanSecondsLocked();
-
-      if (!capture.ready)
-      {
-        closeCaptureLocked(captureId);
-        result.reason = "capture-not-ready";
-        return result;
-      }
-
-      if (capture.expired)
-      {
-        closeCaptureLocked(captureId);
-        result.reason = "timeline-restarted";
-        return result;
-      }
-
-      // Purging pauses while a capture is open, so this only happens if the
-      // timeline restarted in between
-      if (capture.endSeq < frontSeq || capture.endSeq - frontSeq >= packets.size())
-      {
-        closeCaptureLocked(captureId);
-        result.reason = "capture-purged";
-        return result;
-      }
-
-      const size_t end = static_cast<size_t>(capture.endSeq - frontSeq) + 1;
-      const auto start = findWindowStart(end, static_cast<int64_t>(durationSeconds) * 1000000LL,
-                                         [this](size_t i) {
-                                           const encoder_packet &p = packets[i];
-                                           PacketTiming timing;
-                                           timing.dtsUsec = p.dts_usec;
-                                           timing.video = p.type == OBS_ENCODER_VIDEO;
-                                           timing.keyframe = p.keyframe;
-                                           return timing;
-                                         });
-      if (!start)
-      {
-        closeCaptureLocked(captureId);
-        result.reason = "no-keyframe";
-        return result;
-      }
-
-      startSeq = frontSeq + *start;
-      endSeq = capture.endSeq + 1;
+      result.reason = "capture-not-found";
+      return result;
     }
 
-    // The capture is still open, so nothing is purged and frontSeq holds until
-    // it closes. Only a timeline restart drops packets meanwhile, so each chunk
-    // checks the slice is still there.
-    result.packets.packets.reserve(static_cast<size_t>(endSeq - startSeq));
-    for (uint64_t seq = startSeq; seq < endSeq;)
-    {
-      std::lock_guard<std::mutex> lock(mutex);
-      if (startSeq < frontSeq || endSeq - frontSeq > packets.size())
-      {
-        closeCaptureLocked(captureId);
-        result.packets = PacketRefs();
-        result.reason = "capture-purged";
-        return result;
-      }
+    const Capture capture = *it;
+    captures.erase(it);
+    result.bufferedSeconds = spanSecondsLocked();
 
-      const uint64_t chunkEnd = std::min<uint64_t>(endSeq, seq + CHUNK);
-      for (; seq < chunkEnd; seq++)
-      {
-        encoder_packet ref;
-        obs_encoder_packet_ref(&ref, &packets[static_cast<size_t>(seq - frontSeq)]);
-        result.packets.packets.push_back(ref);
-      }
+    if (!capture.ready)
+    {
+      result.reason = "capture-not-ready";
+      return result;
     }
 
+    if (capture.expired)
     {
-      std::lock_guard<std::mutex> lock(mutex);
-      closeCaptureLocked(captureId);
+      result.reason = "timeline-restarted";
+      return result;
     }
 
-    int64_t lastVideoDts = result.packets.packets.front().dts_usec;
-    for (const encoder_packet &packet : result.packets.packets)
+    // Purging pauses while a capture is open, so this only happens if the
+    // timeline restarted in between
+    if (groups.empty() || capture.endSeq < groups.front().startSeq)
     {
+      result.reason = "capture-purged";
+      return result;
+    }
+
+    // The group holding the end packet: the newest, or one before it when a
+    // keyframe has arrived since
+    size_t last = groups.size() - 1;
+    while (groups[last].startSeq > capture.endSeq)
+    {
+      last--;
+    }
+
+    // Packets can still be added to that group, so the clip gets its own copy
+    // of the list, up to the end packet
+    const Group &lastGroup = groups[last];
+    const size_t lastCount = static_cast<size_t>(capture.endSeq - lastGroup.startSeq) + 1;
+    int64_t lastVideoDts = lastGroup.startDtsUsec;
+    auto tail = std::make_shared<PacketGroup>();
+    tail->packets.reserve(lastCount);
+    for (size_t i = 0; i < lastCount; i++)
+    {
+      encoder_packet &packet = lastGroup.data->packets[i];
+      tail->add(&packet);
       if (packet.type == OBS_ENCODER_VIDEO)
       {
         lastVideoDts = packet.dts_usec;
       }
     }
 
-    result.clipSeconds =
-        static_cast<double>(lastVideoDts - result.packets.packets.front().dts_usec) / 1e6;
+    const size_t first = findStartGroup(last, lastVideoDts, static_cast<int64_t>(durationSeconds) * 1000000LL,
+                                        [this](size_t i) { return groups[i].startDtsUsec; });
+
+    result.packets.groups.reserve(last - first + 1);
+    for (size_t i = first; i < last; i++)
+    {
+      result.packets.groups.push_back(groups[i].data);
+    }
+    result.packets.groups.push_back(std::move(tail));
+
+    result.clipSeconds = static_cast<double>(lastVideoDts - groups[first].startDtsUsec) / 1e6;
     result.success = true;
     return result;
   }
@@ -365,41 +328,46 @@ namespace ReplayBufferPro
       struct Buffer
       {
         PacketRing &ring;
-        bool empty() const { return ring.packets.empty(); }
-        int keyframes() const { return ring.keyframes; }
+        bool empty() const { return ring.groups.empty(); }
+        size_t keyframes() const { return ring.groups.size(); }
         int64_t bytes() const { return ring.curSize; }
-        int64_t frontDtsUsec() const { return ring.packets.front().dts_usec; }
-        bool frontIsKeyframe() const
-        {
-          return ring.packets.front().type == OBS_ENCODER_VIDEO && ring.packets.front().keyframe;
-        }
-        bool popFront()
-        {
-          ring.filled = true;
-          return ring.purgeFront();
-        }
+        int64_t frontDtsUsec() const { return ring.groups.front().startDtsUsec; }
+        void popGroup() { ring.popGroupLocked(); }
       } buffer{*this};
 
       purgeBuffer(buffer, packet->dts_usec, static_cast<int64_t>(packet->size), maxTimeUsec,
                   maxSizeBytes);
-    }
 
-    encoder_packet ref;
-    obs_encoder_packet_ref(&ref, packet);
-    curSize += static_cast<int64_t>(ref.size);
-    packets.push_back(ref);
+      // One group larger than the whole size limit empties the buffer. Nothing
+      // before the next keyframe can start a clip.
+      if (groups.empty() && !keyframe)
+      {
+        waitingForKeyframe = true;
+        return;
+      }
+    }
 
     if (keyframe)
     {
-      keyframes++;
+      Group group;
+      group.data = std::make_shared<PacketGroup>();
+      // Groups are usually alike, so this saves growing the list packet by packet
+      group.data->packets.reserve(groups.empty() ? 0 : groups.back().data->packets.size() + 16);
+      group.startDtsUsec = packet->dts_usec;
+      group.startSeq = nextSeq;
+      groups.push_back(std::move(group));
     }
+
+    groups.back().data->add(packet);
+    curSize += static_cast<int64_t>(packet->size);
+    lastDtsUsec = packet->dts_usec;
 
     // Same rule as OBS's save_ts: the save completes on the first packet
     // whose system time reaches the press, and includes it
-    const uint64_t seq = frontSeq + packets.size() - 1;
+    const uint64_t seq = nextSeq++;
     for (auto &capture : captures)
     {
-      if (!capture.ready && ref.sys_dts_usec >= capture.pressSysUsec)
+      if (!capture.ready && packet->sys_dts_usec >= capture.pressSysUsec)
       {
         capture.ready = true;
         capture.endSeq = seq;
@@ -408,28 +376,11 @@ namespace ReplayBufferPro
     }
   }
 
-  bool PacketRing::purgeFront()
+  void PacketRing::popGroupLocked()
   {
-    if (packets.empty())
-    {
-      return false;
-    }
-
-    encoder_packet packet = packets.front();
-    packets.pop_front();
-    frontSeq++;
-
-    const bool keyframe = packet.type == OBS_ENCODER_VIDEO && packet.keyframe;
-    if (keyframe)
-    {
-      keyframes--;
-    }
-
-    // As purge_front(): an emptied buffer resets its byte count outright
-    curSize = packets.empty() ? 0 : curSize - static_cast<int64_t>(packet.size);
-
-    obs_encoder_packet_release(&packet);
-    return keyframe;
+    curSize -= groups.front().data->bytes;
+    groups.pop_front();
+    filled = true;
   }
 
 } // namespace ReplayBufferPro

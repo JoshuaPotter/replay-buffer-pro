@@ -1,40 +1,14 @@
-// Unit tests for findWindowStart and purgeBuffer. Built only with -DENABLE_TESTS=ON.
+// Unit tests for findStartGroup and purgeBuffer. Built only with -DENABLE_TESTS=ON.
 
 #include "utils/packet-window.hpp"
 
 #include <cstdio>
 #include <deque>
-#include <optional>
 #include <vector>
 
 namespace
 {
-  using ReplayBufferPro::PacketTiming;
-
   constexpr int64_t SECOND = 1000000;
-
-  /**
-   * @brief One video packet per second from 0 to lastSecond, a keyframe every
-   * keyframeEvery seconds, with an audio packet half a second after each
-   */
-  std::vector<PacketTiming> makeBuffer(int lastSecond, int keyframeEvery)
-  {
-    std::vector<PacketTiming> packets;
-    for (int s = 0; s <= lastSecond; s++)
-    {
-      packets.push_back({s * SECOND, true, s % keyframeEvery == 0});
-      packets.push_back({s * SECOND + SECOND / 2, false, false});
-    }
-    return packets;
-  }
-
-  /**
-   * @brief Index of the video packet at a given second in makeBuffer's layout
-   */
-  size_t videoAt(int second)
-  {
-    return static_cast<size_t>(second) * 2;
-  }
 
   /**
    * @brief A buffer kept the way PacketRing keeps one, for purgeBuffer
@@ -60,14 +34,15 @@ namespace
     int64_t bytes() const { return byteCount; }
     int64_t frontDtsUsec() const { return packets.front().dtsUsec; }
     bool frontIsKeyframe() const { return packets.front().video && packets.front().keyframe; }
-    bool popFront()
+    void popGroup()
     {
-      const Packet front = packets.front();
-      packets.pop_front();
-      const bool wasKeyframe = front.video && front.keyframe;
-      keyframeCount -= wasKeyframe ? 1 : 0;
-      byteCount = packets.empty() ? 0 : byteCount - front.bytes;
-      return wasKeyframe;
+      do
+      {
+        const Packet front = packets.front();
+        packets.pop_front();
+        keyframeCount -= (front.video && front.keyframe) ? 1 : 0;
+        byteCount -= front.bytes;
+      } while (!packets.empty() && !frontIsKeyframe());
     }
 
     void push(Packet packet)
@@ -79,7 +54,9 @@ namespace
     }
 
     /**
-     * @brief makeBuffer's layout, 100 bytes per packet, pushed through purgeBuffer
+     * @brief One video packet per second from 0 to lastSecond, a keyframe every
+     * keyframeEvery seconds, with an audio packet half a second after each,
+     * 100 bytes per packet, pushed through purgeBuffer
      */
     void fill(int lastSecond, int keyframeEvery)
     {
@@ -104,43 +81,39 @@ namespace
   struct Case
   {
     const char *name;
-    std::vector<PacketTiming> packets;
-    size_t end;
-    int64_t durationUsec;
-    std::optional<size_t> expected;
+    size_t last;
+    int64_t lastVideoSecond;
+    int64_t durationSeconds;
+    size_t expected;
   };
 } // namespace
 
 int main()
 {
-  const std::vector<PacketTiming> buffer = makeBuffer(20, 2);
-  const std::vector<PacketTiming> audioOnly = {{0, false, false}, {SECOND, false, false}};
+  // A keyframe every 2 seconds from 0 to 20
+  const std::vector<int64_t> starts = {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20};
 
   const Case cases[] = {
-      // Last video packet is at 20s, so 5s back is 15s; the keyframe before it is 14s
-      {"rounds back to a keyframe", buffer, buffer.size(), 5 * SECOND, videoAt(14)},
-      {"keyframe exactly at the target", buffer, buffer.size(), 6 * SECOND, videoAt(14)},
-      {"zero duration starts on the newest keyframe", buffer, buffer.size(), 0, videoAt(20)},
-      {"longer than the buffer starts on the oldest keyframe", buffer, buffer.size(), 100 * SECOND, videoAt(0)},
-      // Ending after the 10s video packet: last video is 10s, target 7s, keyframe 6s
-      {"respects an earlier end", buffer, videoAt(10) + 1, 3 * SECOND, videoAt(6)},
-      // Ending on the audio packet after 10s still measures from the 10s video packet
-      {"trailing audio does not move the end", buffer, videoAt(10) + 2, 3 * SECOND, videoAt(6)},
-      {"no video packets", audioOnly, audioOnly.size(), SECOND, std::nullopt},
-      {"empty window", buffer, 0, SECOND, std::nullopt},
+      // Last video packet is at 21s, so 6s back is 15s; the keyframe before it is 14s
+      {"rounds back to a keyframe", 10, 21, 6, 7},
+      {"keyframe exactly at the target", 10, 20, 6, 7},
+      {"zero duration starts on the newest keyframe", 10, 20, 0, 10},
+      {"longer than the buffer starts on the oldest keyframe", 10, 20, 100, 0},
+      // Ending on the 10s video packet: target 7s, keyframe 6s
+      {"respects an earlier end", 5, 10, 3, 3},
+      {"a single group", 0, 1, 30, 0},
   };
 
   int failures = 0;
   for (const Case &c : cases)
   {
-    const std::optional<size_t> actual = ReplayBufferPro::findWindowStart(
-        c.end, c.durationUsec, [&c](size_t i) { return c.packets[i]; });
+    const size_t actual = ReplayBufferPro::findStartGroup(
+        c.last, c.lastVideoSecond * SECOND, c.durationSeconds * SECOND,
+        [&starts](size_t i) { return starts[i] * SECOND; });
     if (actual == c.expected)
       continue;
     ++failures;
-    std::printf("FAIL %s: expected %s%zu, got %s%zu\n", c.name,
-                c.expected ? "" : "nullopt/", c.expected.value_or(0),
-                actual ? "" : "nullopt/", actual.value_or(0));
+    std::printf("FAIL %s: expected %zu, got %zu\n", c.name, c.expected, actual);
   }
 
   // The front must also always be a video keyframe once purging has started

@@ -247,7 +247,7 @@ namespace ReplayBufferPro
      */
     struct ClipJob
     {
-      PacketRefs packets;
+      ClipPackets packets;
       ClipStreams streams;
       std::string finalPath;
       int duration = 0;
