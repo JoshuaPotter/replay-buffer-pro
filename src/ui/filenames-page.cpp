@@ -100,6 +100,13 @@ namespace ReplayBufferPro
     formatInput = new QLineEdit(QString::fromStdString(filenameTemplate), content);
     formatReset = new QPushButton(moduleText("PropertiesReset"), content);
 
+    // Beside the name, because the token buttons fill their row on Windows
+    auto *allTokens = new QLabel(link(kTokensUrl, "TokenAll"), content);
+    allTokens->setOpenExternalLinks(true);
+    auto *formatHeader = new QHBoxLayout();
+    formatHeader->addWidget(createSettingName("FilenameFormat", formatInput, content), 1);
+    formatHeader->addWidget(allTokens);
+
     struct Token
     {
       const char *nameKey;
@@ -132,28 +139,28 @@ namespace ReplayBufferPro
       tokenRow->addWidget(button);
     }
     tokenRow->addStretch();
-    auto *allTokens = new QLabel(link(kTokensUrl, "TokenAll"), content);
-    allTokens->setOpenExternalLinks(true);
-    tokenRow->addWidget(allTokens);
 
     issueNotice = new Notice(content);
 
     titleInput = new QLineEdit(QString::fromStdString(titleFallback), content);
     titleReset = new QPushButton(moduleText("PropertiesReset"), content);
     titleNote = createMutedLabel(QString(), content);
+    auto *titleText = new QVBoxLayout();
+    titleText->setSpacing(2);
+    titleText->addWidget(createSettingName("TitleFallback", titleInput, content));
+    titleText->addWidget(titleNote);
 
     otherToolsNotice = new Notice(content);
     otherToolsNotice->setAction("FilenameAddTrimmed");
 
     auto *layout = new QVBoxLayout(content);
     layout->setContentsMargins(0, 8, 0, 0);
-    layout->addWidget(createSettingName("FilenameFormat", formatInput, content));
+    layout->addLayout(formatHeader);
     layout->addLayout(createFormatRow(formatInput, formatReset, Config::DEFAULT_FILENAME_TEMPLATE));
     layout->addLayout(tokenRow);
     layout->addWidget(issueNotice); // Below the field, so it doesn't move while the user types
     layout->addSpacing(8);
-    layout->addWidget(createSettingName("TitleFallback", titleInput, content));
-    layout->addWidget(titleNote);
+    layout->addLayout(titleText);
     layout->addLayout(createFormatRow(titleInput, titleReset, Config::DEFAULT_TITLE_FALLBACK));
     layout->addSpacing(8);
     layout->addWidget(otherToolsNotice);

@@ -61,6 +61,10 @@ namespace ReplayBufferPro
     }
     if (clipTarget.isEmpty())
     {
+      if (targets.size() == 1)
+      {
+        targetInput->setItemText(0, moduleText("ClipTargetNoSources"));
+      }
       return;
     }
 
@@ -105,6 +109,7 @@ namespace ReplayBufferPro
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(new QLabel(moduleText("LoadWhileLive"), content));
     layout->addLayout(createOption(waitOption, "LoadWhileLiveWaitNote", content));
+    layout->addSpacing(8);
     layout->addLayout(createOption(replaceOption, "LoadWhileLiveReplaceNote", content));
     layout->addSpacing(8);
     layout->addWidget(createMutedLabel(moduleText("ClipTargetFullBuffer"), content));

@@ -20,11 +20,11 @@ namespace ReplayBufferPro
 {
   namespace
   {
-    constexpr int kOptionIndent = 24; // Lines a description up with its button's text
+    constexpr int kOptionIndent = 21; // Lines a description up with its button's text
 
     // Palette roles, so each OBS theme supplies its own colors
     constexpr const char *kRadioButtonStyle =
-      "QRadioButton { spacing: 8px; }"
+      "QRadioButton { spacing: 5px; }"
       "QRadioButton::indicator { width: 14px; height: 14px; border: 1px solid palette(text); border-radius: 8px; }"
       "QRadioButton::indicator:hover, QRadioButton::indicator:focus { border-color: palette(highlight); }"
       "QRadioButton::indicator:checked { width: 6px; height: 6px; border: 5px solid palette(highlight);"

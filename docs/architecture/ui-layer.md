@@ -59,7 +59,7 @@ The "Add _trimmed" notice is independent of these: it shows in any On state whil
 
 | Instant Replay state | Condition | Page shows |
 | --- | --- | --- |
-| NoSources | Nothing to choose but None | Setup steps, list disabled |
+| NoSources | Nothing to choose but None | Setup steps, list disabled and showing "No media sources yet" |
 | Off | Sources exist, None chosen | Setup steps |
 | Ready | A source is chosen | The on-air choice |
 | Missing | The chosen source is not in this scene collection | A warning and the on-air choice |
