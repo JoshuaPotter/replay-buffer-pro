@@ -119,8 +119,8 @@ Releases X.Y.Z: <what it brings, in one line>. Closes #N.
 
 ## Test plan
 
-- [ ] CI builds pass for macOS and Windows
-- [ ] After merge, tag `X.Y.Z` on `main` and confirm the draft release has both packages
+- [ ] CI builds pass for Windows, macOS, Ubuntu and Flatpak OBS
+- [ ] After `main` is fast-forwarded, tag `X.Y.Z` on it and confirm the draft release has all eight files
 - [ ] Pages deploy shows X.Y.Z on the homepage and the new changelog entry
 ```
 

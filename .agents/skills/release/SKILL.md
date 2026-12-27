@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut and ship a Replay Buffer Pro release end to end from a develop commit. It picks the semver version, bumps buildspec.json, adds the site changelog entry, opens the release/X.Y.Z pull request into main, waits for CI, merges, tags, back-merges main into develop, writes the GitHub release notes in the project's house style and publishes the draft release that CI builds. Use it whenever the user wants to release, ship, cut, tag or publish a new plugin version ("/release", "release 1.10.0", "ship what's on develop", "time for a patch release", "let's get 1.9.1 out"). Also use it when they ask for only one piece of that for this repo, such as release notes, a changelog entry or the release PR.
+description: Cut and ship a Replay Buffer Pro release end to end from a develop commit. It picks the semver version, bumps buildspec.json, adds the site changelog entry, opens the release/X.Y.Z pull request into main, waits for CI, fast-forwards main and develop to the release commit, tags it, writes the GitHub release notes in the project's house style and publishes the draft release that CI builds. Use it whenever the user wants to release, ship, cut, tag or publish a new plugin version ("/release", "release 1.10.0", "ship what's on develop", "time for a patch release", "let's get 1.9.1 out"). Also use it when they ask for only one piece of that for this repo, such as release notes, a changelog entry or the release PR.
 argument-hint: "[version] [develop-commit]"
 ---
 
@@ -8,12 +8,12 @@ argument-hint: "[version] [develop-commit]"
 
 Arguments: `$ARGUMENTS`. Either argument is optional: a version (`1.10.0`, which overrides the inferred one) and a commit on `origin/develop` (a SHA or ref, default the tip of `origin/develop`).
 
-This skill ships a release the way 1.8.1 and 1.9.0 were shipped:
+This skill ships a release like this:
 
 ```
 develop commit ─► release/X.Y.Z (version bump + changelog) ─► PR "Release X.Y.Z" into main ─► CI
-  ─► [gate 1] ─► merge ─► tag X.Y.Z on the merge commit ─► CI builds a draft release
-  ─► merge main back into develop ─► notes into the draft ─► [gate 2] ─► publish
+  ─► [gate 1] ─► fast-forward main and develop to the release commit ─► tag X.Y.Z on it
+  ─► CI builds a draft release ─► notes into the draft ─► [gate 2] ─► publish
 ```
 
 If the user asked for only one piece, such as release notes or a changelog entry, do that piece with `references/writing-style.md` and stop.
@@ -21,14 +21,14 @@ If the user asked for only one piece, such as release notes or a changelog entry
 ## Why it works this way
 
 - **CI builds everything.** Pushing a tag runs `.github/workflows/push.yaml`, which builds signed and notarized Windows and macOS packages, Ubuntu 24.04 and 26.04 `.deb`s and a `.flatpak` bundle for Flatpak OBS, and creates a **draft** release. The draft has the `.zip`, `.pkg`, both `.deb`s, both `-dbgsym.ddeb`s, `.flatpak` and source `.tar.xz` attached and a `### Checksums` body. Nothing is built locally, and you never run `gh release create`. Your job is to get the right commit onto `main`, tag it, and turn the draft into a finished release.
-- **Tags are plain versions.** The tag is `X.Y.Z` with no `v` prefix, placed on `main`'s merge commit, because that commit is what users download. History uses lightweight tags. The workflow only releases tags matching `X.Y.Z` or `X.Y.Z-beta1`/`-rc1`, and ignores anything else.
-- **Merging updates the website at once.** The site reads the version from `buildspec.json` and deploys from `main` when `buildspec.json` or `site/**` changes. The merge therefore publishes the new version number and changelog on the homepage within about a minute. Download buttons point at `/releases/latest`, so they keep serving the previous release until you publish. Keep the time between merge and publish short.
-- **The back-merge matters for the next release.** It makes the tag reachable from `develop`, so `git describe` finds it next time, and it keeps `main` and `develop` from drifting apart.
+- **Tags are plain versions.** The tag is `X.Y.Z` with no `v` prefix, placed on the release commit once `main` points at it, because that commit is what users download. History uses lightweight tags. The workflow only releases tags matching `X.Y.Z` or `X.Y.Z-beta1`/`-rc1`, and ignores anything else.
+- **Moving `main` updates the website at once.** The site reads the version from `buildspec.json` and deploys from `main` when `buildspec.json` or `site/**` changes. That therefore publishes the new version number and changelog on the homepage within about a minute. Download buttons point at `/releases/latest`, so they keep serving the previous release until you publish. Keep the time between that and publishing short.
+- **`main` is fast-forwarded, never merged into.** `main` and `develop` end on the same commit, so they can't drift apart, and the tag is reachable from `develop`, so `git describe` finds it next time. GitHub marks the release PR as merged by itself once `main` contains its head commit.
 
 ## Ground rules
 
-- **Each gate approves only the steps up to the next gate.** Before gate 1 you may create and push the release branch and open the PR. Those steps are easy to undo and don't touch `main`, `develop` or the website. Merging, tagging, pushing to `develop` and publishing need the user's yes at the matching gate. If something unexpected happens between gates, stop and report.
-- **Leave the user's checkout alone.** They may be on another branch with uncommitted work. Do the release edits and the back-merge in temporary worktrees: run `mktemp -d` once, then `git worktree add` under that directory. Shell variables don't carry over between commands, so write the literal path wherever the steps below say `$tmp`. Remove the worktrees at the end.
+- **Each gate approves only the steps up to the next gate.** Before gate 1 you may create and push the release branch and open the PR. Those steps are easy to undo and don't touch `main`, `develop` or the website. Pushing to `main` or `develop`, tagging and publishing need the user's yes at the matching gate. If something unexpected happens between gates, stop and report.
+- **Leave the user's checkout alone.** They may be on another branch with uncommitted work. Do the release edits in a temporary worktree: run `mktemp -d` once, then `git worktree add` under that directory. Shell variables don't carry over between commands, so write the literal path wherever the steps below say `$tmp`. Remove the worktree at the end.
 - **Waits take minutes.** PR CI takes about 5 minutes, and the tag build takes 3 to 4. Run `gh … --watch` commands in the background, or with a 10-minute timeout, and continue when they finish. Don't poll in a loop.
 - Run scripts from the repo root. They need `git`, `gh` (signed in, with push rights) and `jq`.
 
@@ -40,9 +40,9 @@ If the user asked for only one piece, such as release notes or a changelog entry
 
 The script prints the last tag, the version and OBS dependency at the commit, every commit since the tag, the paths that would trigger a plugin build, and each PR and issue the commits cite, with PR bodies and author associations (`OWNER`, `CONTRIBUTOR`, `NONE`) included. Read all of it, then check these before going on:
 
-- **Only website, docs or CI workflow changes since the last tag** means there is nothing to release, because those reach users by merging `develop` into `main` (as in PR #54, "Publish new website pages"). Tell the user, offer that merge instead, and stop. The path list mirrors `push.yaml`'s `paths-ignore`, so check what is left in it: workflow edits and deleted old website files don't count, while `src/`, `data/`, `cmake/`, `buildspec.json` and packaging scripts do.
-- **`buildspec version` differs from the last tag** means a previous back-merge is missing or a release stopped partway. See "Resuming" below.
-- **`on main only` is above 0** means some commits reached `main` directly. They ship in this release and are already in the commit list. Mention them at gate 1.
+- **Only website, docs or CI workflow changes since the last tag** means there is nothing to release, because those reach users by fast-forwarding `main` to `develop`. Tell the user, offer that instead, and stop. The path list mirrors `push.yaml`'s `paths-ignore`, so check what is left in it: workflow edits and deleted old website files don't count, while `src/`, `data/`, `cmake/`, `buildspec.json` and packaging scripts do.
+- **`buildspec version` differs from the last tag** means a previous release stopped partway. See "Resuming" below.
+- **`on main only` is above 0** means some commits reached `main` directly, so `main` can't be fast-forwarded. Stop and tell the user: `main` has to be merged into `develop` first.
 - **The OBS dependency changed** means the minimum OBS version goes up. The notes need a `## ⚠️ Requirements changed` section (see the style guide).
 - **The release branch, tag or release already exists** for the target version: see "Resuming".
 
@@ -91,7 +91,7 @@ gh pr checks <pr> --watch --fail-fast
 
 If it says no checks are reported, wait a few seconds and run it again. Expect Build Project (macOS, Ubuntu 24.04 and 26.04, Flatpak OBS and Windows), plus Site Check because the changelog changed. If a check fails, stop and don't merge. Show the user the failing job (`gh run view <run-id> --log-failed | tail -80`). Fixes belong on `develop` through a normal PR, so let the user choose how to continue.
 
-## 6. Gate 1: merge and tag
+## 6. Gate 1: move main and tag
 
 Show the user:
 
@@ -99,33 +99,29 @@ Show the user:
 - The PR link and its CI result.
 - The changelog entry and the release notes draft, both in full.
 - The issues the PR will close.
-- Anything unusual: a requirements change, commits that were only on `main`, or a suggested major version.
+- Anything unusual: a requirements change or a suggested major version.
 
-Ask one question, "Merge PR #N into main and tag X.Y.Z?", using AskUserQuestion if it is available. If they want changes, edit `$tmp/notes.md`, or commit the fix to the release branch and push it (wait for CI again if code or the site changed), then ask again.
+Ask one question, "Fast-forward main to PR #N and tag X.Y.Z?", using AskUserQuestion if it is available. If they want changes, edit `$tmp/notes.md`, or commit the fix to the release branch and push it (wait for CI again if code or the site changed), then ask again.
 
-## 7. Merge, tag and back-merge
+## 7. Fast-forward and tag
 
 These steps run after the user says yes at gate 1. Do them in order and stop if one fails.
 
 ```bash
-gh pr merge <pr> --merge                 # merge commit: "Merge pull request #N from …/release/X.Y.Z"
-git push origin --delete release/X.Y.Z
 git fetch origin --tags
-sha="$(gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid)"
+sha="$(git rev-parse origin/release/X.Y.Z)"          # must be the commit CI passed on
 git show "$sha:buildspec.json" | jq -r .version     # must print X.Y.Z
+git push origin "$sha:refs/heads/main"              # a plain push only fast-forwards
+git push origin "$sha:refs/heads/develop"
 git tag X.Y.Z "$sha"
 git push origin X.Y.Z
+gh pr view <pr> --json state                        # MERGED, without a merge commit
+git push origin --delete release/X.Y.Z
 ```
 
-Pushing the tag starts the release build. Do the back-merge while it runs:
+Never force either push. If the one to `main` is rejected, stop and report. If the one to `develop` is rejected because new work landed there, finish the release, then merge the tag into `develop` in a temporary worktree and push that; `main` catches up at the next fast-forward.
 
-```bash
-git worktree add --detach "$tmp/develop" origin/develop
-git -C "$tmp/develop" merge --no-ff origin/main -m "Merge main into develop after X.Y.Z release"
-git -C "$tmp/develop" push origin HEAD:develop
-```
-
-If the merge conflicts, run `git -C "$tmp/develop" merge --abort` and report the conflicting files. Leave the release itself to finish, because it no longer depends on `develop`.
+Pushing the tag starts the release build.
 
 ## 8. Fill the draft release
 
@@ -156,9 +152,9 @@ gh release edit X.Y.Z --draft=false --latest
 ## 10. Check and clean up
 
 - `gh api 'repos/{owner}/{repo}/releases/latest' --jq .tag_name` prints `X.Y.Z`.
-- The Pages deploy that the merge started succeeded: `gh run list --workflow pages.yaml --branch main --limit 1`.
+- The Pages deploy that the push to `main` started succeeded: `gh run list --workflow pages.yaml --branch main --limit 1`.
 - Each issue listed under `Closes` is now closed.
-- Remove the worktrees and the local branch: `git worktree remove "$tmp/release"`, `git worktree remove "$tmp/develop"`, `git branch -D release/X.Y.Z`.
+- Remove the worktree and the local branch: `git worktree remove "$tmp/release"`, `git branch -D release/X.Y.Z`.
 
 Report the links to the release, the PR and the Pages run, the issues closed, and anything left open.
 
@@ -170,6 +166,6 @@ A release can stop partway because a gate was declined, CI failed or the session
 |---|---|---|
 | Release PR is open | `gh pr list --head release/X.Y.Z --state open` | 5 (worktree gone? `git worktree add "$tmp/release" release/X.Y.Z`) |
 | PR merged, tag missing | `gh pr list --head release/X.Y.Z --state merged`, `git ls-remote --tags origin X.Y.Z` | 7, tag step |
-| Tag pushed, `main` not in `develop` | `git merge-base --is-ancestor origin/main origin/develop` fails | 7, back-merge |
+| Tag pushed, `main` not in `develop` | `git merge-base --is-ancestor origin/main origin/develop` fails | 7, push to `develop` |
 | Draft release exists | `gh release view X.Y.Z --json isDraft` | 8 (rewrite `notes.md` from the merged changelog entry if it's gone) |
 | Release published | same | 10 |
