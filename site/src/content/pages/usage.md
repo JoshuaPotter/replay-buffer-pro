@@ -119,7 +119,7 @@ With Replay Buffer Pro 1.13.0 or later, each finished clip can load into an OBS 
 It works like OBS's own Instant Replay script, without a separate hotkey. Only the source's file changes. The plugin doesn't switch scenes, and playback follows the source's own settings.
 
 - **Each new clip replaces the last one at once**, even while the source is live. If a replay is on air, wait until it ends before you save the next clip.
-- **Clips from the save buttons, their hotkeys and `SaveClip` load.** Save Replay Buffer files don't.
+- **Saving the full replay buffer won't load it into the source.** Only the save buttons, their hotkeys and `SaveClip` do that.
 - **The source has to be in the current scene collection.** Another collection's media source works too if it has the same name.
 - **Tools that move or rename clips break the link.** The source keeps pointing at the path where the clip was saved.
 
