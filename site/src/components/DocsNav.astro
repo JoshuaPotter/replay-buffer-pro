@@ -1,0 +1,49 @@
+---
+// The docs pages by group. DocsShell renders it twice: as the sidebar, and in a disclosure on small screens.
+import { DOCS_GROUPS, SECTION_LINKS, pageBySlug } from '../data/site';
+
+interface Props {
+  /** Slug of the page being shown. */
+  slug: string;
+}
+
+const { slug: current } = Astro.props;
+const { install } = SECTION_LINKS;
+---
+<nav aria-label="Docs">
+  {DOCS_GROUPS.map(({ heading, slugs }, i) => (
+    <div class="docs-nav-group">
+      <p>{heading}</p>
+      <ul>
+        {i === 0 && <li><a href={`../${install.hash}`}>{install.label}</a></li>}
+        {slugs.map(pageBySlug).map(({ slug, label }) => (
+          <li><a href={`../${slug}/`} aria-current={slug === current ? 'page' : undefined}>{label}</a></li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</nav>
+
+<style>
+  .docs-nav-group + .docs-nav-group { margin-top: 1.5rem; }
+  .docs-nav-group p {
+    padding: 0 .75rem;
+    margin-bottom: .375rem;
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+  ul { margin: 0; padding: 0; list-style: none; }
+  a {
+    display: block;
+    padding: .375rem .75rem;
+    border-radius: var(--r-md);
+    font-size: .875rem;
+    color: var(--text-muted);
+    transition: color .15s ease, background-color .15s ease;
+  }
+  a:hover { color: var(--text); }
+  a[aria-current] { color: var(--text); background: var(--gray-100); }
+  /* The shells around this nav clip or scroll, which would cut an outline drawn outside the link. */
+  a:focus-visible { outline-offset: -2px; border-radius: var(--r-md); }
+</style>

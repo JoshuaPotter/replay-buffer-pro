@@ -1,0 +1,52 @@
+---
+// Adds a copy button to each labelled code panel that Markdown renders (lib/prose-plugin.ts).
+// The script creates the buttons, because without it they would do nothing.
+import Copy from '../icons/copy.svg';
+---
+<template data-code-copy>
+  <button type="button" class="code-copy"><Copy aria-hidden="true" /><span aria-live="polite">Copy</span></button>
+</template>
+
+<style is:global>
+  .code-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    margin-left: auto;
+    padding: .25rem .375rem;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    font: inherit;
+    font-size: .75rem;
+    color: var(--text-faint);
+    cursor: pointer;
+    transition: color .15s ease;
+  }
+  .code-copy:hover { color: var(--text); }
+</style>
+
+<script>
+  const template = document.querySelector<HTMLTemplateElement>('[data-code-copy]');
+  if (template) {
+    document.querySelectorAll('.prose .surface').forEach((panel) => {
+      const bar = panel.querySelector('.surface-bar');
+      const code = panel.querySelector('pre code');
+      if (!bar || !code) return;
+      bar.append(template.content.cloneNode(true));
+      const button = bar.querySelector('button')!;
+      const label = button.querySelector('span')!;
+      let reset: ReturnType<typeof setTimeout>;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent!.trimEnd());
+          label.textContent = 'Copied';
+        } catch {
+          label.textContent = 'Copy failed';
+        }
+        clearTimeout(reset);
+        reset = setTimeout(() => (label.textContent = 'Copy'), 2000);
+      });
+    });
+  }
+</script>

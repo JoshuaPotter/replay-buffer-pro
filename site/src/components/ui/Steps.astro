@@ -1,0 +1,49 @@
+---
+// A numbered list of steps in a bordered panel. Each <li> holds one <span>.
+---
+<ol class="steps"><slot /></ol>
+
+<style>
+  .steps {
+    counter-reset: step;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    overflow: hidden;
+  }
+  .steps > :global(li) {
+    counter-increment: step;
+    display: flex;
+    align-items: baseline;
+    gap: .875rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    font-size: .9375rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .steps > :global(li:last-child) { border-bottom: 0; }
+  .steps > :global(li)::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 1.375rem;
+    height: 1.375rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: .6875rem;
+    color: var(--text-faint);
+    align-self: flex-start;
+    position: relative;
+    top: .125rem;
+  }
+  .steps :global(strong) { color: var(--text); font-weight: 500; }
+  /* Long paths and commands wrap instead of being cut off on phones. */
+  .steps > :global(li > span) { min-width: 0; overflow-wrap: anywhere; }
+  .steps :global(a) { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
+  .steps :global(a:hover) { color: var(--text); }
+</style>

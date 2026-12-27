@@ -1,5 +1,4 @@
-// Where the footer wordmark's letters are and how the lamp lights them, shared by the glass and by the
-// light that shines past it.
+// Where the footer wordmark's letters are, shared by the glass and by the light that shines past it.
 export struct Letters {
   field: vec4f, // the letter field's top-left and size in the canvas, CSS px
   shift: vec2f, // the last line's offset from where the field has it, in em

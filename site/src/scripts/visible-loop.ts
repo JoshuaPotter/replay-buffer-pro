@@ -105,8 +105,8 @@ export function visibleLoop(
     if (wanted && !loop) start();
     if (!wanted && loop) stop();
   };
-  const observer = new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
+  const observer = new IntersectionObserver((entries) => {
+    onScreen = entries[entries.length - 1].isIntersecting; // a busy page can deliver several at once
     update();
   });
   observer.observe(canvas);

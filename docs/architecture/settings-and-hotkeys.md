@@ -36,8 +36,9 @@ This document describes how replay buffer length settings are stored, how save b
 - Properties are stored in `properties.json` under the module config path.
 - When `properties.json` doesn't exist, `load()` reads `save_button_settings.json`, the file's earlier name. Saves only write `properties.json` and leave the old file in place, so an older version still finds its settings.
 - `properties_window_width` and `properties_window_height` hold the size the user last left the window at; they are absent while it is the default size.
-- Schema version 2 stores a version, a `save_buttons` array of `{seconds, label}` (its length is the button count), and the `in_memory_clips` boolean (the properties window's "Write clips straight from memory" checkbox, off when missing). Version 1 files (six buttons, no labels) load unchanged.
-- `custom_filenames` (off when missing), `filename_template` and `title_fallback` (what `%TITLE` becomes when there is no window title) hold the custom clip names. The format is kept while the toggle is off; `Plugin` then gives `ReplayBufferManager` an empty format, which means the `_trimmed` names. A missing or empty format loads as `Config::DEFAULT_FILENAME_TEMPLATE`, and a missing or empty fallback as `Config::DEFAULT_TITLE_FALLBACK`.
+- Schema version 2 stores a version, a `save_buttons` array of `{seconds, label}` (its length is the button count), and the `in_memory_clips` boolean ("Straight from memory (experimental)" on the Save Method page; off, meaning "Through OBS", when missing). Version 1 files (six buttons, no labels) load unchanged.
+- `clip_source_uuid` and `clip_source_name` name the media source finished clips load into (`ClipTarget`); both are absent while the option is off.
+- `custom_filenames` (the "Custom filenames" checkbox on the Filenames page; off when missing), `filename_template` and `title_fallback` (what `%TITLE` becomes when there is no window title) hold the custom clip names. The format is kept while the toggle is off; `Plugin` then gives `ReplayBufferManager` an empty format, which means the `_trimmed` names. A missing or empty format loads as `Config::DEFAULT_FILENAME_TEMPLATE`, and a missing or empty fallback as `Config::DEFAULT_TITLE_FALLBACK`.
 - Invalid or missing data falls back to default durations.
 
 ## Hotkeys

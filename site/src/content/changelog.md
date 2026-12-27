@@ -2,6 +2,15 @@
 
 What changed in each release of Replay Buffer Pro. Full release notes and downloads: https://github.com/JoshuaPotter/replay-buffer-pro/releases
 
+## 1.13.0 (2026-12-26)
+
+Load each clip into a media source for instant replays, and an overhauled settings panel.
+
+- **Instant replays.** Pick a Media Source or VLC Video Source on the new Instant Replay page of the properties window, and each finished clip loads into it, whatever its length. You switch to the replay scene yourself. A new clip replaces the last one at once, even if it is on air. Saving the full replay buffer doesn't load it. Off by default.
+- **Overhauled settings panel.** The properties window now has Save Buttons, Save Method, Filenames, Instant Replay and About pages. Custom filenames and writing clips straight from memory moved there from the Experimental page. Your current settings carry over.
+- **See a clip's name before you save it.** The Filenames page previews the name a clip saved now would get. Buttons insert tokens into the format, and a warning appears when a token is in the wrong case or has nothing to show.
+- **In-memory clip check.** The Save Method page tells you if your recording format supports in-memory clips.
+
 ## 1.12.0 (2026-12-24)
 
 Name clips with your own filename format, and write HDR clips straight from memory.

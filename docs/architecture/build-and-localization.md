@@ -52,6 +52,23 @@ Versions and SHA256 hashes are pinned in `buildspec.json` under `dependencies.<n
 
 Linux follows the template and downloads nothing: there is no `cmake/linux/buildspec.cmake`. The build uses system packages that `.github/scripts/utils.zsh/setup_ubuntu` installs with apt: `obs-studio` from `ppa:obsproject/obs-studio` (it ships the libobs and obs-frontend-api headers and CMake packages), Qt6, FFmpeg (`libavformat-dev`, `libavcodec-dev`, `libavutil-dev`) and `libcurl4-openssl-dev`. The plugin is built against whatever OBS version the PPA carries, and against Ubuntu's FFmpeg, which is what that OBS links. `setup_ubuntu` limits the PPA source to `Architectures: amd64`, because Launchpad advertises an empty amd64v3 index for PPAs (LP#2127888), and on a host using Ubuntu 26.04's amd64v3 packages, such as GitHub's `ubuntu-26.04` runner, apt would otherwise install Ubuntu's own older OBS instead.
 
+Because the plugin links against OBS's FFmpeg libraries by soname, a build only works with OBS versions that ship the same FFmpeg major version.
+
+### Before you build
+
+```bash
+git clone https://github.com/JoshuaPotter/replay-buffer-pro.git
+cd replay-buffer-pro
+```
+
+| Platform | Requirements |
+|---|---|
+| Windows | Windows 10/11 64-bit, Visual Studio 2022 or later with "Desktop development with C++", CMake 3.28+ |
+| macOS | macOS 13.0+, Xcode 26.5+ with macOS SDK 26.5+ (run `xcode-select --install` if needed), CMake 3.28+ |
+| Linux | Ubuntu 24.04 or 26.04 x86_64, CMake 3.28+, Ninja, zsh, and sudo for apt |
+
+On Windows and macOS, the first configure downloads about 500 MB of dependencies, so it needs network access. OBS, Qt6 and FFmpeg don't need to be installed by hand. Close OBS before you install a build.
+
 ### Windows build
 
 ```bash
@@ -72,9 +89,9 @@ The configure step:
 4. Sets `CMAKE_PREFIX_PATH` so `find_package()` resolves all dependencies
 5. FFmpeg libraries (avformat, avcodec, avutil) are found from the prebuilt obs-deps archive
 
-### macOS build
+If the install fails because the folder is protected, run it in a terminal with admin rights.
 
-Requires Xcode 26.5+ and macOS SDK 26.5+.
+### macOS build
 
 ```bash
 # Configure (first run downloads deps and builds OBS — takes a few minutes)
@@ -92,8 +109,6 @@ The configure step is identical in structure to Windows: downloads obs-deps, Qt6
 The build produces a `.plugin` bundle at `build_macos/rundir/<config>/replay-buffer-pro.plugin` for quick testing.
 
 ### Linux build
-
-Requires Ubuntu 24.04 or 26.04 x86_64, zsh, and sudo for apt.
 
 ```bash
 # Install dependencies with apt, configure (Ninja, prefix /usr), build, and stage into release/RelWithDebInfo/
@@ -173,7 +188,7 @@ The source `.tar.xz` holds the whole checkout minus `.git/`, `.github/`, `build_
 - **Push to main/develop**: Triggers build for Windows, macOS, Ubuntu 24.04 and 26.04 and the Flatpak bundle, uploads artifacts.
 - **Semver tag push** (e.g. `1.4.0`, `1.5.0-beta1`): Triggers build + creates a draft GitHub release with the Windows zip, macOS `.pkg`, Ubuntu 24.04 and 26.04 `.deb`s and their `-dbgsym.ddeb`s, the `.flatpak` bundle, and the source `.tar.xz` attached with checksums. The `flatpak-build` job runs `tools/flatpak/build-bundle.sh` in Flathub's build image (`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-<version>`, privileged for bubblewrap) on the source `.tar.xz` the 26.04 Ubuntu job uploaded, so the bundle is built from the same tarball the release carries.
 - **Pull requests**: Triggers the same builds to validate the PR.
-- **Website**: a push to `main` that touches `site/**` or `buildspec.json` builds `site/` with Astro and deploys GitHub Pages. Pull requests touching the same paths run a build-only Site Check. The site is a separate Node project (Node version in `site/.nvmrc`); it reads the plugin version from `buildspec.json` and page dates from git history at build time, so the deploy checks out full history.
+- **Website**: a push to `main` that touches `site/**` or `buildspec.json` builds `site/` with Astro and deploys GitHub Pages. Pull requests touching the same paths run a build-only Site Check. The site is a separate Node project (Node version in `site/.nvmrc`); it reads the plugin version from `buildspec.json` and page dates from git history at build time, so the deploy checks out full history. The site is served from `https://replaybufferpro.joshuapotter.net/`, set as the custom domain in the repository's Pages settings (an Actions deploy ignores a `CNAME` file) and as `site` in `site/astro.config.mjs`. GitHub redirects the old `joshuapotter.github.io/replay-buffer-pro/` addresses there, which released plugin versions still link to.
 
 Changes that only touch the website, docs or agent config skip the plugin build. `push.yaml` and
 `pr-pull.yaml` list `site/**`, `.github/workflows/pages.yaml`, `.github/workflows/site-check.yaml`,

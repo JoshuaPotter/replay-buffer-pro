@@ -27,6 +27,17 @@ namespace ReplayBufferPro
   };
 
   /**
+   * @brief The media source finished clips load into
+   */
+  struct ClipTarget
+  {
+    std::string uuid;
+    std::string name; ///< Finds a source of the same name in another scene collection
+
+    bool isEmpty() const { return uuid.empty() && name.empty(); }
+  };
+
+  /**
    * @brief Everything the Properties window edits, stored in properties.json
    *        under the module config path
    */
@@ -52,6 +63,12 @@ namespace ReplayBufferPro
     void setTitleFallback(const std::string &value);
 
     /**
+     * @brief Source finished clips load into; empty while the option is off
+     */
+    const ClipTarget &getClipTarget() const;
+    void setClipTarget(const ClipTarget &value);
+
+    /**
      * @brief Size the user last gave the Properties window (0 when never resized)
      */
     int getWindowWidth() const;
@@ -73,6 +90,7 @@ namespace ReplayBufferPro
     bool customFilenames = false;
     std::string filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
     std::string titleFallback = Config::DEFAULT_TITLE_FALLBACK;
+    ClipTarget clipTarget;
     int windowWidth = 0;
     int windowHeight = 0;
 

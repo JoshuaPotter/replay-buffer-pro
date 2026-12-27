@@ -1,223 +1,46 @@
-# Replay Buffer Pro
+<p align="center">
+  <a href="https://replaybufferpro.joshuapotter.net/"><img src="site/public/favicon.svg" width="72" height="72" alt=""></a>
+</p>
+<h1 align="center">Replay Buffer Pro</h1>
+<p align="center">Save the last 30 seconds, 5 minutes or any other length of your OBS replay buffer.</p>
+<p align="center">
+  <a href="https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/joshuapotter/replay-buffer-pro"></a>
+  <a href="https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest"><img alt="Release date" src="https://img.shields.io/github/release-date/joshuapotter/replay-buffer-pro?display_date=published_at"></a>
+  <a href="https://deepwiki.com/JoshuaPotter/replay-buffer-pro"><img alt="Ask DeepWiki" src="https://img.shields.io/badge/Ask-DeepWiki-6E56CF"></a>
+</p>
 
-[![GitHub Release](https://img.shields.io/github/v/release/joshuapotter/replay-buffer-pro)
-![GitHub Release Date](https://img.shields.io/github/release-date/joshuapotter/replay-buffer-pro?display_date=published_at)](https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest/download/replay-buffer-pro-windows-x64.zip)
-[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-6E56CF)](https://deepwiki.com/JoshuaPotter/replay-buffer-pro)
+https://github.com/user-attachments/assets/8f0a4d70-6e36-435f-ba12-a615f67c8348
 
-Replay Buffer Pro is a free OBS Studio plugin that saves the last 15 seconds, 5 minutes or any other length of your replay buffer, with a button and a hotkey for each length. Clips are cut without re-encoding, so they keep their original quality.
+---
 
-OBS Studio's built-in replay buffer always saves its full length. With this plugin you keep one long buffer, for example 10 minutes, and choose how much of it to save each time, like "Save Recent Gameplay" on PlayStation and Xbox.
+OBS Studio's built-in replay buffer always saves its full length. With this free plugin you keep one long buffer and choose how much of it to save each time, like "Save Recent Gameplay" on PlayStation and Xbox.
 
-**[Website](https://joshuapotter.github.io/replay-buffer-pro/)** · **[Usage guide](https://joshuapotter.github.io/replay-buffer-pro/usage/)** · **[Troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/)** · **[Download](https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest)**
+- **Any clip length.** Set up to 12 save buttons, each with its own length, label and hotkey.
+- **Original quality.** Clips are cut without re-encoding.
+- **Custom filenames.** [Name clips](https://replaybufferpro.joshuapotter.net/custom-filenames/) after the game, the scene and the time.
+- **Works with other apps.** Save clips [over obs-websocket](https://replaybufferpro.joshuapotter.net/obs-websocket/) or from a [Stream Deck](https://replaybufferpro.joshuapotter.net/integrations/).
 
-| | Requirements |
+### Installation
+
+Download the file for your system from the [latest release](https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest):
+
+| Platform | Download |
 | --- | --- |
-| OBS Studio | 33.0.1 or later (32.2 or later on Ubuntu 24.04) |
-| Windows | Windows 10/11, 64-bit |
-| macOS | 13.0 or later, Apple Silicon or Intel |
-| Linux | x86_64, with OBS from Flathub, or from its [PPA](https://launchpad.net/~obsproject/+archive/ubuntu/obs-studio) on Ubuntu 24.04 or 26.04 |
+| Windows | `.zip` |
+| macOS (Apple Silicon and Intel) | `.pkg` |
+| Linux, with OBS from Flathub | `.flatpak` |
+| Ubuntu, with OBS from its PPA | `.deb` for your Ubuntu release |
 
-## Usage
+Then follow the [install steps](https://replaybufferpro.joshuapotter.net/#install) for your system. That page also has the supported versions, and how to update and uninstall.
 
-1. Tick **Enable Replay Buffer** in OBS **Settings → Output** (on the **Replay Buffer** tab in Advanced output mode).
-2. If that page shows **Maximum Memory**, raise it to fit your longest clip. The default of 512 MB holds a little under 2 minutes at 40 Mbps, and OBS drops older footage [whatever length you set](https://joshuapotter.github.io/replay-buffer-pro/usage/#maximum-memory).
-3. Click **Start Replay Buffer** in OBS's **Controls** dock.
+### Documentation
 
-Then save a clip any of these ways:
+To set up the replay buffer and save your first clip, start with the [usage guide](https://replaybufferpro.joshuapotter.net/usage/). If something isn't working, see [troubleshooting](https://replaybufferpro.joshuapotter.net/troubleshooting/).
 
-- **Dock.** Open **Docks → Replay Buffer Pro** and click a length. The gear button sets how many buttons there are, from 1 to 12, and each one's length, label and hotkey.
-- **Hotkeys.** Set one for each button in **Tools → Replay Buffer Pro Properties**.
-- **Other apps.** Send a [`SaveClip` request over obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket/), or use a [community integration](https://joshuapotter.github.io/replay-buffer-pro/integrations/) such as the Stream Deck plugin.
+### Contributing
 
-Clips are saved next to OBS's replays with `_trimmed` added to the name, or with [a name format of your own](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/). Saves made with OBS's own Save Replay hotkey, tray menu or button are not trimmed.
+Read the [contributing guide](CONTRIBUTING.md) before you open a pull request. To build the plugin from source, see [build and packaging](docs/architecture/build-and-localization.md). The [developer docs](docs/README.md) explain how it works inside.
 
-### Good to know
+### License
 
-- **Each save writes the whole buffer to disk by default.** The plugin then writes the clip and deletes the full file. An experimental option [writes only the clip](https://joshuapotter.github.io/replay-buffer-pro/usage/#in-memory-clips), with tradeoffs.
-- **A clip can run slightly long.** It starts on a keyframe, so it can be longer than asked by up to one keyframe interval.
-- **Wait for the save message before you quit OBS.** Clips still waiting are [left untrimmed or lost](https://joshuapotter.github.io/replay-buffer-pro/usage/#quit).
-
-## Installation
-
-### From Release
-
-**Windows:**
-1. Download the latest `.zip` release
-2. Extract the ZIP file
-3. Copy the `replay-buffer-pro` folder to `%ALLUSERSPROFILE%\obs-studio\plugins\` (typically `C:\ProgramData\obs-studio\plugins\`)
-
-**macOS:**
-1. Download the latest `.pkg` release (universal: arm64 + x86_64)
-2. Open the downloaded `.pkg` and follow the installer
-3. The installer places the plugin at `~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin` automatically
-
-**Note:** If macOS blocks the installer because it's from an unidentified developer, right-click (or Control-click) the `.pkg` and choose **Open**, then confirm in the dialog.
-
-**Linux (Ubuntu 24.04 or 26.04 x86_64):**
-1. Install OBS Studio from the official PPA (`sudo add-apt-repository ppa:obsproject/obs-studio && sudo apt install obs-studio`). The Flatpak version of OBS can't load system plugins; use the Flatpak bundle below for it. The PPA has OBS 33 for Ubuntu 26.04 and OBS 32.2 for Ubuntu 24.04; download the `.deb` for your release.
-2. Download the latest `.deb` release for your release (`replay-buffer-pro-<version>-x86_64-ubuntu24.04-linux-gnu.deb` or `-ubuntu26.04-linux-gnu.deb`)
-3. Install it with `sudo apt install ./replay-buffer-pro-<version>-x86_64-ubuntu24.04-linux-gnu.deb` (or `-ubuntu26.04-linux-gnu.deb`)
-
-**Linux (Flatpak OBS from Flathub, x86_64):**
-1. Download the latest `.flatpak` release (`replay-buffer-pro-<version>-x86_64.flatpak`)
-2. Close OBS and install it with `flatpak install --user ./replay-buffer-pro-<version>-x86_64.flatpak`
-3. Start OBS. To update, install the next release's `.flatpak` the same way. If the dock disappears after a Flatpak OBS update, install the latest release's `.flatpak` again: each bundle is built against the Flatpak OBS of its release.
-
-### Update
-
-Quit OBS, then install the new release the same way. On Windows, replace the old `replay-buffer-pro` folder. Buttons and hotkeys are kept. When updating from 1.4.0 or older on Windows, also delete the old `replay-buffer-pro.dll` from `C:\Program Files\obs-studio\obs-plugins\64bit\`.
-
-### Uninstall
-
-1. Quit OBS Studio.
-2. Delete the plugin: `%ALLUSERSPROFILE%\obs-studio\plugins\replay-buffer-pro\` on Windows, or `~/Library/Application Support/obs-studio/plugins/replay-buffer-pro.plugin` on macOS. On Linux, run `sudo apt remove replay-buffer-pro`, or `flatpak uninstall com.obsproject.Studio.Plugin.ReplayBufferPro` for the Flatpak bundle.
-3. Optionally, delete its settings (hotkey bindings and button durations): `%APPDATA%\obs-studio\plugin_config\replay-buffer-pro\` on Windows, `~/Library/Application Support/obs-studio/plugin_config/replay-buffer-pro/` on macOS, or `~/.config/obs-studio/plugin_config/replay-buffer-pro/` on Linux (`~/.var/app/com.obsproject.Studio/config/obs-studio/plugin_config/replay-buffer-pro/` with Flatpak OBS).
-
-## Building from Source
-
-The build system follows the [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) pattern. On Windows and macOS, all dependencies (OBS Studio source, prebuilt obs-deps, Qt6) are **automatically downloaded** at configure time. On Linux, the plugin builds against system packages: OBS Studio from its PPA, Qt6, FFmpeg and libcurl.
-
-### Requirements
-
-**Windows:**
-- Windows 10/11 64-bit
-- Visual Studio 2022+ with "Desktop development with C++"
-- CMake 3.28+
-
-**macOS:**
-- macOS 13.0+ (builds target macOS 13.0+; universal binary: arm64 + x86_64)
-- Xcode 26.5+ with macOS SDK 26.5+
-- CMake 3.28+
-
-No manual OBS clone, Qt6 install, or FFmpeg setup is needed on Windows or macOS — everything is fetched automatically.
-
-**Linux:**
-- Ubuntu 24.04 or 26.04 x86_64
-- CMake 3.28+, Ninja, zsh
-- `.github/scripts/build-ubuntu` installs the rest with apt (OBS Studio from `ppa:obsproject/obs-studio`, Qt6, FFmpeg and libcurl development packages)
-
-### Build (Windows)
-
-```bash
-git clone https://github.com/joshuapotter/replay-buffer-pro.git
-cd replay-buffer-pro
-
-# Configure (first run downloads deps and builds OBS — takes a few minutes)
-cmake --preset windows-x64
-
-# Build the plugin
-cmake --build --preset windows-x64
-
-# Install (close OBS first)
-cmake --install build_x64 --config RelWithDebInfo
-```
-
-The install target places the plugin in `%ALLUSERSPROFILE%/obs-studio/plugins/`. After building, a rundir is also available at `build_x64/rundir/RelWithDebInfo/` for quick testing.
-
-### Build (macOS)
-
-```bash
-git clone https://github.com/joshuapotter/replay-buffer-pro.git
-cd replay-buffer-pro
-
-# Configure (first run downloads deps and builds OBS — takes a few minutes)
-cmake --preset macos
-
-# Build the plugin (universal binary)
-cmake --build --preset macos
-
-# Install (close OBS first)
-cmake --install build_macos --config RelWithDebInfo
-```
-
-The install target places the `.plugin` bundle in `~/Library/Application Support/obs-studio/plugins/`. After building, a rundir is also available at `build_macos/rundir/RelWithDebInfo/` for quick testing.
-
-### Build (Linux)
-
-```bash
-git clone https://github.com/joshuapotter/replay-buffer-pro.git
-cd replay-buffer-pro
-
-# Install build dependencies with apt (asks for sudo), configure, build, and stage into release/RelWithDebInfo/
-.github/scripts/build-ubuntu
-
-# Or, with the dependencies already installed:
-cmake --preset ubuntu-x86_64
-cmake --build --preset ubuntu-x86_64
-
-# Install next to OBS from the PPA (close OBS first)
-sudo cmake --install build_x86_64
-```
-
-The install places the plugin in `/usr/lib/x86_64-linux-gnu/obs-plugins/` and its data in `/usr/share/obs/obs-plugins/replay-buffer-pro/`.
-
-To build and test the Linux version on macOS or Windows, use the Docker desktop in [`tools/linux-desktop/`](tools/linux-desktop/README.md): `tools/linux-desktop/run.sh deb` builds the `.deb` for the image's Ubuntu release, and `tools/linux-desktop/run.sh up` opens OBS with it installed on an Ubuntu desktop in your browser. After a native build, a rundir is also available at `build_x86_64/rundir/RelWithDebInfo/` for quick testing.
-
-### Release (Windows)
-
-Update the version in `buildspec.json`, then run:
-```bash
-cmake --preset windows-x64
-cmake --build build_x64 --config RelWithDebInfo --target prepare_release
-```
-This creates `build_x64/releases/<version>/replay-buffer-pro-windows-x64.zip`.
-
-### Release (macOS)
-
-There is no local one-command release target for macOS. Packaging (codesigning, notarization, and `.pkg` creation via `.github/scripts/package-macos`) requires CI credentials and only runs in GitHub Actions — see CI / GitHub Actions below.
-
-### Release (Linux)
-
-```bash
-.github/scripts/build-ubuntu
-.github/scripts/package-ubuntu --package
-```
-This creates `release/replay-buffer-pro-<version>-x86_64-ubuntu<release>-linux-gnu.deb` (the Ubuntu release is the host's, e.g. `ubuntu24.04` or `ubuntu26.04`; on other distributions, Ubuntu derivatives such as Mint and Pop!_OS included, the name has none: `-x86_64-linux-gnu.deb`), its `-dbgsym.ddeb` debug symbols, and `release/replay-buffer-pro-<version>-source.tar.xz`. `tools/flatpak/build-bundle.sh` builds the `.flatpak` bundle from that source tarball; `tools/flatpak/run.sh` does it in Docker on any machine (see [`tools/flatpak/`](tools/flatpak/README.md)).
-
-### CI / GitHub Actions
-
-Pushing a semver tag (e.g., `1.4.0`) to `main`/`master` triggers the GitHub Actions workflow, which builds the plugin for Windows, macOS, Ubuntu 24.04 and 26.04 and Flatpak OBS and creates a draft GitHub release with all artifacts attached (Windows `.zip`, macOS `.pkg`, Ubuntu 24.04 and 26.04 `.deb`s with their `-dbgsym.ddeb`s, the `.flatpak` bundle, and a source `.tar.xz`).
-
-### Project Structure
-
-```
-replay-buffer-pro/
-├── buildspec.json       # Plugin metadata + dependency versions (Windows + macOS; Linux uses system packages and lists linuxSupported)
-├── CMakePresets.json    # Build presets (windows-x64, macos, ubuntu-x86_64)
-├── CMakeLists.txt       # Main build configuration
-├── cmake/               # CMake modules (common + windows + macos + linux)
-├── data/               
-│   └── locale/          # Translations
-├── src/                 # Source files (fully cross-platform)
-│   ├── config/          # Config constants
-│   ├── managers/        # Core functionality managers
-│   ├── plugin/          # Main plugin implementation
-│   ├── ui/              # User interface components
-│   └── utils/           # Utility classes (including video-trimmer)
-├── .github/             # CI workflows, actions, scripts (Windows + macOS + Ubuntu)
-├── tools/linux-desktop/ # Docker Ubuntu desktop for testing the Linux build
-├── tools/flatpak/       # Flatpak bundle: extension manifest, build script, Docker build and test desktop
-├── site/                # Project website (Astro, deployed to GitHub Pages)
-├── docs/                # Developer documentation
-└── README.md
-```
-
-## Troubleshooting
-
-See the [troubleshooting page](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting/) for a missing dock, disabled buttons, short or untrimmed clips, hotkeys in games, and what each `TRIM VERDICT` reason in the OBS log means.
-
-- When building from source:
-  - **Windows**: Ensure Visual Studio 2022+ and CMake 3.28+ are installed
-  - **macOS**: Ensure Xcode 26.5+ (with macOS SDK 26.5+) and CMake 3.28+ are installed; run `xcode-select --install` if needed
-  - First configure run downloads ~500MB of dependencies — ensure network access
-  - **Windows**: Run install command in a terminal with admin privileges if installing to a protected directory
-
-## Third-Party Software
-
-This plugin uses OBS Studio's built-in FFmpeg libraries (libavformat) for video trimming functionality. FFmpeg is licensed under the LGPL v2.1+ license.
-
-Because the plugin links against OBS's bundled FFmpeg libraries by soname, each release is built against a specific OBS version's FFmpeg major version and is not binary-compatible with OBS versions that ship a different FFmpeg major. Always use the plugin release matching your OBS Studio version's minimum requirement.
-
-## License
-
-GPL v2 or later. See LICENSE file for details. 
+GPL v2 or later. See [LICENSE](LICENSE). The plugin uses the FFmpeg libraries that come with OBS Studio, which are licensed under the LGPL v2.1 or later.

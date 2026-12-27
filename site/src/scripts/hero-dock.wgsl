@@ -6,7 +6,7 @@
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
 import { Params, frostIn, raysAt } from "./hero-common.wgsl";
-import { SILVER, FLAT, Facet, panelLamp, bevelled, panelLight, lampReach } from "./glass.wgsl";
+import { Facet, lampReach, panelLamp, panelLight, SILVER, softBevelled } from "./glass.wgsl";
 import { boxField } from "./hero-shapes.wgsl";
 
 struct Panel {
@@ -45,14 +45,6 @@ const KEY_BEVEL = 10.0;
 const KEY_REST = 0.2;
 const KEY_AWAKE = 0.4;
 
-// The glass's surface `d` px in from an edge whose bevel is `bevel` px wide. It eases into the flat
-// face, so the bent light leaves no line where the bevel ends on a wide panel.
-fn surface(d: f32, inward: vec2f, bevel: f32) -> Facet {
-  let left = 1.0 - saturate(d / bevel);
-  if (left <= 0.0) { return FLAT; }
-  return bevelled(1.0 - left * left, inward, LAMP_EM);
-}
-
 // The fine bright line the lamp draws along an edge near it, `d` px away.
 fn outline(lamp: vec2f, p: vec2f, d: f32) -> f32 {
   if (abs(d) > 2.5) { return 0.0; }
@@ -74,7 +66,7 @@ fn sheet(p: vec2f, d: f32, away: vec2f, grain: f32, noise: f32) -> vec4f {
   let rays = raysAt(lightMap, linear, rayArea, p) * mix(1.0, 0.45, cover);
   let light = SILVER * (1.0 - exp(-rays) + outline(panel.lamp, p, d));
   if (cover <= 0.0) { return vec4f(light * shadow, shadow); }
-  let facet = surface(-d, -away, panel.bevel);
+  let facet = softBevelled(-d / panel.bevel, -away, LAMP_EM);
   let behind = through(p, facet, noise);
   var glass = panelLight(panelLamp(panel.lamp, LAMP_EM), p, -d, facet, behind);
   if (panel.glow > 0.0) {
@@ -99,7 +91,7 @@ fn button(p: vec2f, i: u32, grain: f32, noise: f32) -> vec4f {
   let cover = 1.0 - smoothstep(-edge, edge, k.x);
   if (cover <= 0.0) { return vec4f(0.0, 0.0, 0.0, shadow); }
 
-  let facet = surface(-k.x, -k.yz, KEY_BEVEL);
+  let facet = softBevelled(-k.x / KEY_BEVEL, -k.yz, LAMP_EM);
   let behind = through(p, facet, noise);
   let plain = SILVER * (0.095 + behind + 0.06 * (1.0 - smoothstep(0.0, 1.6, -k.x)));
   let lit = panelLight(panelLamp(panel.lamp, LAMP_EM), p, -k.x, facet, behind + 0.02) + SILVER * outline(panel.lamp, p, k.x);

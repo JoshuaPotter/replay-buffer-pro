@@ -66,6 +66,29 @@ namespace ReplayBufferPro
     }
 
     /**
+     * @brief The format OBS names replays with: its Filename Formatting between the replay prefix and suffix
+     */
+    std::string obsReplayFormat()
+    {
+      config_t *config = obs_frontend_get_profile_config();
+      auto read = [config](const char *section, const char *key) {
+        const char *value = config ? config_get_string(config, section, key) : nullptr;
+        return std::string(value ? value : "");
+      };
+      std::string prefix = read("SimpleOutput", "RecRBPrefix"); // Advanced mode uses these too
+      std::string suffix = read("SimpleOutput", "RecRBSuffix");
+      if (!prefix.empty() && prefix.back() != ' ')
+      {
+        prefix += ' ';
+      }
+      if (!suffix.empty() && suffix.front() != ' ')
+      {
+        suffix.insert(0, " ");
+      }
+      return prefix + read("Output", "FilenameFormatting") + suffix;
+    }
+
+    /**
      * @brief Applies the custom filename format to a clip's path
      * @param path Path the clip gets without a custom name
      * @param custom What the custom name is made from
@@ -271,6 +294,35 @@ namespace ReplayBufferPro
     {
       worker.join();
     }
+  }
+
+  //=============================================================================
+  // PROPERTIES WINDOW QUERIES
+  //=============================================================================
+
+  std::string ReplayBufferManager::previewName(const std::string &format, const std::string &fallback,
+                                               ProgramInfo *program)
+  {
+    if (format.empty())
+    {
+      return expandObsPatterns(obsReplayFormat()) + Config::TRIM_OUTPUT_SUFFIX;
+    }
+    const CustomName custom = customNameAtPress(format, fallback);
+    *program = custom.program;
+    return renamedPath("", custom);
+  }
+
+  ReplayBufferManager::MemorySupport ReplayBufferManager::memorySupport()
+  {
+    if (!obs_frontend_replay_buffer_active())
+    {
+      return MemorySupport::Unknown;
+    }
+    OBSOutputAutoRelease rb(obs_frontend_get_replay_buffer_output());
+    ClipStreams streams;
+    std::string unsupported;
+    return rb && ClipWriter::describeStreams(rb, &streams, &unsupported) ? MemorySupport::Supported
+                                                                         : MemorySupport::Unsupported;
   }
 
   //=============================================================================
@@ -1236,6 +1288,7 @@ namespace ReplayBufferPro
       fail("rename-failed", "could not rename to " + finalPath);
       return;
     }
+    emit clipFinished(QString::fromStdString(finalPath));
 
     std::string line = "file=" + quoted(finalPath) +
                        " requested=" + requested +
@@ -1330,6 +1383,7 @@ namespace ReplayBufferPro
       fail("rename-failed", "could not rename to " + job.finalPath);
       return;
     }
+    emit clipFinished(QString::fromStdString(job.finalPath));
 
     reportVerdict("ok",
                   "mode=memory file=" + quoted(job.finalPath) +

@@ -1,4 +1,4 @@
-import { clock, draw, effect, frame, init, sampler, surface, target as offscreen } from 'vgpu';
+import { clock, draw, effect, frame, sampler, surface, target as offscreen } from 'vgpu';
 import type { Draw, Frame, FramePass } from 'vgpu';
 import dotsShader from './hero-dots.wgsl';
 import heroFieldShader from './hero-field.wgsl';
@@ -6,6 +6,8 @@ import dockShader from './hero-dock.wgsl';
 import frostShader from './hero-frost.wgsl';
 import lightShader from './hero-light.wgsl';
 import { CLIPS, followDock } from './hero-dock';
+import { heroGpu } from './hero-gpu';
+import { heroReady } from './hero-reveal';
 import { showDemo } from './show-demo';
 import { visibleLoop } from './visible-loop';
 import type { Step } from './visible-loop';
@@ -73,9 +75,9 @@ export async function initHeroField(
 ): Promise<void> {
   let gpu;
   try {
-    gpu = await init({ powerPreference: 'low-power' });
+    gpu = await heroGpu();
   } catch {
-    showDemo(demo);
+    heroReady(canvas, () => showDemo(demo));
     return;
   }
 
@@ -160,7 +162,8 @@ export async function initHeroField(
   let lit: number[] = []; // the lamp and the panels when the rays were last drawn
   let dotTime = -Infinity; // when the dots were last drawn
   let near = [0, 0, 0, 0]; // the box around the glass then, x0, y0, x1, y1
-  let shownAt: number | undefined;
+  let shown = false; // whether the page shows the hero yet
+  let shownAt: number | undefined; // when it first drew after that
   // Draws one frame at time `t`, unless nothing would look different. Returns how many ms the next can wait.
   const render = (f: Frame, t: number): number => {
     if (stale) {
@@ -170,8 +173,8 @@ export async function initHeroField(
     const busy = dock.step(t) || changed;
     changed = false;
     const reach = dock.bounds;
-    shownAt ??= t;
-    const reveal = still ? 1 : Math.min((t - shownAt) / REVEAL, 1);
+    if (shown) shownAt ??= t;
+    const reveal = still ? 1 : Math.min((t - (shownAt ?? t)) / REVEAL, 1);
     const ripples = dock.ripples;
     // The dots drift slowly, so they need no more than 30 updates a second unless a ring is passing.
     const dotsDue = t - dotTime > DOTS_EVERY || ripples.some((r) => r[3] > 0)
@@ -249,19 +252,17 @@ export async function initHeroField(
     demo.classList.remove('is-lit', 'is-apart');
   });
 
-  // The dock hands its painting over in the frame that first paints it, so it never blinks.
-  let shown = false;
-  const show = () => {
-    if (shown) return;
+  // The dock hands its painting over in the frame that first shows it, so it never blinks.
+  const ready = () => heroReady(canvas, () => {
     shown = true;
     canvas.classList.add('is-ready');
     showDemo(demo);
-  };
+  });
   // Reduced motion: still frames, drawn only when the page changes.
   if (still) {
     started = true;
     redraw();
-    requestAnimationFrame(show);
+    requestAnimationFrame(ready);
     return;
   }
 
@@ -271,9 +272,13 @@ export async function initHeroField(
   if (devicePixelRatio > 1) steps.push({ fps: 100, floor: 55, enter: () => { maxDpr = 1; restale(); } });
   steps.push({ fps: 38 });
   const time = clock(gpu);
+  let drawn = false;
   wakeLoop = visibleLoop(gpu, canvas, (f: Frame) => {
     const wait = render(f, time.time);
-    show();
+    if (!drawn) {
+      drawn = true;
+      ready();
+    }
     return wait;
   }, steps).wake;
 }

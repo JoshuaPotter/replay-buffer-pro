@@ -31,6 +31,8 @@ namespace ReplayBufferPro
     constexpr const char *kCustomFilenamesKey = "custom_filenames";
     constexpr const char *kFilenameTemplateKey = "filename_template";
     constexpr const char *kTitleFallbackKey = "title_fallback";
+    constexpr const char *kClipTargetUuidKey = "clip_source_uuid";
+    constexpr const char *kClipTargetNameKey = "clip_source_name";
     constexpr const char *kWindowWidthKey = "properties_window_width";
     constexpr const char *kWindowHeightKey = "properties_window_height";
     // 2 added labels and a variable button count; version 1 files (six
@@ -90,6 +92,8 @@ namespace ReplayBufferPro
   void PluginProperties::setFilenameTemplate(const std::string &value) { filenameTemplate = value; }
   const std::string &PluginProperties::getTitleFallback() const { return titleFallback; }
   void PluginProperties::setTitleFallback(const std::string &value) { titleFallback = value; }
+  const ClipTarget &PluginProperties::getClipTarget() const { return clipTarget; }
+  void PluginProperties::setClipTarget(const ClipTarget &value) { clipTarget = value; }
 
   int PluginProperties::getWindowWidth() const
   {
@@ -114,6 +118,7 @@ namespace ReplayBufferPro
     customFilenames = false;
     filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
     titleFallback = Config::DEFAULT_TITLE_FALLBACK;
+    clipTarget = {};
     windowWidth = 0;
     windowHeight = 0;
 
@@ -151,6 +156,7 @@ namespace ReplayBufferPro
     if (format && *format) filenameTemplate = format;
     const char *fallback = obs_data_get_string(data, kTitleFallbackKey);
     if (fallback && *fallback) titleFallback = fallback;
+    clipTarget = {obs_data_get_string(data, kClipTargetUuidKey), obs_data_get_string(data, kClipTargetNameKey)};
     setWindowSize(static_cast<int>(obs_data_get_int(data, kWindowWidthKey)),
                   static_cast<int>(obs_data_get_int(data, kWindowHeightKey)));
 
@@ -194,6 +200,11 @@ namespace ReplayBufferPro
     obs_data_set_bool(data.get(), kCustomFilenamesKey, customFilenames);
     obs_data_set_string(data.get(), kFilenameTemplateKey, filenameTemplate.c_str());
     obs_data_set_string(data.get(), kTitleFallbackKey, titleFallback.c_str());
+    if (!clipTarget.isEmpty())
+    {
+      obs_data_set_string(data.get(), kClipTargetUuidKey, clipTarget.uuid.c_str());
+      obs_data_set_string(data.get(), kClipTargetNameKey, clipTarget.name.c_str());
+    }
     if (windowWidth > 0 && windowHeight > 0)
     {
       obs_data_set_int(data.get(), kWindowWidthKey, windowWidth);

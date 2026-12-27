@@ -5,7 +5,7 @@
 import { saturate } from "@vgpu/wgsl-std/math";
 import { pcg2d, unitFloat } from "@vgpu/wgsl-std/hash";
 import { dotAt, dotMask, SILVER_DARK, SILVER_LIGHT } from "./halftone.wgsl";
-import { SILVER, FLAT, letterLamp, bevelled, glassLight, lampReach } from "./glass.wgsl";
+import { bevelled, edgeLight, FLAT, glassLight, letterLamp } from "./glass.wgsl";
 import { fieldAt, Letters } from "./stage-letters.wgsl";
 
 struct Params {
@@ -60,20 +60,18 @@ fn particles(p: vec2f) -> vec3f {
 
   // The lamp draws a fine bright line along the outlines near it, and their rays shine on past them,
   // over the glass too but fainter. A little grain keeps the soft light from banding.
+  let lamp = letterLamp(params.lamp, letters.em);
   let grain = unitFloat(pcg2d(vec2u(p * params.dpr)).x) - 0.5;
   let rays = textureSampleLevel(lightMap, linear, uv, 0.0).r * (1.0 + 0.16 * grain) * mix(1.0, 0.45, inside);
-  var line = 0.0;
-  if (abs(d) < 2.5) { line = exp(-d * d * 1.1) * lampReach(letterLamp(params.lamp, letters.em), p); }
-  let light = SILVER * (1.0 - exp(-rays - line * 0.375)) + grain / 255.0;
+  let light = edgeLight(lamp, p, d, rays, 0.375) + grain / 255.0;
   if (inside <= 0.0) { return vec4f(open + light, 1.0); }
 
   let bevel = letters.em * 0.05;
   var facet = FLAT;
   if (d < bevel) {
-    let grad = textureSampleLevel(slopes, linear, at, 0.0).rg;
-    facet = bevelled(saturate(d / bevel), grad, letters.em);
+    facet = bevelled(saturate(d / bevel), textureSampleLevel(slopes, linear, at, 0.0).rg, letters.em);
   }
   let behind = cloudAt(p + facet.bend) * depth(p) * 0.19;
-  let glass = glassLight(letterLamp(params.lamp, letters.em), p, d, facet, params.time, behind);
+  let glass = glassLight(lamp, p, d, facet, params.time, behind);
   return vec4f(mix(open, glass, inside) + light, 1.0);
 }

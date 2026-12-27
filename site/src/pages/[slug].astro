@@ -11,8 +11,12 @@ export async function getStaticPaths() {
 }
 
 const { page } = Astro.props;
-const { Content } = await render(page);
+const { Content, headings: bodyHeadings } = await render(page);
 const { title, description, headline, lead, schemaType, datePublished, note, integrations } = page.data;
+
+// The integrations section comes from frontmatter, so its heading isn't among the body's.
+const integrationsId = 'integrations';
+const headings = integrations ? [{ depth: 2, slug: integrationsId, text: integrations.title }, ...bodyHeadings] : bodyHeadings;
 
 // Card descriptions are plain text with `code` spans.
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -26,6 +30,7 @@ const inlineCode = (text: string) => escape(text).replace(/`([^`]+)`/g, '<code>$
   lead={lead}
   schemaType={schemaType}
   datePublished={datePublished}
+  headings={headings}
 >
   {note && (
     <Section>
@@ -36,7 +41,7 @@ const inlineCode = (text: string) => escape(text).replace(/`([^`]+)`/g, '<code>$
   )}
 
   {integrations && (
-    <Section title={integrations.title} lead={integrations.lead}>
+    <Section id={integrationsId} title={integrations.title} lead={integrations.lead}>
       <div class="card-grid card-grid-2">
         {integrations.items.map((item) => (
           <Card eyebrow={item.eyebrow} title={item.name}>

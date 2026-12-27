@@ -110,6 +110,14 @@ target_sources(
     src/ui/ui-components.hpp
     src/ui/hotkey-edit.cpp
     src/ui/hotkey-edit.hpp
+    src/ui/setting-widgets.cpp
+    src/ui/setting-widgets.hpp
+    src/ui/save-method-page.cpp
+    src/ui/save-method-page.hpp
+    src/ui/filenames-page.cpp
+    src/ui/filenames-page.hpp
+    src/ui/instant-replay-page.cpp
+    src/ui/instant-replay-page.hpp
     src/ui/properties-dialog.cpp
     src/ui/properties-dialog.hpp
     src/managers/settings-manager.cpp
@@ -118,6 +126,8 @@ target_sources(
     src/managers/plugin-properties.hpp
     src/managers/replay-buffer-manager.cpp
     src/managers/replay-buffer-manager.hpp
+    src/managers/clip-loader.cpp
+    src/managers/clip-loader.hpp
     src/managers/packet-ring.cpp
     src/managers/packet-ring.hpp
     src/managers/hotkey-manager.cpp

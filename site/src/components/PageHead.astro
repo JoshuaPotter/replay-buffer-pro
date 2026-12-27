@@ -1,0 +1,40 @@
+---
+// A subpage's opening: breadcrumb, the one h1, and the lead.
+interface Props {
+  label: string;
+  headline: string;
+  lead: string;
+}
+
+const { label, headline, lead } = Astro.props;
+---
+<section class="page-head">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="../">Replay Buffer Pro</a></li>
+        <li aria-current="page">{label}</li>
+      </ol>
+    </nav>
+    <h1>{headline}</h1>
+    <p class="hero-lead">{lead}</p>
+  </div>
+</section>
+
+<style>
+  .page-head { padding: clamp(3.5rem, 8vw, 6rem) 0 clamp(1rem, 3vw, 2rem); }
+  .page-head .hero-lead { max-width: 40rem; }
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+    font-size: .8125rem;
+    color: var(--text-faint);
+  }
+  .crumbs li + li::before { content: "/"; margin-right: .5rem; color: var(--gray-500); }
+  .crumbs a { transition: color .15s ease; }
+  .crumbs a:hover { color: var(--text); }
+</style>
