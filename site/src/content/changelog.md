@@ -2,7 +2,7 @@
 
 What changed in each release of Replay Buffer Pro. Full release notes and downloads: https://github.com/JoshuaPotter/replay-buffer-pro/releases
 
-## 1.13.0 (2026-12-27)
+## 1.13.0 (2026-12-26)
 
 Load each clip into a media source for instant replays, and a properties window with a page for each task.
 
