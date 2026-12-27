@@ -174,7 +174,7 @@ def _():
     o.page("Filenames"); t = o.texts(); print(t); shot("p3-filenames", o.d)
     check("filename preview shows window title", any(x.startswith("Untitled - Notepad ") for x in t))
     o.page("Instant Replay"); print(o.texts()); shot("p4-replay-nosources", o.d)
-    o.page("About"); print(o.texts()); shot("p5-about", o.d)
+    o.page("About"); o.press("Check for updates"); time.sleep(4); print(o.texts()); shot("p5-about", o.d)
     o.press("Cancel")
 
 @step("sources")
@@ -190,7 +190,8 @@ def choose(src, method=None):
         o.page("Save Method"); o.ui(o.d).child_window(title=method, control_type="RadioButton").click_input(); time.sleep(.6)
         print(o.texts()); shot("p2-method-" + method.split()[1], o.d)
     d = o.page("Instant Replay")
-    c = d.descendants(control_type="ComboBox")[0]; c.set_focus(); send_keys(src.replace(" ", "{SPACE}")); time.sleep(.5)
+    c = d.descendants(control_type="ComboBox")[0]; c.click_input(); time.sleep(.6); shot("p4-list", o.d)
+    send_keys("{HOME}" + "{DOWN}" * (1 if src == "Replay clip" else 2) + "{ENTER}"); time.sleep(.5)
     print("combo", c.window_text(), c.legacy_properties().get("Value")); shot("p4-replay-" + src.split()[0], o.d)
     o.press("Apply"); o.press("OK")
     p = json.load(open(CFG + "\\properties.json", encoding="utf-8")); print(p)
@@ -198,13 +199,13 @@ def choose(src, method=None):
     return p
 
 def clips(src, label):
-    o.rq("SetCurrentProgramScene", {"sceneName": "Game"}); time.sleep(1)
+    o.rq("SetCurrentProgramScene", {"sceneName": "Game"}); time.sleep(3)  # window capture looks for its window once a second
     ok, a, st, _ = o.save(src, f8); check(f"{label}: F8 with another window focused loads clip", ok, f"{a} {st}")
     check(f"{label}: named after window", os.path.basename(a or "").startswith("Untitled - Notepad "), a)
     time.sleep(1.1)
     o.rq("SetCurrentProgramScene", {"sceneName": "Replay"}); time.sleep(1.5)
     ok, b, st, r = o.save(src, o.clip(9), live=True); check(f"{label}: next clip replaces it on air and plays", ok, f"{b} {st} {r}")
-    shot("onair-" + label.replace(" ", "-"), o.main())
+    o.ui(o.main()).set_focus(); shot("onair-" + label.replace(" ", "-"), o.main())
     try: os.rename(b, b + "x"); os.rename(b + "x", b); print("INFO loaded clip is not locked")
     except OSError as e: print("INFO loaded clip is locked while in the source:", e)
     try: os.remove(a); check(f"{label}: replaced clip is released", True)
@@ -214,9 +215,17 @@ def clips(src, label):
 @step("through OBS")
 def _(): choose("Replay clip"); clips("Replay clip", "through OBS")
 
+@step("dock")
+def _():
+    o.ui(o.main()).set_focus(); o.find("Docks", "MenuItem").click_input(); time.sleep(.7)
+    o.find("Replay Buffer Pro", "MenuItem").click_input(); time.sleep(1.5); shot("dock")
+    ok, a, st, _ = o.save("Replay clip", lambda: o.find("Quick", "Button").click_input()); check("dock button saves and loads a clip", ok, f"{a} {st}")
+    check("90 s button is disabled with a 60 s buffer", not any(e.is_enabled() for h in windows(o.p.pid) for e in o.ui(h).descendants(control_type="Button") if e.window_text() == "Last 90 Seconds"))
+    shot("dock-after")
+
 @step("from memory")
 def _():
-    p = choose("Replay clip", "Straight from memory (experimental)"); check("memory method saved", p["in_memory_clips"])
+    p = choose("Replay clip", "Straight from memory (experimental)"); check("memory method saved", p["in_memory_clips"]); time.sleep(20)  # the ring starts filling now
     n = o.text().count("mode=memory"); clips("Replay clip", "from memory")
     check("clips came from memory", o.text().count("mode=memory") == n + 2)
 
