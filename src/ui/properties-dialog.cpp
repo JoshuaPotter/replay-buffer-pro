@@ -20,6 +20,7 @@
 #include <util/dstr.h>
 
 // Qt includes
+#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGridLayout>
@@ -33,6 +34,7 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 
 // STL includes
@@ -45,6 +47,7 @@ namespace ReplayBufferPro
     constexpr const char *kWebsiteUrl = "https://replaybufferpro.joshuapotter.net/";
     constexpr const char *kUsageUrl = "https://replaybufferpro.joshuapotter.net/usage/";
     constexpr const char *kChangelogUrl = "https://replaybufferpro.joshuapotter.net/changelog/";
+    constexpr const char *kRepoUrl = "https://github.com/JoshuaPotter/replay-buffer-pro";
     constexpr const char *kIssuesUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/issues";
     constexpr const char *kLatestReleaseUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest";
     constexpr int kMaxLabelLength = 40;
@@ -329,10 +332,16 @@ namespace ReplayBufferPro
     connect(checkUpdatesButton, &QPushButton::clicked, this, &PropertiesDialog::checkForUpdates);
     connect(updateChecker, &UpdateChecker::finished, this, &PropertiesDialog::showUpdateResult);
 
-    auto *updateLayout = new QHBoxLayout();
-    updateLayout->addWidget(checkUpdatesButton);
-    updateLayout->addSpacing(8);
-    updateLayout->addWidget(updateStatusLabel, 1);
+    auto *starButton = new QPushButton(obs_module_text("PropertiesAboutStar"), page);
+    connect(starButton, &QPushButton::clicked, this, []() { QDesktopServices::openUrl(QUrl(kRepoUrl)); });
+
+    auto *actions = new QGridLayout();
+    actions->setHorizontalSpacing(14);
+    actions->setColumnStretch(1, 1);
+    actions->addWidget(checkUpdatesButton, 0, 0);
+    actions->addWidget(updateStatusLabel, 0, 1);
+    actions->addWidget(starButton, 1, 0);
+    actions->addWidget(createMutedLabel(moduleText("PropertiesAboutStarNote"), page), 1, 1);
 
     QStringList links = {
       link(kUsageUrl, "PropertiesAboutUsage"),
@@ -348,7 +357,7 @@ namespace ReplayBufferPro
     layout->addWidget(title);
     layout->addWidget(version);
     layout->addSpacing(4);
-    layout->addLayout(updateLayout);
+    layout->addLayout(actions);
     layout->addSpacing(8);
     layout->addWidget(linkLabel);
     layout->addSpacing(8);
