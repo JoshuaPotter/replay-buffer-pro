@@ -1,0 +1,42 @@
+name: Windows trial
+on:
+  push:
+    branches: [chore/windows-trial]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        obs: ['33.0.1', '33.0.3']
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.12.0 -p '*windows-x64.zip' -O old.zip
+          Expand-Archive old.zip old
+          gh run download 52044029489 -n replay-buffer-pro-1.12.0-windows-x64-52a0d363f -D new-artifact
+          Expand-Archive (Get-ChildItem new-artifact/*.zip).FullName new
+          Get-ChildItem old,new -Recurse -File | Get-FileHash | Format-Table -AutoSize | Out-String -Width 200
+          curl.exe -fsSLo obs.exe https://github.com/obsproject/obs-studio/releases/download/${{ matrix.obs }}/OBS-Studio-${{ matrix.obs }}-Windows-x64-Installer.exe
+          Start-Process .\obs.exe -ArgumentList '/S' -Wait
+          choco install vlc -y --no-progress | Select-Object -Last 3
+          pip install -q pywinauto websocket-client pillow
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
+          exit 0
+      - name: Trial
+        run: python .github/scripts/trial.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-${{ matrix.obs }}
+          path: shots
