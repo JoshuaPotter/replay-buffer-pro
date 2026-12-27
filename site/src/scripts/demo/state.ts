@@ -1,4 +1,4 @@
-/** Settings, the simulated replay buffer and text formatting. No DOM. */
+/** Settings and text formatting. No DOM. */
 import {
   DEFAULT_BUTTON_COUNT,
   DEFAULT_FILENAME_TEMPLATE,
@@ -64,32 +64,4 @@ export function formatClock(seconds: number): string {
   const m = Math.floor((whole % 3600) / 60);
   const s = String(whole % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-}
-
-/** The held time is worked out from a start timestamp, so it never drifts. Times are in ms. */
-export class ReplayBuffer {
-  private startedAt: number | null;
-  length: number;
-
-  constructor(length: number, held: number, now: number) {
-    this.length = length;
-    this.startedAt = now - held * 1000;
-  }
-
-  get running(): boolean {
-    return this.startedAt !== null;
-  }
-
-  /** Seconds held, capped at the buffer length */
-  held(now: number): number {
-    return this.startedAt === null ? 0 : Math.min(this.length, (now - this.startedAt) / 1000);
-  }
-
-  start(now: number): void {
-    this.startedAt ??= now;
-  }
-
-  stop(): void {
-    this.startedAt = null;
-  }
 }

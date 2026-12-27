@@ -1,5 +1,5 @@
 // A panel of the hero's plugin demo in the footer's glass: one bevelled sheet, and buttons of the same
-// glass on it. The dock, the buffer's strip, the saved clips, the properties window and the message box
+// glass on it. The dock, the saved clips, the properties window and the message box
 // each draw with it. Text, fields and icons are HTML on top of the canvas. The glass is frosted, so the field behind it is only a soft glow, and an
 // unseen lamp that follows the mouse lights its edges. Each piece is a quad of its own, so the rest of
 // the hero costs nothing extra. All lengths are CSS px.
@@ -17,7 +17,6 @@ struct Panel {
   glow: f32,          // how brightly the lamp at `sweep` lights the sheet, 0..1
   alpha: f32,
   shadow: f32,
-  top: f32,           // nothing shows above this, so a clip can come out from under the strip
   sweep: vec2f,       // a second lamp, which passes over a new clip as the pointer would
   // Sized for every save button, KEYS in hero-dock.ts.
   keys: array<vec4f, 13>,   // buttons, from the panel's corner; no width when unused
@@ -133,7 +132,6 @@ struct Piece {
 // Premultiplied colour.
 @fragment fn fs_main(in: Piece) -> @location(0) vec4f {
   let p = in.at;
-  if (p.y < panel.top) { discard; }
   // A little grain keeps the soft light from banding.
   let noise = unitFloat(pcg2d(vec2u(in.position.xy)).x);
   let grain = (noise - 0.5) / 255.0;

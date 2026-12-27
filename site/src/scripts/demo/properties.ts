@@ -17,12 +17,10 @@ interface Options {
   opener: HTMLElement;
   emitter: DemoEmitter;
   current: () => Settings;
-  /** Whether the replay buffer runs, which is when its recording format is known */
-  running: () => boolean;
   apply: (settings: Settings) => void;
 }
 
-export function createPropertiesWindow({ dialog, dock, opener, emitter, current, running, apply }: Options) {
+export function createPropertiesWindow({ dialog, dock, opener, emitter, current, apply }: Options) {
   const one = <T extends HTMLElement = HTMLInputElement>(selector: string) => dialog.querySelector<T>(selector)!;
   const all = <T extends HTMLElement = HTMLInputElement>(selector: string) => [...dialog.querySelectorAll<T>(selector)];
 
@@ -109,8 +107,7 @@ export function createPropertiesWindow({ dialog, dock, opener, emitter, current,
   function refresh() {
     const next = draft();
     const { inMemoryClips, customFilenames, filenameTemplate: format, titleFallback, clipSource } = next;
-    memoryNotice.classList.toggle('is-good', running());
-    showNotice(memoryNotice, inMemoryClips ? (running() ? messages.memorySupported : messages.memoryUnknown) : '');
+    showNotice(memoryNotice, inMemoryClips ? messages.memorySupported : '');
     memoryDetails.hidden = !inMemoryClips;
 
     preview.textContent = clipStem({

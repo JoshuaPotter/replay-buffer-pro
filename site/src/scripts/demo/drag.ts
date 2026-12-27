@@ -12,14 +12,12 @@ export const clamp = (value: number, min: number, max: number) => Math.max(min, 
 
 export function makeDraggable(
   handle: HTMLElement,
-  begin: () => DragStart | null,
+  begin: () => DragStart,
   move: (x: number, y: number) => void,
-  end: () => void = () => {},
 ): void {
   handle.addEventListener('pointerdown', (down) => {
     if (down.button !== 0 || (down.target as Element).closest('button')) return;
     const start = begin();
-    if (!start) return;
     down.preventDefault();
     handle.setPointerCapture(down.pointerId);
 
@@ -36,10 +34,7 @@ export function makeDraggable(
     );
     handle.addEventListener(
       'lostpointercapture',
-      () => {
-        stop.abort();
-        end();
-      },
+      () => stop.abort(),
       { signal: stop.signal },
     );
   });

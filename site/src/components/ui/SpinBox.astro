@@ -1,6 +1,6 @@
 ---
-// A number field with OBS's step arrows, side by side so each is a 24px target. The arrows
-// leave a read-only field alone. Colours come from the --glass-* properties around it.
+// A number field with OBS's step arrows, side by side so each is a 24px target. Colours come from
+// the --glass-* properties around it.
 import ChevronDown from '../../icons/chevron-down.svg';
 import ChevronUp from '../../icons/chevron-up.svg';
 
@@ -16,8 +16,6 @@ interface Props {
   suffix?: string;
   /** Arrow keys already step the field, so long forms leave the arrows out of the tab order */
   tabStops?: boolean;
-  readonly?: boolean;
-  'aria-disabled'?: 'true';
   'aria-describedby'?: string;
   [attribute: `data-${string}`]: string | number | boolean | undefined;
 }
@@ -73,15 +71,13 @@ const tabindex = tabStops ? undefined : -1;
     cursor: pointer;
   }
   button:hover { background: var(--glass-key-hover); color: var(--glass-text); }
-  input[aria-disabled='true'] { color: var(--glass-text-disabled); cursor: default; }
-  input[aria-disabled='true'] ~ * { color: var(--glass-text-disabled); }
 </style>
 
 <script>
   document.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLButtonElement>('.spin [data-step]');
     const input = button?.parentElement?.querySelector('input');
-    if (!button || !input || input.readOnly) return;
+    if (!button || !input) return;
     const before = input.value;
     if (Number(button.dataset.step) > 0) input.stepUp();
     else input.stepDown();

@@ -5,8 +5,8 @@ import { Params, breath, flareDistance, calm, fade } from "./hero-common.wgsl";
 import { CELL, clouds, cellDot, dotRadius } from "./halftone.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var<uniform> rings: array<vec4f, 4>; // spreading from the saved part of the buffer's track: its middle in CSS px, radius, strength
-@group(0) @binding(2) var<uniform> spans: vec4f; // half the width of the part each ring spreads from
+@group(0) @binding(1) var<uniform> rings: array<vec4f, 4>; // spreading from the buttons that saved: their middle in CSS px, radius, strength
+@group(0) @binding(2) var<uniform> spans: vec4f; // half the width of the button each ring spreads from
 
 struct Field {
   lum: f32,   // overall brightness, 0..1

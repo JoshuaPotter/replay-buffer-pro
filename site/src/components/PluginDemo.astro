@@ -1,30 +1,25 @@
 ---
-// The homepage's simulation of the plugin: the OBS dock, a site-styled strip standing in for
-// the replay buffer, the clips saved, the properties window and OBS's message box.
+// The homepage's simulation of the plugin: the OBS dock, the clips saved, the properties window and
+// OBS's message box.
 // scripts/plugin-demo.ts drives it. Every save button slot is rendered; the button count
 // shows or hides them.
 import PluginProperties from './PluginProperties.astro';
 import SpinBox from './ui/SpinBox.astro';
 import Close from '../icons/close.svg';
 import Gear from '../icons/gear.svg';
-import Popout from '../icons/popout.svg';
 import {
   saveButtonSlots,
   DEFAULT_BUTTON_COUNT,
   MAX_BUFFER_LENGTH,
   START_BUFFER_LENGTH,
-  START_HELD_SECONDS,
 } from '../data/demo';
-import { formatClock } from '../scripts/demo/state';
 ---
 <div class="demo-root" data-demo-root>
   <div class="plugin-ui-stage" data-demo>
     <div class="plugin-ui-demo" id="plugin-ui-demo" role="group" aria-label="Replay Buffer Pro dock">
-      <canvas class="glass-canvas" aria-hidden="true"></canvas>
       <div class="plugin-header">
         <span class="plugin-title">Replay Buffer Pro</span>
         <div class="plugin-controls">
-          <button type="button" class="plugin-control-btn float-btn" data-float aria-label="Float dock" title="Float dock" aria-pressed="false"><Popout /></button>
           <!-- For show: the demo has nothing without its dock --><span class="plugin-control-btn dock-close" aria-hidden="true"><Close width="16" height="16" /></span>
         </div>
       </div>
@@ -34,7 +29,7 @@ import { formatClock } from '../scripts/demo/state';
           <p class="plugin-section-title" id="demo-properties-heading">Replay Buffer Properties</p>
           <div class="buffer-length">
             <label for="buffer-length-input">Maximum Replay Buffer Length</label>
-            <SpinBox id="buffer-length-input" value={START_BUFFER_LENGTH} min={1} max={MAX_BUFFER_LENGTH} stepName="buffer length" suffix="sec" tabStops readonly aria-disabled="true" data-length />
+            <SpinBox id="buffer-length-input" value={START_BUFFER_LENGTH} min={1} max={MAX_BUFFER_LENGTH} stepName="buffer length" suffix="sec" tabStops data-length />
           </div>
         </div>
 
@@ -53,22 +48,6 @@ import { formatClock } from '../scripts/demo/state';
       <div class="plugin-footer">
         <span class="plugin-footer-separator"></span>
         <button type="button" class="plugin-control-btn" id="properties-btn" data-key aria-label="Replay Buffer Pro Properties" title="Replay Buffer Pro Properties" aria-haspopup="dialog"><Gear /></button>
-      </div>
-    </div>
-
-    <!-- The site's own readout of the buffer, not part of the plugin -->
-    <div class="buffer-strip is-running" id="demo-buffer">
-      <div class="buffer-row">
-        <span class="buffer-dot" aria-hidden="true"></span>
-        <span class="buffer-name">Replay buffer <span class="sr-only" data-buffer-state>running</span></span>
-        <span class="buffer-time" data-buffer-time>{formatClock(START_HELD_SECONDS)} / {formatClock(START_BUFFER_LENGTH)}</span>
-        <span class="buffer-actions">
-          <button type="button" class="strip-btn" data-buffer-toggle>Stop buffer</button>
-        </span>
-      </div>
-      <div class="buffer-track" data-buffer-track aria-hidden="true">
-        <span class="buffer-fill" data-buffer-fill></span>
-        <span class="buffer-lit" data-buffer-lit></span>
       </div>
     </div>
 
@@ -120,6 +99,7 @@ import { formatClock } from '../scripts/demo/state';
   .demo-root { width: 100%; }
   .demo-root :focus-visible { outline: 2px solid var(--glass-focus, #6ba3ff); outline-offset: 1px; }
   .plugin-ui-stage {
+    position: relative;
     width: 100%;
     max-width: 27.5rem;
     margin: 0 auto;
@@ -132,7 +112,7 @@ import { formatClock } from '../scripts/demo/state';
   @keyframes stage-in { from { opacity: 0; } }
   @media (scripting: none), (prefers-reduced-motion: reduce) {
     .plugin-ui-stage { animation: none; }
-    .clip-list :global(.clip-chip), .clip-list :global(.clip-chip > span) { animation: none !important; }
+    .clip-list :global(.clip-chip) { animation: none !important; }
   }
 
   .plugin-ui-demo {
@@ -146,13 +126,7 @@ import { formatClock } from '../scripts/demo/state';
     font-family: var(--font-sans);
     font-size: .8125rem;
     color: var(--glass-text);
-    transition: transform .24s ease;
   }
-  .plugin-ui-demo.is-floating,
-  .plugin-ui-demo.is-settling { z-index: 3; }
-  .plugin-ui-demo.is-floating .plugin-header { cursor: grab; touch-action: none; user-select: none; }
-  .plugin-ui-demo.is-dragging { transition: none; }
-  .plugin-ui-demo.is-dragging .plugin-header { cursor: grabbing; }
   .dock-close { pointer-events: none; }
   .plugin-header {
     display: flex;
@@ -175,8 +149,7 @@ import { formatClock } from '../scripts/demo/state';
     color: var(--glass-text-muted);
     cursor: pointer;
   }
-  .plugin-control-btn:hover,
-  .plugin-control-btn[aria-pressed='true'] { background: var(--glass-hover); color: var(--glass-text); }
+  .plugin-control-btn:hover { background: var(--glass-hover); color: var(--glass-text); }
   .plugin-body { padding: .75rem 1.25rem 1rem; }
   .plugin-section + .plugin-section { margin-top: 1.125rem; }
   .plugin-section-title { margin: 0 0 .625rem; font-size: .8125rem; font-weight: 500; color: var(--glass-text-muted); }
@@ -241,11 +214,9 @@ import { formatClock } from '../scripts/demo/state';
     box-shadow: none;
     backdrop-filter: none;
   }
-  /* The glass of a panel that can lie over the page's text: a canvas that moves with it and reaches
+  /* A window can lie over the page's text, so its glass is a canvas that moves with it and reaches
      48px past it, ROOM in hero-dock.wgsl */
   .demo-root :global(.glass-canvas) { display: none; }
-  .plugin-ui-stage:global(.is-apart) .plugin-ui-demo { overflow: visible; }
-  .plugin-ui-stage:global(.is-apart) .glass-canvas,
   .demo-root :global(.obs-window.is-lit .glass-canvas) {
     display: block;
     position: absolute;
@@ -261,73 +232,6 @@ import { formatClock } from '../scripts/demo/state';
     border-color: transparent;
   }
 
-  /* The strip is the site's, not the plugin's, but made of the same glass */
-  .buffer-strip {
-    position: relative;
-    margin-top: 1rem;
-    border: 1px solid var(--glass-rim);
-    border-radius: 1rem; /* hero-dock.ts has a copy */
-    background: var(--glass-pane);
-    backdrop-filter: blur(1.25rem);
-    color: var(--glass-text);
-  }
-  .plugin-ui-stage:global(.is-lit) .buffer-strip { background: transparent; border-color: transparent; backdrop-filter: none; }
-  .buffer-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .625rem;
-    padding: .625rem 1.25rem .5rem;
-    font-size: .8125rem;
-  }
-  .buffer-dot { width: .5rem; height: .5rem; border-radius: var(--r-full); background: var(--gray-600); }
-  .is-running .buffer-dot { background: var(--green); }
-  .buffer-name { color: var(--glass-text-muted); }
-  .buffer-time { font-family: var(--font-mono); font-size: .75rem; font-variant-numeric: tabular-nums; }
-  .buffer-actions { display: flex; gap: .375rem; margin-left: auto; }
-  .strip-btn {
-    min-height: 1.75rem;
-    padding: 0 .625rem;
-    border: 1px solid var(--glass-line);
-    border-radius: var(--glass-key-radius);
-    background: var(--glass-key);
-    color: var(--glass-text);
-    font: inherit;
-    font-size: .75rem;
-    cursor: pointer;
-  }
-  .strip-btn:hover { background: var(--glass-key-hover); border-color: var(--glass-rim); }
-  .plugin-ui-stage:global(.is-lit) .buffer-strip .strip-btn { background: transparent; border-color: transparent; }
-  .strip-btn[hidden] { display: none; }
-  .buffer-track { position: relative; height: 4px; margin: 0 1.25rem .875rem; border-radius: 2px; background: var(--glass-line); }
-  .buffer-fill {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--gray-600);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: opacity .5s ease;
-  }
-  /* The part of the buffer a clip was cut from. It stands a little taller than the track and
-     sweeps back from the moment of the press, while the rest of the buffer dims. */
-  .buffer-track:has(:global(.is-on)) .buffer-fill { opacity: .45; transition-duration: .15s; }
-  .buffer-lit {
-    position: absolute;
-    top: -3px;
-    bottom: -3px;
-    min-width: 10px;
-    border-radius: 3px;
-    background: var(--gray-1000);
-    transform-origin: right;
-    opacity: 0;
-    transition: opacity .5s ease;
-  }
-  .buffer-lit:global(.is-on) { opacity: 1; transition: none; animation: lit-sweep .35s cubic-bezier(.2, .8, .2, 1); }
-  @keyframes lit-sweep {
-    from { transform: scaleX(0); }
-  }
-
   /* A fixed height, so saving never moves the page */
   .clip-list {
     position: relative;
@@ -335,10 +239,13 @@ import { formatClock } from '../scripts/demo/state';
     flex-direction: column;
     gap: .375rem;
     height: 4.875rem;
-    margin: .5rem 0 0;
+    margin: .75rem 0 0;
     padding: 0;
-    clip-path: inset(-.5rem -1rem -1px); /* up to the strip, which new clips come out from under */
     list-style: none;
+  }
+  /* Beside the copy it hangs below the dock, which keeps to the middle */
+  @media (min-width: 48rem) {
+    .clip-list { position: absolute; inset: 100% 0 auto; }
   }
   .clip-list :global(.clip-chip) {
     display: flex;
@@ -355,33 +262,15 @@ import { formatClock } from '../scripts/demo/state';
     font-size: .75rem;
     transition: opacity .6s ease;
   }
-  /* A new clip drops out of the lit part of the track, just as wide, then opens into its row.
-     plugin-demo.ts sets where that part is. */
-  .clip-list :global(.clip-chip.is-new) { animation: clip-out .65s .2s backwards; }
-  .clip-list :global(.is-new > span) { animation: clip-text .3s .6s ease backwards; }
-  .clip-list :global(.is-new ~ .clip-chip) { animation: clip-pushed .3s .2s cubic-bezier(.3, 0, .2, 1) backwards; }
+  .clip-list :global(.clip-chip.is-new) { animation: clip-in .4s .1s ease backwards; }
+  .clip-list :global(.is-new ~ .clip-chip) { animation: clip-pushed .3s cubic-bezier(.3, 0, .2, 1); }
   .clip-list :global(.clip-chip.is-leaving) { opacity: 0; }
   .plugin-ui-stage:global(.is-lit) .clip-list :global(.clip-chip) { background: transparent; border-color: transparent; }
-  @keyframes clip-out {
-    from {
-      transform: translateY(calc(-100% - .5rem));
-      clip-path: inset(0 var(--from-right) 0 var(--from-left) round 2px);
-      background: var(--gray-1000);
-      animation-timing-function: cubic-bezier(.3, 0, .2, 1);
-    }
-    45% {
-      transform: none;
-      clip-path: inset(0 var(--from-right) 0 var(--from-left) round 4px);
-      background: var(--gray-500);
-      animation-timing-function: cubic-bezier(.3, 0, .1, 1);
-    }
-    to { clip-path: inset(0 0 0 0 round var(--glass-key-radius)); }
+  @keyframes clip-in {
+    from { opacity: 0; }
   }
   @keyframes clip-pushed {
     from { transform: translateY(calc(-100% - .375rem)); }
-  }
-  @keyframes clip-text {
-    from { opacity: 0; }
   }
   .clip-list :global(.clip-name) {
     min-width: 0;
@@ -477,12 +366,8 @@ import { formatClock } from '../scripts/demo/state';
   .message-buttons { display: flex; justify-content: flex-end; padding: 0 1.25rem 1.25rem; }
   .message-buttons .push { min-width: 5.5rem; }
 
-  @media (pointer: coarse), (max-width: 47.99rem) {
-    .float-btn { display: none; }
-  }
   @media (max-width: 47.99rem) {
     .plugin-control-btn,
-    .strip-btn,
     .demo-root :global(.close),
     .demo-root :global(.push) { min-height: 2.5rem; }
     .plugin-control-btn,
@@ -496,10 +381,6 @@ import { formatClock } from '../scripts/demo/state';
   }
 
   @media (forced-colors: active) {
-    .buffer-dot { border: 1px solid CanvasText; }
-    .is-running .buffer-dot { background: CanvasText; }
-    .buffer-fill { background: CanvasText; }
-    .buffer-lit { background: Highlight; }
     /* The icons would otherwise keep the dock's own colours */
     .demo-root :global(button svg) { color: ButtonText; }
   }

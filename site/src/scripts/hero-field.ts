@@ -88,7 +88,7 @@ export async function initHeroField(
   const dotMap = offscreen(gpu, { size: [1, 1], format: 'rgba16float', label: 'hero-dots' });
   const params = {
     size: [1, 1], flare: [0, 0], calm: [0, 0, 0, 0], time: 0, dpr: 1, calmLevel: 1, origin: [0, 0], cells: [1, 1],
-    reveal: 0, stacked: 0, covered: [0, 0, 0, 0], under: [0, 0, 0, 0], lowest: 0,
+    reveal: 0, stacked: 0, covered: [0, 0, 0, 0], lowest: 0,
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let changed = true;
@@ -109,8 +109,8 @@ export async function initHeroField(
     label: 'hero-light',
     set: { light: { area: [0, 0, 1, 1], ...dock.rays, em: LAMP_EM } },
   });
-  // A panel's sheet of glass, then its buttons. The dock, the buffer's strip
-  // and the saved clips draw on the hero; a panel that can lie over the page's text, on a canvas inside itself.
+  // A panel's sheet of glass, then its buttons. The dock and the
+  // saved clips draw on the hero; a window, which can lie over the page's text, on a canvas inside itself.
   const glass = (label: string) => draw(gpu, {
     label,
     shader: dockShader,
@@ -118,7 +118,7 @@ export async function initHeroField(
     blend: 'premultiplied',
     set: { params, panel: dock.panels[0].uniforms, rayArea: [0, 0, 1, 1], lightMap, linear, origin: [0, 0], frost },
   });
-  const onHero = Array.from({ length: 2 + CLIPS }, () => glass('hero-dock'));
+  const onHero = Array.from({ length: 1 + CLIPS }, () => glass('hero-dock'));
   const apart = new Map(dock.canvases.map((canvas) => [
     canvas,
     { target: surface(gpu, canvas, { autoResize: false, alphaMode: 'premultiplied', clearColor: [0, 0, 0, 0] }), draw: glass('hero-panel') },
@@ -193,28 +193,21 @@ export async function initHeroField(
     }
     // The rays only change with the lamp and the glass, and are too soft to show a move under a pixel.
     const { rays, panels } = dock;
-    const light = [...rays.lamp, ...rays.panels.flat()];
+    const light = [...rays.lamp, ...rays.panel];
     if (light.some((v, i) => !(Math.abs(v - lit[i]) <= 0.8))) {
       lit = light;
-      const boxes = rays.panels.filter((box) => box[2] > 0);
-      const left = Math.min(...boxes.map((b) => b[0])) - RAYS;
-      const top = Math.min(...boxes.map((b) => b[1])) - RAYS;
-      const area = [
-        left, top,
-        Math.max(...boxes.map((b) => b[0] + b[2])) + RAYS - left,
-        Math.max(...boxes.map((b) => b[1] + b[3])) + RAYS - top,
-      ];
+      const [left, top, width, height] = rays.panel;
+      const area = [left - RAYS, top - RAYS, width + 2 * RAYS, height + 2 * RAYS];
       lightMap.resize([Math.ceil(area[2] / LIGHT_TEXEL), Math.ceil(area[3] / LIGHT_TEXEL)]);
       beams.set({ light: { area, ...rays } });
       for (const d of [field, ...onHero, ...[...apart.values()].map((a) => a.draw)]) d.set({ rayArea: area });
       f.pass(lightMap, beams);
     }
-    // Under the dock and the strip on the hero the field would never show. Their corners are round, so
-    // stay clear of them.
+    // Under the dock on the hero the field would never show. Its corners are round, so stay clear of them.
     const here = panels.filter((panel) => !panel.canvas);
-    const [covered, under] = panels.slice(0, 2).map(({ canvas, box: [x, y, w, h] }) =>
-      !canvas && reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0]);
-    field.set({ params: { time: t, reveal, covered, under } });
+    const [x, y, w, h] = panels[0].box;
+    const covered = reveal === 1 ? [x + 8, y + 8, x + w - 8, y + h - 8] : [0, 0, 0, 0];
+    field.set({ params: { time: t, reveal, covered } });
     here.forEach(({ uniforms }, i) => onHero[i].set({ params: { reveal }, panel: uniforms }));
     const paint = (pass: FramePass, glass: Draw, buttons: number) => {
       pass.draw(glass, { firstInstance: 0 });
@@ -249,7 +242,7 @@ export async function initHeroField(
   void document.fonts.ready.then(restale); // web fonts rewrap the text lines
   void gpu.lost.then(() => {
     canvas.classList.remove('is-ready');
-    demo.classList.remove('is-lit', 'is-apart');
+    demo.classList.remove('is-lit');
   });
 
   // The dock hands its painting over in the frame that first shows it, so it never blinks.

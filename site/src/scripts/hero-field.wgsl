@@ -12,13 +12,9 @@ import { Params, breath, flareDistance, calm, dotIn, fade, raysAt, STRENGTH } fr
 @group(0) @binding(3) var lightMap: texture_2d<f32>; // rays off the dock's outline, from hero-light.wgsl
 @group(0) @binding(4) var linear: sampler;
 
-fn within(p: vec2f, box: vec4f) -> bool {
-  return all(p > box.xy) && all(p < box.zw);
-}
-
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let p = uv * params.size / params.dpr; // CSS px
-  if (within(p, params.covered) || within(p, params.under)) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+  if (all(p > params.covered.xy) && all(p < params.covered.zw)) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   // A faint continuous glow under the dots, so the core radiates rather than just tiles.
   let rp = flareDistance(params, p);
   var light = dotIn(dotMap, params.origin, params.dpr, p);

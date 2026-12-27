@@ -6,29 +6,14 @@ export interface DemoPressDetail {
   /** The save button or gear that was activated */
   key: HTMLElement;
 }
-export interface DemoSaveDetail {
-  key: HTMLElement;
-  /** Seconds the button asked for; the whole buffer for Save Replay Buffer */
-  seconds: number;
-  /** Seconds the buffer held at the press */
-  held: number;
-  /** Milliseconds until the file is written */
-  delay: number;
-}
 export interface DemoSavedDetail {
-  chip: HTMLElement;
-  /** Length of the saved clip */
-  seconds: number;
-}
-export interface DemoRefusedDetail {
+  /** The button that saved the clip */
   key: HTMLElement;
 }
 
 export interface DemoEventMap {
   'demo:press': CustomEvent<DemoPressDetail>;
-  'demo:save': CustomEvent<DemoSaveDetail>;
   'demo:saved': CustomEvent<DemoSavedDetail>;
-  'demo:refused': CustomEvent<DemoRefusedDetail>;
   'demo:layout': CustomEvent<null>;
 }
 
