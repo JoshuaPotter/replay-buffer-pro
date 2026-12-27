@@ -118,6 +118,8 @@ target_sources(
     src/managers/plugin-properties.hpp
     src/managers/replay-buffer-manager.cpp
     src/managers/replay-buffer-manager.hpp
+    src/managers/clip-loader.cpp
+    src/managers/clip-loader.hpp
     src/managers/packet-ring.cpp
     src/managers/packet-ring.hpp
     src/managers/hotkey-manager.cpp

@@ -17,6 +17,7 @@ This file is a concise handoff for agents working in the Replay Buffer Pro OBS p
 - Packet ring (in-memory clips): `src/managers/packet-ring.hpp`, `src/managers/packet-ring.cpp`
 - Settings manager: `src/managers/settings-manager.hpp`, `src/managers/settings-manager.cpp`
 - Plugin properties (`properties.json`): `src/managers/plugin-properties.hpp`, `src/managers/plugin-properties.cpp`
+- Clip loader (finished clips into a media source): `src/managers/clip-loader.hpp`, `src/managers/clip-loader.cpp`
 - Hotkey manager: `src/managers/hotkey-manager.hpp`, `src/managers/hotkey-manager.cpp`
 - Utilities: `src/utils/obs-utils.*`, `src/utils/logger.hpp`, `src/utils/video-trimmer.*`, `src/utils/clip-writer.*`, `src/utils/packet-window.hpp`, `src/utils/status-reporter.*`, `src/utils/update-checker.*`, `src/utils/version-compare.*`, `src/utils/filename-format.*`
 - Config constants: `src/config/config.hpp`
@@ -28,7 +29,7 @@ This file is a concise handoff for agents working in the Replay Buffer Pro OBS p
 - Website (Astro, deployed to GitHub Pages): `site/`
 
 ## Core runtime flows
-User-facing descriptions of the interfaces below live in `site/src/content/pages/`, one page per subject: `usage.md` (setup, dock, hotkeys, output files, limits, in-memory clips), `obs-websocket.md` (`SaveClip`), `custom-filenames.md` and `troubleshooting.md` (symptoms and `TRIM VERDICT` reasons). Each file builds a page and its `.md` twin. Update the matching one when a flow's behavior, limits, or error strings change.
+User-facing descriptions of the interfaces below live in `site/src/content/pages/`, one page per subject: `usage.md` (setup, dock, hotkeys, output files, limits, in-memory clips, loading clips into a media source), `obs-websocket.md` (`SaveClip`), `custom-filenames.md` and `troubleshooting.md` (symptoms and `TRIM VERDICT` reasons). Each file builds a page and its `.md` twin. Update the matching one when a flow's behavior, limits, or error strings change.
 
 ### Buffer length update
 1. User steps or types a new value into the buffer length spinbox in the dock.
@@ -55,6 +56,12 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 2. `customNameAtPress(...)` runs at the press. OBS's `os_generate_formatted_filename(...)` fills in the date and its other patterns there, with the plugin's tokens escaped (`escapeFilenameTokens(...)`). `expandFilenameFormat(...)` in `src/utils/filename-format.*` then expands the plugin's tokens in one pass when the clip gets its name, so a `%` in a title is never read as a token, and shortens the title when the name is too long. It is pure C++ with unit tests in `tests/`; keep the token table in `custom-filenames.md` in step with it.
 3. At the press, `capturedProgram()` picks the visible capture source in the live scene that names the clip (game capture, then window capture, then display capture, lowest first within each kind) and reads its name on every platform, and its title and executable where it reports them (`get_hooked`, Windows). The frontend gives the active scene, and the resulting `CustomName` travels with the `SaveRequest` or `PendingCapture`, so nothing is tracked between saves. The title and executable can be null. With no title, `renamedPath(...)` uses the expanded `title_fallback` (`%CAPTURE_SOURCE` by default). Any token with nothing to show becomes `Unknown`.
 4. A custom name can be the original's own, for example with OBS's exact format, its replay prefix included. `processTrimJob(...)` then renames the clip over the original and skips deleting it. If the original stays locked, the clip is numbered instead. Names taken by any other file are numbered.
+
+### Load clips into a media source (off by default)
+1. The worker emits `ReplayBufferManager::clipFinished(path)` once a clip has its final name, on both save paths, never for full Save Replay Buffer files.
+2. `ClipLoader::load(...)` (main thread) points the Media Source or VLC Video Source chosen under "Load finished clips into" (Experimental page, `clip_source_uuid` and `clip_source_name` in `properties.json`) at it, changing nothing else on the source.
+3. It behaves like OBS's `instant-replay.lua`: Media Source and VLC Video Source both work, and a live source switches to the new clip at once. Nothing is queued.
+4. Scene switching, playback control and playlists are deliberately left to OBS and other plugins.
 
 ### Save clip over obs-websocket
 1. A client sends `CallVendorRequest` with vendor `replay-buffer-pro`, request `SaveClip` and exactly one of `{"duration": ...}` or `{"durationSeconds": N}`.
@@ -95,7 +102,7 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 - Buffer length config key: `RecRBTime`.
 - Config section is `AdvOut` for Advanced mode, otherwise `SimpleOutput`.
 - Save button hotkey bindings are stored in `hotkey_bindings.json` under the module config path, written on exit and when the properties window applies a hotkey change. OBS's Save Replay hotkey, which the properties window's Save Replay Buffer row edits, stays in the profile config, per profile (`[Hotkeys] OBSBasic.SaveReplayBuffer` on OBS 33, `[Hotkeys] ReplayBuffer` on OBS 32).
-- `PluginProperties` stores everything the properties window edits in `properties.json` under the module config path: save buttons (1 to 12, each `{seconds, label}`, schema version 2), the `in_memory_clips` and `custom_filenames` toggles, the `filename_template` and `title_fallback`, and the window size the user last left it at (`properties_window_width`/`height`, absent while it is the 820×600 default). When `properties.json` doesn't exist, it reads the old `save_button_settings.json` and leaves that file in place. Slot limits and starting durations are `Config::MAX_SAVE_BUTTON_COUNT`, `DEFAULT_SAVE_BUTTON_COUNT` and `SAVE_BUTTON_DEFAULTS`.
+- `PluginProperties` stores everything the properties window edits in `properties.json` under the module config path: save buttons (1 to 12, each `{seconds, label}`, schema version 2), the `in_memory_clips` and `custom_filenames` toggles, the media source clips load into (`clip_source_uuid`, `clip_source_name`), the `filename_template` and `title_fallback`, and the window size the user last left it at (`properties_window_width`/`height`, absent while it is the 820×600 default). When `properties.json` doesn't exist, it reads the old `save_button_settings.json` and leaves that file in place. Slot limits and starting durations are `Config::MAX_SAVE_BUTTON_COUNT`, `DEFAULT_SAVE_BUTTON_COUNT` and `SAVE_BUTTON_DEFAULTS`.
 - The About page's version is the `PLUGIN_VERSION` compile definition, set in `CMakeLists.txt` from `buildspec.json`.
 
 ## Build and localization

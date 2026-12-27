@@ -114,6 +114,17 @@ Each save is independent: there is no single armed save to share, so presses nev
 - A writer crash takes OBS down with it, where an `obs-ffmpeg-mux` crash only fails the save.
 - Save Replay Buffer always goes through OBS; the whole buffer is the file it wants.
 
+## Loading clips into a media source
+
+Off by default; chosen under "Load finished clips into" on the Experimental page. `ReplayBufferManager` emits `clipFinished(path)` from its worker thread as soon as a clip has its final name, in both `processTrimJob(...)` and `processClipJob(...)`. It doesn't depend on OBS's `saved` signal, so clips from memory load too. `Plugin` passes it, queued to the main thread, to `ClipLoader::load(...)` (`src/managers/clip-loader.*`).
+
+- `ClipLoader::find(...)` looks the source up by UUID, which survives a rename, then by name, so another scene collection's source of the same name works. Only `ffmpeg_source` and `vlc_source` count. If there is none, the clip is skipped with a warning in the log.
+- It updates sources the way OBS's `instant-replay.lua` does: `local_file` and `is_local_file` on a media source, a one-item `playlist` on a VLC source. `obs_source_update(...)` merges, so the source's other settings stay.
+- A live source switches to the new clip at once, as with the script. Holding only the newest clip back until the source was off air was tried and dropped, because it looked like a queue without being one.
+- Full Save Replay Buffer files, failed trims and saves from outside the plugin never emit `clipFinished`.
+
+OBS has no way for a plugin to announce a file it saved. Emitting the output's `saved` signal would make OBS read `get_last_replay`, which only knows files OBS wrote.
+
 ## Trimming details
 
 Trims run on a single worker thread owned by `ReplayBufferManager`, joined in its destructor. One trim runs at a time, and none can outlive the manager.

@@ -107,6 +107,22 @@ Replay 2026-08-14 21-04-33_trimmed.mkv
 
 With Replay Buffer Pro 1.12.0 or later, you can name clips after the game, the scene and the time. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties**. Window titles work on Windows only. See [custom clip filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/) for setup, every token and how it works with other tools.
 
+### Load clips into a media source {#media-source}
+
+With Replay Buffer Pro 1.13.0 or later, each finished clip can load into an OBS media source, ready for an instant replay. It is off by default. To set it up:
+
+1. Add a **Media Source** or **VLC Video Source** to your replay scene. Leave its file or playlist empty.
+2. Open **Replay Buffer Pro Properties** and go to the **Experimental** page.
+3. Choose that source under **Load finished clips into**, then click **Apply**.
+4. Save a clip, then switch to the replay scene when you want to show it.
+
+It works like OBS's own Instant Replay script, without a separate hotkey. Only the source's file changes. The plugin doesn't switch scenes, and playback follows the source's own settings.
+
+- **Each new clip replaces the last one at once**, even while the source is live. If a replay is on air, wait until it ends before you save the next clip.
+- **Saving the full replay buffer won't load it into the source.** Only the save buttons, their hotkeys and `SaveClip` do that.
+- **The source has to be in the current scene collection.** Another collection's media source works too if it has the same name.
+- **Tools that move or rename clips break the link.** The source keeps pointing at the path where the clip was saved.
+
 ## Why a clip is shorter or longer {#length}
 
 A clip is shorter than its button when the buffer held less footage than that. It is slightly longer when the nearest keyframe came before the point you asked for.
