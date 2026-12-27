@@ -1401,38 +1401,43 @@ namespace ReplayBufferPro
                                                 double availableSeconds, double *actualDuration,
                                                 std::string *reason)
   {
-    const double actual = VideoTrimmer::getVideoDuration(outputPath);
-    *actualDuration = actual;
+    auto check = [&](bool probe) {
+      const double actual = VideoTrimmer::getDuration(outputPath, probe);
+      *actualDuration = actual;
 
-    if (actual <= 0.0)
-    {
-      *reason = "output-unreadable";
-      return false;
-    }
+      if (actual <= 0.0)
+      {
+        *reason = "output-unreadable";
+        return false;
+      }
 
-    // A buffer holding less than the requested duration before the clip's end
-    // legitimately yields a shorter clip, so measure against whichever is smaller.
-    const double expected = (availableSeconds > 0.0)
-                                ? std::min(static_cast<double>(duration), availableSeconds)
-                                : static_cast<double>(duration);
+      // A buffer holding less than the requested duration before the clip's end
+      // legitimately yields a shorter clip, so measure against whichever is smaller.
+      const double expected = (availableSeconds > 0.0)
+                                  ? std::min(static_cast<double>(duration), availableSeconds)
+                                  : static_cast<double>(duration);
 
-    if (actual < expected * Config::TRIM_MIN_DURATION_RATIO)
-    {
-      *reason = "output-too-short";
-      return false;
-    }
+      if (actual < expected * Config::TRIM_MIN_DURATION_RATIO)
+      {
+        *reason = "output-too-short";
+        return false;
+      }
 
-    // Keyframe alignment only ever makes a clip longer, and by at most one GOP,
-    // so the bar here is deliberately generous. Tripping it means the cut point
-    // collapsed and the "trim" is effectively a copy of the whole buffer.
-    if (actual > expected * Config::TRIM_MAX_DURATION_RATIO &&
-        actual > expected + Config::TRIM_MAX_DURATION_SLACK_SECONDS)
-    {
-      *reason = "output-too-long";
-      return false;
-    }
+      // Keyframe alignment only ever makes a clip longer, and by at most one GOP,
+      // so the bar here is deliberately generous. Tripping it means the cut point
+      // collapsed and the "trim" is effectively a copy of the whole buffer.
+      if (actual > expected * Config::TRIM_MAX_DURATION_RATIO &&
+          actual > expected + Config::TRIM_MAX_DURATION_SLACK_SECONDS)
+      {
+        *reason = "output-too-long";
+        return false;
+      }
+      return true;
+    };
 
-    return true;
+    // The header is enough to accept a clip. A container that doesn't state its
+    // whole length there only fails once its streams have been probed.
+    return check(false) || check(true);
   }
 
   //=============================================================================

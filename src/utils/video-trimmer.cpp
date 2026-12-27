@@ -53,6 +53,26 @@ bool packetTimeSeconds(const AVPacket* packet, const AVStream* stream, double* o
 }
 
 /**
+ * @brief Duration of an open input in seconds, or 0 when it isn't known
+ */
+double contextDuration(const AVFormatContext* ctx) {
+    if (ctx->duration != AV_NOPTS_VALUE) {
+        return static_cast<double>(ctx->duration) / AV_TIME_BASE;
+    }
+
+    // Try to get duration from the longest stream
+    double duration = 0.0;
+    for (unsigned int i = 0; i < ctx->nb_streams; i++) {
+        const AVStream* stream = ctx->streams[i];
+        if (stream->duration != AV_NOPTS_VALUE) {
+            duration = std::max(duration,
+                                static_cast<double>(stream->duration) * av_q2d(stream->time_base));
+        }
+    }
+    return duration;
+}
+
+/**
  * @brief Builds a failed TrimResult carrying the diagnostics gathered so far
  */
 TrimResult failure(TrimResult result, std::string reason, std::string detail = {}) {
@@ -125,7 +145,7 @@ TrimResult VideoTrimmer::trimToWindow(const std::string& inputPath,
         }
 
         // Get total duration
-        double totalDuration = getVideoDuration(inputPath, inputCtx);
+        double totalDuration = contextDuration(inputCtx);
         if (totalDuration <= 0) {
             Logger::error("Could not determine video duration or file is empty");
             avformat_close_input(&inputCtx);
@@ -475,45 +495,25 @@ void VideoTrimmer::initializeFFmpeg() {
     }
 }
 
-double VideoTrimmer::getVideoDuration(const std::string& inputPath, AVFormatContext* inputCtx) {
-    // If a context is already open, read duration from it directly instead of
-    // reopening the file
-    AVFormatContext* ctx = inputCtx;
-    bool shouldClose = false;
+double VideoTrimmer::getDuration(const std::string& inputPath, bool probe) {
+    AVFormatContext* ctx = nullptr;
+    int ret = avformat_open_input(&ctx, inputPath.c_str(), nullptr, nullptr);
+    if (ret < 0) {
+        Logger::error("Could not open file for duration check: %s", avErrorString(ret).c_str());
+        return -1.0;
+    }
 
-    if (!ctx) {
-        int ret = avformat_open_input(&ctx, inputPath.c_str(), nullptr, nullptr);
-        if (ret < 0) {
-            Logger::error("Could not open file for duration check: %s", avErrorString(ret).c_str());
-            return -1.0;
-        }
-
+    if (probe) {
         ret = avformat_find_stream_info(ctx, nullptr);
         if (ret < 0) {
             Logger::error("Could not find stream info for duration check: %s", avErrorString(ret).c_str());
             avformat_close_input(&ctx);
             return -1.0;
         }
-        shouldClose = true;
     }
 
-    double duration = 0.0;
-    if (ctx->duration != AV_NOPTS_VALUE) {
-        duration = static_cast<double>(ctx->duration) / AV_TIME_BASE;
-    } else {
-        // Try to get duration from the longest stream
-        for (unsigned int i = 0; i < ctx->nb_streams; i++) {
-            AVStream* stream = ctx->streams[i];
-            if (stream->duration != AV_NOPTS_VALUE) {
-                double streamDuration = static_cast<double>(stream->duration) * av_q2d(stream->time_base);
-                duration = std::max(duration, streamDuration);
-            }
-        }
-    }
-
-    if (shouldClose) {
-        avformat_close_input(&ctx);
-    }
+    const double duration = contextDuration(ctx);
+    avformat_close_input(&ctx);
     return duration;
 }
 

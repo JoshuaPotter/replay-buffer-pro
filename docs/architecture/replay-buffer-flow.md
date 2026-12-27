@@ -132,7 +132,7 @@ Trims run on a single worker thread owned by `ReplayBufferManager`, joined in it
 `processTrimJob(...)` commits in stages so a failure never costs the user their clip:
 
 1. Trim into `<name>.rbp-partial.<ext>`, never straight to the final name.
-2. Verify the result with `VideoTrimmer::getVideoDuration(...)`. The output is rejected if it is unreadable, shorter than `Config::TRIM_MIN_DURATION_RATIO` of what was achievable, or longer than both `Config::TRIM_MAX_DURATION_RATIO` and `Config::TRIM_MAX_DURATION_SLACK_SECONDS` allow. The upper bound is deliberately loose because keyframe alignment legitimately makes clips longer, never shorter.
+2. Verify the result with `VideoTrimmer::getDuration(...)`. It accepts the duration in the file's header, which takes about a millisecond, and only probes the streams, which decodes the first frames, when the header's duration fails the check (MPEG-TS states none). The output is rejected if it is unreadable, shorter than `Config::TRIM_MIN_DURATION_RATIO` of what was achievable, or longer than both `Config::TRIM_MAX_DURATION_RATIO` and `Config::TRIM_MAX_DURATION_SLACK_SECONDS` allow. The upper bound is deliberately loose because keyframe alignment legitimately makes clips longer, never shorter.
 3. Rename the partial to `<name>_trimmed.<ext>`. The name is reserved the same way as a clip from memory, so a trim never replaces an existing file or a clip from memory written the same second; it is numbered `_trimmed_2`, `_trimmed_3`... instead.
 4. Delete the original, retrying while another process still holds it.
 
