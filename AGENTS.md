@@ -59,8 +59,8 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 
 ### Load clips into a media source (off by default)
 1. The worker emits `ReplayBufferManager::clipFinished(path)` once a clip has its final name, on both save paths, never for full Save Replay Buffer files.
-2. `ClipLoader::load(...)` (main thread) points the media source chosen under "Load finished clips into" (Experimental page, `clip_source_uuid` and `clip_source_name` in `properties.json`) at it, changing nothing else on the source.
-3. While the source is live, the newest clip waits, unless "Load clips while the source is live" (`clip_source_load_while_live`) is on, and libobs's global `source_deactivate` signal retries. `OBS_FRONTEND_EVENT_EXIT` clears the target.
+2. `ClipLoader::load(...)` (main thread) points the Media Source or VLC Video Source chosen under "Load finished clips into" (Experimental page, `clip_source_uuid` and `clip_source_name` in `properties.json`) at it, changing nothing else on the source.
+3. It behaves like OBS's `instant-replay.lua`: Media Source and VLC Video Source both work, and a live source switches to the new clip at once. Nothing is queued.
 4. Scene switching, playback control and playlists are deliberately left to OBS and other plugins.
 
 ### Save clip over obs-websocket
@@ -102,7 +102,7 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 - Buffer length config key: `RecRBTime`.
 - Config section is `AdvOut` for Advanced mode, otherwise `SimpleOutput`.
 - Save button hotkey bindings are stored in `hotkey_bindings.json` under the module config path, written on exit and when the properties window applies a hotkey change. OBS's Save Replay hotkey, which the properties window's Save Replay Buffer row edits, stays in the profile config, per profile (`[Hotkeys] OBSBasic.SaveReplayBuffer` on OBS 33, `[Hotkeys] ReplayBuffer` on OBS 32).
-- `PluginProperties` stores everything the properties window edits in `properties.json` under the module config path: save buttons (1 to 12, each `{seconds, label}`, schema version 2), the `in_memory_clips` and `custom_filenames` toggles, the media source clips load into (`clip_source_uuid`, `clip_source_name`) and whether they load while it is live (`clip_source_load_while_live`), the `filename_template` and `title_fallback`, and the window size the user last left it at (`properties_window_width`/`height`, absent while it is the 820×600 default). When `properties.json` doesn't exist, it reads the old `save_button_settings.json` and leaves that file in place. Slot limits and starting durations are `Config::MAX_SAVE_BUTTON_COUNT`, `DEFAULT_SAVE_BUTTON_COUNT` and `SAVE_BUTTON_DEFAULTS`.
+- `PluginProperties` stores everything the properties window edits in `properties.json` under the module config path: save buttons (1 to 12, each `{seconds, label}`, schema version 2), the `in_memory_clips` and `custom_filenames` toggles, the media source clips load into (`clip_source_uuid`, `clip_source_name`), the `filename_template` and `title_fallback`, and the window size the user last left it at (`properties_window_width`/`height`, absent while it is the 820×600 default). When `properties.json` doesn't exist, it reads the old `save_button_settings.json` and leaves that file in place. Slot limits and starting durations are `Config::MAX_SAVE_BUTTON_COUNT`, `DEFAULT_SAVE_BUTTON_COUNT` and `SAVE_BUTTON_DEFAULTS`.
 - The About page's version is the `PLUGIN_VERSION` compile definition, set in `CMakeLists.txt` from `buildspec.json`.
 
 ## Build and localization

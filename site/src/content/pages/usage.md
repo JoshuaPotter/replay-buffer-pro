@@ -111,14 +111,14 @@ With Replay Buffer Pro 1.12.0 or later, you can name clips after the game, the s
 
 With Replay Buffer Pro 1.13.0 or later, each finished clip can load into an OBS media source, ready for an instant replay. It is off by default. To set it up:
 
-1. Add a **Media Source** to your replay scene, with **Local File** on. Leave its file empty.
+1. Add a **Media Source** or **VLC Video Source** to your replay scene. Leave its file or playlist empty.
 2. Open **Replay Buffer Pro Properties** and go to the **Experimental** page.
 3. Choose that source under **Load finished clips into**, then click **Apply**.
 4. Save a clip, then switch to the replay scene when you want to show it.
 
-Only the source's file changes. The plugin doesn't switch scenes, and playback follows the source's own settings.
+It works like OBS's own Instant Replay script, without a separate hotkey. Only the source's file changes. The plugin doesn't switch scenes, and playback follows the source's own settings.
 
-- **A clip doesn't replace one that is on air by default.** If the source is in the live scene when a clip finishes, the newest clip loads once the source is off air. Turn on **Load clips while the source is live** to replace it right away.
+- **Each new clip replaces the last one at once**, even while the source is live. If a replay is on air, wait until it ends before you save the next clip.
 - **Clips from the save buttons, their hotkeys and `SaveClip` load.** Save Replay Buffer files don't.
 - **The source has to be in the current scene collection.** Another collection's media source works too if it has the same name.
 - **Tools that move or rename clips break the link.** The source keeps pointing at the path where the clip was saved.

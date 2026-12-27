@@ -75,14 +75,13 @@ namespace ReplayBufferPro
      * @param filenameTemplate Filename format, kept while custom filenames are off
      * @param titleFallback Title for clips without a window title
      * @param clipTarget Source finished clips load into, empty if off
-     * @param loadWhileLive Whether clips load even while that source is live
      * @param page Page to open on
      * @param parent Parent widget
      */
     PropertiesDialog(const std::vector<SaveButton> &buttons,
                    const std::vector<obs_key_combination_t> &hotkeys,
                    bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
-                   const std::string &titleFallback, const ClipTarget &clipTarget, bool loadWhileLive, Page page,
+                   const std::string &titleFallback, const ClipTarget &clipTarget, Page page,
                    QWidget *parent = nullptr);
     ~PropertiesDialog() override;
 
@@ -95,7 +94,6 @@ namespace ReplayBufferPro
     std::string filenameTemplate() const;
     std::string titleFallback() const;
     ClipTarget clipTarget() const;
-    bool loadWhileLive() const;
 
     /**
      * @brief Hotkeys the user picked or cleared since the last Apply, for buttons in use
@@ -144,7 +142,6 @@ namespace ReplayBufferPro
     QLineEdit *filenameTemplateInput;
     QLineEdit *titleFallbackInput;
     QComboBox *clipTargetInput;
-    QCheckBox *loadWhileLiveCheckBox;
     std::vector<ClipTarget> clipTargets; ///< One per item of clipTargetInput; the first is empty
     QPushButton *checkUpdatesButton;
     QLabel *updateStatusLabel;
@@ -154,7 +151,7 @@ namespace ReplayBufferPro
                                    const std::vector<obs_key_combination_t> &hotkeys);
     QWidget *createExperimentalPage(bool inMemoryClips, bool customFilenames,
                                     const std::string &filenameTemplate, const std::string &titleFallback,
-                                    const ClipTarget &clipTarget, bool loadWhileLive);
+                                    const ClipTarget &clipTarget);
     QComboBox *createClipTargetInput(const ClipTarget &clipTarget, QWidget *parent);
     QWidget *createAboutPage();
     void showButtonRows(int count);

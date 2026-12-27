@@ -34,7 +34,6 @@
 #include "managers/plugin-properties.hpp"
 #include "managers/replay-buffer-manager.hpp"
 #include "managers/hotkey-manager.hpp"
-#include "managers/clip-loader.hpp"
 
 namespace ReplayBufferPro
 {
@@ -126,7 +125,6 @@ namespace ReplayBufferPro
     SettingsManager *settingsManager;   ///< Settings manager
     PluginProperties *pluginProperties; ///< Properties window values (properties.json)
     ReplayBufferManager *replayManager; ///< Replay buffer manager
-    ClipLoader *clipLoader;             ///< Loads finished clips into a media source
     HotkeyManager *hotkeyManager;       ///< Hotkey manager
     QTimer *settingsMonitorTimer;       ///< Timer for monitoring OBS settings changes
     int lastKnownBufferLength;          ///< Last known buffer length from OBS settings

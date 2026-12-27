@@ -8,9 +8,6 @@
 // OBS includes
 #include <obs.hpp>
 
-// Qt includes
-#include <QObject>
-
 // STL includes
 #include <string>
 #include <vector>
@@ -21,42 +18,23 @@
 namespace ReplayBufferPro
 {
   /**
-   * @brief Points a media source at each finished clip
+   * @brief Points a media source at a clip, the way OBS's instant-replay.lua does
    *
-   * Only the source's file changes; playback, looping and scenes stay as the
-   * user set them. While the source is live (visible in the program output) a
-   * clip waits by default, so a replay on air is not cut off, and the newest
-   * one loads once the source is off air. setLoadWhileLive() turns that off.
-   *
-   * Everything runs on the Qt main thread except onSourceDeactivated().
+   * Works with Media Source and VLC Video Source. Only the source's file
+   * changes; playback, looping and scenes stay as the user set them. A source
+   * that is live switches to the clip at once. Qt main thread only.
    */
-  class ClipLoader : public QObject
+  class ClipLoader
   {
   public:
-    using QObject::QObject;
-
     /**
-     * @brief Sets the source clips load into; an empty target turns loading off
-     *
-     * A clip still waiting for a different source is dropped.
-     */
-    void setTarget(const ClipTarget &value);
-
-    /**
-     * @brief Whether clips replace one that is on air instead of waiting
-     *
-     * Applies from the next clip; one already waiting still loads off air.
-     */
-    void setLoadWhileLive(bool enabled);
-
-    /**
-     * @brief Loads a clip now, or once the source is off air
+     * @brief Loads a clip into the target; does nothing if the target is empty
      * @param path The finished clip
      */
-    void load(const std::string &path);
+    static void load(const ClipTarget &target, const std::string &path);
 
     /**
-     * @brief The media sources in the current scene collection, sorted by name
+     * @brief The sources in the current scene collection that can play a clip, sorted by name
      */
     static std::vector<ClipTarget> mediaSources();
 
@@ -69,19 +47,5 @@ namespace ReplayBufferPro
      * @return The media source, or null if there is none
      */
     static OBSSourceAutoRelease find(const ClipTarget &target);
-
-  private:
-    void loadPending(bool evenIfLive = false);
-    void clearPending();
-
-    /**
-     * @brief Global "source_deactivate" handler; posts loadPending() to the main thread
-     */
-    static void onSourceDeactivated(void *data, calldata_t *);
-
-    ClipTarget target;
-    bool loadWhileLive = false;
-    std::string pendingPath;   ///< Clip waiting to load, empty when none is
-    OBSSignal deactivatedSignal; ///< Connected only while a clip is waiting
   };
 } // namespace ReplayBufferPro

@@ -14,50 +14,24 @@ namespace ReplayBufferPro
 {
   namespace
   {
+    constexpr const char *kMediaSourceId = "ffmpeg_source";
+    constexpr const char *kVlcSourceId = "vlc_source";
+
+    bool hasId(const obs_source_t *source, const char *id)
+    {
+      const char *sourceId = obs_source_get_unversioned_id(source);
+      return sourceId && strcmp(sourceId, id) == 0;
+    }
+
     bool isMediaSource(const obs_source_t *source)
     {
-      const char *id = obs_source_get_unversioned_id(source);
-      return id && strcmp(id, "ffmpeg_source") == 0;
+      return hasId(source, kMediaSourceId) || hasId(source, kVlcSourceId);
     }
   } // namespace
 
-  void ClipLoader::setTarget(const ClipTarget &value)
-  {
-    if (value.uuid != target.uuid || value.name != target.name)
-    {
-      clearPending();
-    }
-    target = value;
-  }
-
-  void ClipLoader::setLoadWhileLive(bool enabled)
-  {
-    loadWhileLive = enabled;
-  }
-
-  void ClipLoader::load(const std::string &path)
+  void ClipLoader::load(const ClipTarget &target, const std::string &path)
   {
     if (target.isEmpty())
-    {
-      return;
-    }
-
-    pendingPath = path;
-    // Connected before the source is checked, so it cannot go off air unseen
-    // in between. The global handler outlives every source, unlike the
-    // source's own, which a scene collection switch would destroy.
-    deactivatedSignal.Connect(obs_get_signal_handler(), "source_deactivate", onSourceDeactivated, this);
-    loadPending(loadWhileLive);
-
-    if (!pendingPath.empty())
-    {
-      Logger::info("Clip waits until \"%s\" is off air: %s", target.name.c_str(), path.c_str());
-    }
-  }
-
-  void ClipLoader::loadPending(bool evenIfLive)
-  {
-    if (pendingPath.empty())
     {
       return;
     }
@@ -66,34 +40,26 @@ namespace ReplayBufferPro
     if (!source)
     {
       Logger::warning("Clip not loaded: no media source \"%s\" in this scene collection", target.name.c_str());
-      clearPending();
-      return;
-    }
-
-    if (!evenIfLive && obs_source_active(source))
-    {
       return;
     }
 
     // obs_source_update() merges, so the source's other settings are kept
     OBSDataAutoRelease settings = obs_data_create();
-    obs_data_set_bool(settings, "is_local_file", true);
-    obs_data_set_string(settings, "local_file", pendingPath.c_str());
+    if (hasId(source, kVlcSourceId))
+    {
+      OBSDataAutoRelease item = obs_data_create();
+      obs_data_set_string(item, "value", path.c_str());
+      OBSDataArrayAutoRelease playlist = obs_data_array_create();
+      obs_data_array_push_back(playlist, item);
+      obs_data_set_array(settings, "playlist", playlist);
+    }
+    else
+    {
+      obs_data_set_bool(settings, "is_local_file", true);
+      obs_data_set_string(settings, "local_file", path.c_str());
+    }
     obs_source_update(source, settings);
-    Logger::info("Loaded clip into \"%s\": %s", obs_source_get_name(source), pendingPath.c_str());
-    clearPending();
-  }
-
-  void ClipLoader::clearPending()
-  {
-    pendingPath.clear();
-    deactivatedSignal.Disconnect();
-  }
-
-  void ClipLoader::onSourceDeactivated(void *data, calldata_t *)
-  {
-    auto *loader = static_cast<ClipLoader *>(data);
-    QMetaObject::invokeMethod(loader, [loader]() { loader->loadPending(); }, Qt::QueuedConnection);
+    Logger::info("Loaded clip into \"%s\": %s", obs_source_get_name(source), path.c_str());
   }
 
   std::vector<ClipTarget> ClipLoader::mediaSources()
