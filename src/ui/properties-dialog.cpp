@@ -80,18 +80,22 @@ namespace ReplayBufferPro
     pageList->setFixedWidth(160);
     pages = new QStackedWidget(this);
 
-    saveMethodPage = new SaveMethodPage(properties.getInMemoryClips(), this);
-    filenamesPage = new FilenamesPage(properties.getCustomFilenames(), properties.getFilenameTemplate(),
-                                      properties.getTitleFallback(), this);
-    instantReplayPage = new InstantReplayPage(properties.getClipTarget(), this);
-    appliedClipTarget = instantReplayPage->clipTarget();
-
     // In the order of Page
-    addPage("PropertiesPageSaveButtons", createSaveButtonsPage(properties.getButtons(), hotkeys));
-    addPage("PropertiesPageSaveMethod", saveMethodPage);
-    addPage("PropertiesPageFilenames", filenamesPage);
-    addPage("PropertiesPageInstantReplay", instantReplayPage);
-    addPage("PropertiesPageAbout", createAboutPage());
+    addPage("PropertiesPageSaveButtons", [&](QWidget *parent) {
+      return createSaveButtonsPage(properties.getButtons(), hotkeys, parent);
+    });
+    addPage("PropertiesPageSaveMethod", [&](QWidget *parent) {
+      return saveMethodPage = new SaveMethodPage(properties.getInMemoryClips(), parent);
+    });
+    addPage("PropertiesPageFilenames", [&](QWidget *parent) {
+      return filenamesPage = new FilenamesPage(properties.getCustomFilenames(), properties.getFilenameTemplate(),
+                                               properties.getTitleFallback(), parent);
+    });
+    addPage("PropertiesPageInstantReplay", [&](QWidget *parent) {
+      return instantReplayPage = new InstantReplayPage(properties.getClipTarget(), parent);
+    });
+    addPage("PropertiesPageAbout", [&](QWidget *parent) { return createAboutPage(parent); });
+    appliedClipTarget = instantReplayPage->clipTarget();
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
     pageList->setCurrentRow(static_cast<int>(page));
@@ -141,11 +145,14 @@ namespace ReplayBufferPro
     restoreHotkeyPress();
   }
 
-  void PropertiesDialog::addPage(const char *nameKey, QWidget *content)
+  void PropertiesDialog::addPage(const char *nameKey, const std::function<QWidget *(QWidget *)> &createContent)
   {
     pageList->addItem(moduleText(nameKey));
 
     auto *scrollArea = new QScrollArea(pages);
+    // Built inside the scroll area: moving a finished page into it makes Qt apply
+    // the OBS theme to every widget again
+    QWidget *content = createContent(scrollArea->viewport());
     scrollArea->setWidget(content);
     scrollArea->setWidgetResizable(true);
     scrollArea->setFrameShape(QFrame::NoFrame);
@@ -181,9 +188,10 @@ namespace ReplayBufferPro
   }
 
   QWidget *PropertiesDialog::createSaveButtonsPage(const std::vector<SaveButton> &buttons,
-                                                 const std::vector<obs_key_combination_t> &hotkeys)
+                                                 const std::vector<obs_key_combination_t> &hotkeys,
+                                                 QWidget *parent)
   {
-    auto *page = new QWidget(this);
+    auto *page = new QWidget(parent);
 
     buttonCountInput = new QSpinBox(page);
     buttonCountInput->setRange(1, static_cast<int>(Config::MAX_SAVE_BUTTON_COUNT));
@@ -303,9 +311,9 @@ namespace ReplayBufferPro
     removedButtonsNote->setVisible(count < static_cast<int>(properties.getButtons().size()));
   }
 
-  QWidget *PropertiesDialog::createAboutPage()
+  QWidget *PropertiesDialog::createAboutPage(QWidget *parent)
   {
-    auto *page = new QWidget(this);
+    auto *page = new QWidget(parent);
 
     auto *title = new QLabel(obs_module_text("ReplayBufferPro"), page);
     title->setProperty("class", "text-large"); // OBS theme class

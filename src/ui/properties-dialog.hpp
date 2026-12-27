@@ -18,6 +18,7 @@
 #include <QSize>
 
 // STL includes
+#include <functional>
 #include <vector>
 
 // Local includes
@@ -146,8 +147,8 @@ namespace ReplayBufferPro
     UpdateChecker *updateChecker;
 
     QWidget *createSaveButtonsPage(const std::vector<SaveButton> &buttons,
-                                   const std::vector<obs_key_combination_t> &hotkeys);
-    QWidget *createAboutPage();
+                                   const std::vector<obs_key_combination_t> &hotkeys, QWidget *parent);
+    QWidget *createAboutPage(QWidget *parent);
     void showButtonRows(int count);
     void checkForUpdates();
     void showUpdateResult(const UpdateChecker::Result &result);
@@ -161,8 +162,9 @@ namespace ReplayBufferPro
     /**
      * @brief Adds a page to the list and the stack, wrapped in a scroll area that scrolls only when the
      *        window is shorter than the page
+     * @param createContent Creates the page as a child of the widget it is given
      */
-    void addPage(const char *nameKey, QWidget *content);
+    void addPage(const char *nameKey, const std::function<QWidget *(QWidget *)> &createContent);
 
     void apply();
   };

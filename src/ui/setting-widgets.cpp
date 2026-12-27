@@ -143,9 +143,12 @@ namespace ReplayBufferPro
   void Notice::setMessage(Tone tone, const QString &text)
   {
     const char *themeClass = tone == Tone::Warning ? "text-warning" : tone == Tone::Success ? "text-success" : "";
-    label->setProperty("class", themeClass);
-    label->style()->unpolish(label); // The theme matches the class only when a widget is polished
-    label->style()->polish(label);
+    if (label->property("class").toString() != themeClass)
+    {
+      label->setProperty("class", themeClass);
+      label->style()->unpolish(label); // The theme matches the class only when a widget is polished
+      label->style()->polish(label);
+    }
     label->setText(text);
     setVisible(!text.isEmpty());
   }
