@@ -3,6 +3,7 @@ import type { Frame } from 'vgpu';
 import dotsShader from './hero-dots.wgsl';
 import heroFieldShader from './hero-field.wgsl';
 import { heroGpu } from './hero-gpu';
+import { heroReady } from './hero-reveal';
 import { visibleLoop } from './visible-loop';
 
 // The dot grid's cell size and rotation. Must match CELL and ANGLE in halftone.wgsl.
@@ -57,6 +58,7 @@ export async function initHeroField(
   try {
     gpu = await heroGpu();
   } catch {
+    heroReady(canvas);
     return;
   }
 
@@ -103,7 +105,7 @@ export async function initHeroField(
   };
   const render = (f: Frame) => draw(f, time.time);
 
-  const reveal = () => requestAnimationFrame(() => canvas.classList.add('is-ready'));
+  const reveal = () => heroReady(canvas, () => canvas.classList.add('is-ready'));
 
   // Reduced motion: one still frame, redrawn only when the hero resizes.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
