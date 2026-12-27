@@ -25,8 +25,8 @@ namespace ReplayBufferPro
    *
    * Only the source's file changes; playback, looping and scenes stay as the
    * user set them. While the source is live (visible in the program output) a
-   * clip waits, so a replay on air is never cut off, and the newest one loads
-   * once the source is off air.
+   * clip waits by default, so a replay on air is not cut off, and the newest
+   * one loads once the source is off air. setLoadWhileLive() turns that off.
    *
    * Everything runs on the Qt main thread except onSourceDeactivated().
    */
@@ -41,6 +41,13 @@ namespace ReplayBufferPro
      * A clip still waiting for a different source is dropped.
      */
     void setTarget(const ClipTarget &value);
+
+    /**
+     * @brief Whether clips replace one that is on air instead of waiting
+     *
+     * Applies from the next clip; one already waiting still loads off air.
+     */
+    void setLoadWhileLive(bool enabled);
 
     /**
      * @brief Loads a clip now, or once the source is off air
@@ -64,7 +71,7 @@ namespace ReplayBufferPro
     static OBSSourceAutoRelease find(const ClipTarget &target);
 
   private:
-    void loadPending();
+    void loadPending(bool evenIfLive = false);
     void clearPending();
 
     /**
@@ -73,6 +80,7 @@ namespace ReplayBufferPro
     static void onSourceDeactivated(void *data, calldata_t *);
 
     ClipTarget target;
+    bool loadWhileLive = false;
     std::string pendingPath;   ///< Clip waiting to load, empty when none is
     OBSSignal deactivatedSignal; ///< Connected only while a clip is waiting
   };

@@ -118,7 +118,7 @@ With Replay Buffer Pro 1.13.0 or later, each finished clip can load into an OBS 
 
 Only the source's file changes. The plugin doesn't switch scenes, and playback follows the source's own settings.
 
-- **A clip never replaces one that is on air.** If the source is in the live scene when a clip finishes, the newest clip loads once the source is off air.
+- **A clip doesn't replace one that is on air by default.** If the source is in the live scene when a clip finishes, the newest clip loads once the source is off air. Turn on **Load clips while the source is live** to replace it right away.
 - **Clips from the save buttons, their hotkeys and `SaveClip` load.** Save Replay Buffer files don't.
 - **The source has to be in the current scene collection.** Another collection's media source works too if it has the same name.
 - **Tools that move or rename clips break the link.** The source keeps pointing at the path where the clip was saved.

@@ -30,6 +30,11 @@ namespace ReplayBufferPro
     target = value;
   }
 
+  void ClipLoader::setLoadWhileLive(bool enabled)
+  {
+    loadWhileLive = enabled;
+  }
+
   void ClipLoader::load(const std::string &path)
   {
     if (target.isEmpty())
@@ -42,7 +47,7 @@ namespace ReplayBufferPro
     // in between. The global handler outlives every source, unlike the
     // source's own, which a scene collection switch would destroy.
     deactivatedSignal.Connect(obs_get_signal_handler(), "source_deactivate", onSourceDeactivated, this);
-    loadPending();
+    loadPending(loadWhileLive);
 
     if (!pendingPath.empty())
     {
@@ -50,7 +55,7 @@ namespace ReplayBufferPro
     }
   }
 
-  void ClipLoader::loadPending()
+  void ClipLoader::loadPending(bool evenIfLive)
   {
     if (pendingPath.empty())
     {
@@ -65,7 +70,7 @@ namespace ReplayBufferPro
       return;
     }
 
-    if (obs_source_active(source))
+    if (!evenIfLive && obs_source_active(source))
     {
       return;
     }

@@ -115,7 +115,8 @@ namespace ReplayBufferPro
   PropertiesDialog::PropertiesDialog(const std::vector<SaveButton> &buttons,
                                  const std::vector<obs_key_combination_t> &hotkeys,
                                  bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
-                                 const std::string &titleFallback, const ClipTarget &clipTarget, Page page,
+                                 const std::string &titleFallback, const ClipTarget &clipTarget,
+                                 bool loadWhileLive, Page page,
                                  QWidget *parent)
       : QDialog(parent)
   {
@@ -133,7 +134,8 @@ namespace ReplayBufferPro
 
     pages = new QStackedWidget(this);
     addPage(createSaveButtonsPage(buttons, hotkeys));
-    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate, titleFallback, clipTarget));
+    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate, titleFallback, clipTarget,
+                                   loadWhileLive));
     addPage(createAboutPage());
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
@@ -337,7 +339,7 @@ namespace ReplayBufferPro
   QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips, bool customFilenames,
                                                     const std::string &filenameTemplate,
                                                     const std::string &titleFallback,
-                                                    const ClipTarget &clipTarget)
+                                                    const ClipTarget &clipTarget, bool loadWhileLive)
   {
     auto *page = new QWidget(this);
 
@@ -352,6 +354,14 @@ namespace ReplayBufferPro
     clipTargetInput = createClipTargetInput(clipTarget, page);
     layout->addLayout(createSettingRow(obs_module_text("ClipTarget"), obs_module_text("ClipTargetTooltip"),
                                        clipTargetInput, page));
+
+    loadWhileLiveCheckBox = new QCheckBox(page);
+    loadWhileLiveCheckBox->setChecked(loadWhileLive);
+    loadWhileLiveCheckBox->setEnabled(clipTargetInput->currentIndex() > 0);
+    connect(clipTargetInput, QOverload<int>::of(&QComboBox::currentIndexChanged), loadWhileLiveCheckBox,
+            [this](int index) { loadWhileLiveCheckBox->setEnabled(index > 0); });
+    layout->addLayout(createSettingRow(obs_module_text("LoadWhileLive"), obs_module_text("LoadWhileLiveTooltip"),
+                                       loadWhileLiveCheckBox, page));
 
     customFilenamesCheckBox = new QCheckBox(page);
     customFilenamesCheckBox->setChecked(customFilenames);
@@ -507,6 +517,7 @@ namespace ReplayBufferPro
   std::string PropertiesDialog::filenameTemplate() const { return filenameTemplateInput->text().toStdString(); }
   std::string PropertiesDialog::titleFallback() const { return titleFallbackInput->text().toStdString(); }
   ClipTarget PropertiesDialog::clipTarget() const { return clipTargets[clipTargetInput->currentIndex()]; }
+  bool PropertiesDialog::loadWhileLive() const { return loadWhileLiveCheckBox->isChecked(); }
 
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {

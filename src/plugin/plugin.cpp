@@ -55,6 +55,7 @@ namespace ReplayBufferPro
 		// Queued: clips finish on the manager's worker thread
 		clipLoader = new ClipLoader(this);
 		clipLoader->setTarget(pluginProperties->getClipTarget());
+		clipLoader->setLoadWhileLive(pluginProperties->getLoadWhileLive());
 		connect(replayManager, &ReplayBufferManager::clipFinished, clipLoader,
 				[this](const QString &path) { clipLoader->load(path.toStdString()); }, Qt::QueuedConnection);
 		
@@ -244,7 +245,7 @@ namespace ReplayBufferPro
 		PropertiesDialog dialog(pluginProperties->getButtons(), hotkeys,
 							  pluginProperties->getInMemoryClips(), pluginProperties->getCustomFilenames(),
 							  pluginProperties->getFilenameTemplate(), pluginProperties->getTitleFallback(),
-							  pluginProperties->getClipTarget(), page,
+							  pluginProperties->getClipTarget(), pluginProperties->getLoadWhileLive(), page,
 							  mainWindow ? static_cast<QWidget *>(mainWindow) : this);
 		dialog.restoreSize(pluginProperties->getWindowWidth(), pluginProperties->getWindowHeight());
 		connect(&dialog, &PropertiesDialog::applied, this, [this, &dialog]() { applyProperties(dialog); });
@@ -275,6 +276,8 @@ namespace ReplayBufferPro
 		pluginProperties->setTitleFallback(dialog.titleFallback());
 		pluginProperties->setClipTarget(dialog.clipTarget());
 		clipLoader->setTarget(dialog.clipTarget());
+		pluginProperties->setLoadWhileLive(dialog.loadWhileLive());
+		clipLoader->setLoadWhileLive(dialog.loadWhileLive());
 		replayManager->setInMemoryClips(dialog.inMemoryClips());
 		replayManager->setFilenameTemplate(dialog.customFilenames() ? dialog.filenameTemplate() : std::string(),
 			dialog.titleFallback());

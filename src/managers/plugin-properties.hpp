@@ -69,6 +69,12 @@ namespace ReplayBufferPro
     void setClipTarget(const ClipTarget &value);
 
     /**
+     * @brief Whether clips load into the source even while it is live
+     */
+    bool getLoadWhileLive() const;
+    void setLoadWhileLive(bool enabled);
+
+    /**
      * @brief Size the user last gave the Properties window (0 when never resized)
      */
     int getWindowWidth() const;
@@ -91,6 +97,7 @@ namespace ReplayBufferPro
     std::string filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
     std::string titleFallback = Config::DEFAULT_TITLE_FALLBACK;
     ClipTarget clipTarget;
+    bool loadWhileLive = false;
     int windowWidth = 0;
     int windowHeight = 0;
 

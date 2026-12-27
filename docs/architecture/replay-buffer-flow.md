@@ -120,7 +120,7 @@ Off by default; chosen under "Load finished clips into" on the Experimental page
 
 - `ClipLoader::find(...)` looks the source up by UUID, which survives a rename, then by name, so another scene collection's source of the same name works. Only `ffmpeg_source` counts. If there is none, the clip is skipped with a warning in the log.
 - It sets only `local_file` and `is_local_file` with `obs_source_update(...)`, which merges, so the source's other settings stay.
-- Changing the file restarts a media source that is playing. While the source is live (`obs_source_active(...)`), the clip therefore waits, and a newer clip replaces a waiting one. libobs's global `source_deactivate` signal, connected only while a clip waits, retries the load. The source's own signal handler is not used, because a scene collection switch destroys it.
+- Changing the file restarts a media source that is playing. While the source is live (`obs_source_active(...)`), the clip therefore waits, unless "Load clips while the source is live" is on, and a newer clip replaces a waiting one. libobs's global `source_deactivate` signal, connected only while a clip waits, retries the load. The source's own signal handler is not used, because a scene collection switch destroys it.
 - `OBS_FRONTEND_EVENT_EXIT` clears the target, because OBS destroys its sources next.
 - Full Save Replay Buffer files, failed trims and saves from outside the plugin never emit `clipFinished`.
 
