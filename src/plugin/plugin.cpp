@@ -239,10 +239,7 @@ namespace ReplayBufferPro
 		}
 
 		auto *mainWindow = static_cast<QMainWindow *>(obs_frontend_get_main_window());
-		PropertiesDialog dialog(pluginProperties->getButtons(), hotkeys,
-							  pluginProperties->getInMemoryClips(), pluginProperties->getCustomFilenames(),
-							  pluginProperties->getFilenameTemplate(), pluginProperties->getTitleFallback(),
-							  pluginProperties->getClipTarget(), page,
+		PropertiesDialog dialog(*pluginProperties, hotkeys, page,
 							  mainWindow ? static_cast<QWidget *>(mainWindow) : this);
 		dialog.restoreSize(pluginProperties->getWindowWidth(), pluginProperties->getWindowHeight());
 		connect(&dialog, &PropertiesDialog::applied, this, [this, &dialog]() { applyProperties(dialog); });

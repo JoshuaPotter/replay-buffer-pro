@@ -105,14 +105,14 @@ Replay 2026-08-14 21-04-33_trimmed.mkv
 
 ### Custom filenames {#custom-filenames}
 
-With Replay Buffer Pro 1.12.0 or later, you can name clips after the game, the scene and the time. Turn on **Custom filenames** on the **Experimental** page of **Replay Buffer Pro Properties**. Window titles work on Windows only. See [custom clip filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/) for setup, every token and how it works with other tools.
+With Replay Buffer Pro 1.12.0 or later, you can name clips after the game, the scene and the time. Turn on **Custom filenames** on the **Filenames** page of **Replay Buffer Pro Properties**. In 1.12.0 and earlier, this is on the **Experimental** page. Window titles work on Windows only. See [custom clip filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/) for setup, every token and how it works with other tools.
 
 ### Load clips into a media source {#media-source}
 
 With Replay Buffer Pro 1.13.0 or later, each finished clip can load into an OBS media source, ready for an instant replay. It is off by default. To set it up:
 
 1. Add a **Media Source** or **VLC Video Source** to your replay scene. Leave its file or playlist empty.
-2. Open **Replay Buffer Pro Properties** and go to the **Experimental** page.
+2. Open **Replay Buffer Pro Properties** and go to the **Instant Replay** page.
 3. Choose that source under **Load finished clips into**, then click **Apply**.
 4. Save a clip, then switch to the replay scene when you want to show it.
 
@@ -159,14 +159,16 @@ For closer cuts, set the **Keyframe Interval** in OBS's encoder settings to 1 or
 
 This experimental option writes only the clip to disk, with Replay Buffer Pro 1.10.0 or later. By default, OBS writes the whole buffer, then the plugin writes the clip and deletes the full file. A 15-minute buffer at 40 Mbps is about 4.5 GB per save.
 
-1. Open **Replay Buffer Pro Properties** and go to the **Experimental** page.
-2. Turn on **Write clips straight from memory (experimental)**.
+1. Open **Replay Buffer Pro Properties** and go to the **Save Method** page.
+2. Choose **Straight from memory (experimental)**.
 3. Click **Apply**.
+
+In 1.12.0 and earlier, this is **Write clips straight from memory (experimental)** on the **Experimental** page.
 
 File names stay the same.
 
 > [!WARNING]
-> *Leave it off if you can't afford to lose a clip*, or if another tool moves or processes your replays when OBS reports a save.
+> *Keep **Through OBS** if you can't afford to lose a clip*, or if another tool moves or processes your replays when OBS reports a save.
 
 ### Tradeoffs {#in-memory-tradeoffs}
 

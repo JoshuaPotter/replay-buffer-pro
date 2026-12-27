@@ -1,12 +1,14 @@
-// Unit tests for escapeFilenameTokens and expandFilenameFormat. Built only with -DENABLE_TESTS=ON.
+// Unit tests for escapeFilenameTokens, expandFilenameFormat and checkFilenameFormat. Built only with -DENABLE_TESTS=ON.
 
 #include "utils/filename-format.hpp"
 
 #include <cstdio>
 #include <string>
 
+using ReplayBufferPro::checkFilenameFormat;
 using ReplayBufferPro::escapeFilenameTokens;
 using ReplayBufferPro::expandFilenameFormat;
+using ReplayBufferPro::FilenameIssue;
 using ReplayBufferPro::FilenameTokens;
 
 namespace
@@ -32,6 +34,22 @@ namespace
       std::printf("FAIL %s: got '%s', expected '%s'\n", what, actual.c_str(), expected.c_str());
       failures++;
     }
+  }
+
+  // "case:%TOKEN", "unknown:%TOKEN" or empty
+  std::string issue(const std::string &format, const std::string &fallback, const FilenameTokens &values)
+  {
+    const FilenameIssue found = checkFilenameFormat(format, fallback, values);
+    switch (found.kind)
+    {
+    case FilenameIssue::Kind::WrongCase:
+      return "case:" + found.token;
+    case FilenameIssue::Kind::Unknown:
+      return "unknown:" + found.token;
+    case FilenameIssue::Kind::None:
+      break;
+    }
+    return found.token;
   }
 
   std::string repeat(const std::string &text, int count)
@@ -88,6 +106,21 @@ int main()
     std::printf("FAIL title used twice: %zu bytes, limit 60\n", twice.size());
     failures++;
   }
+
+  // What the Filenames page warns about
+  FilenameTokens onScreen;
+  onScreen.scene = "Ranked";
+  check("nothing captured", issue("%SCENE %TITLE", "%CAPTURE_SOURCE", onScreen), "unknown:%CAPTURE_SOURCE");
+  check("fallback text", issue("%SCENE %TITLE", "Hades II", onScreen), "");
+  check("title in its own fallback", issue("%TITLE", "%TITLE", onScreen), "unknown:%TITLE");
+  onScreen.captureSource = "Display Capture";
+  check("no window title", issue("%TITLE %CCYY", "%CAPTURE_SOURCE", onScreen), "");
+  check("no program", issue("%TITLE %EXECUTABLE", "%CAPTURE_SOURCE", onScreen), "unknown:%EXECUTABLE");
+  check("wrong case", issue("%EXECUTABLE %scene", "", onScreen), "case:%SCENE");
+  check("wrong case, longer token", issue("%Window_Title", "", onScreen), "case:%WINDOW_TITLE");
+  check("wrong case in the fallback", issue("%TITLE", "%Scene", onScreen), "case:%SCENE");
+  check("unused fallback", issue("%SCENE", "%Scene", onScreen), "");
+  check("OBS patterns", issue("%CCYY-%MM-%DD %hh-%mm-%ss %A %%scene 100%", "", onScreen), "");
 
   if (failures == 0)
   {

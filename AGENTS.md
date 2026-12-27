@@ -13,6 +13,7 @@ This file is a concise handoff for agents working in the Replay Buffer Pro OBS p
 - obs-websocket `SaveClip` vendor request: `src/plugin/websocket-command.hpp`, `src/plugin/websocket-command.cpp`
 - UI components: `src/ui/ui-components.hpp`, `src/ui/ui-components.cpp`
 - Properties window: `src/ui/properties-dialog.hpp`, `src/ui/properties-dialog.cpp`, hotkey field `src/ui/hotkey-edit.hpp`, `src/ui/hotkey-edit.cpp`
+- Properties pages (Save Method, Filenames, Instant Replay) and their shared widgets: `src/ui/save-method-page.*`, `src/ui/filenames-page.*`, `src/ui/instant-replay-page.*`, `src/ui/setting-widgets.*`
 - Replay buffer manager: `src/managers/replay-buffer-manager.hpp`, `src/managers/replay-buffer-manager.cpp`
 - Packet ring (in-memory clips): `src/managers/packet-ring.hpp`, `src/managers/packet-ring.cpp`
 - Settings manager: `src/managers/settings-manager.hpp`, `src/managers/settings-manager.cpp`
@@ -45,22 +46,22 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 5. The manager's worker thread trims to a `.rbp-partial.<ext>` file, verifies its duration, renames it to `_trimmed` (numbered `_trimmed_2`... if that name is taken or reserved by a queued clip), then deletes the original.
 
 ### Save segment from memory (experimental, off by default)
-1. With "Write clips straight from memory" on (Experimental page of the properties window, `in_memory_clips` in `properties.json`), `saveSegment(...)` tries `saveFromMemory(...)` first.
+1. With "Straight from memory (experimental)" chosen (Save Method page of the properties window; "Through OBS" is the default; `in_memory_clips` in `properties.json`), `saveSegment(...)` tries `saveFromMemory(...)` first.
 2. `PacketRing` holds a reference to every packet of the replay buffer output via `obs_output_add_packet_callback(...)`, purged like OBS's own buffer. `ensureSubscribed()` attaches it; buffer stop clears it, and a timeline that starts over (a video DTS not after the previous one: a restart whose stop was suppressed) drops the old packets and expires captures still waiting (`timeline-restarted`). The purge rules are `purgeBuffer(...)` in `src/utils/packet-window.hpp`, unit-tested with `findWindowStart(...)`. The callback runs on OBS's interleave thread and must never block, so `takeCapture(...)` references a clip's packets in short locked chunks.
 3. `ClipWriter::describeStreams(...)` allows MKV/MP4/MOV, H.264/HEVC/AV1, AAC/Opus, in SDR or HDR (Rec. 2100 PQ and HLG, with the mastering display and content light metadata OBS writes). Anything else, including other color spaces (`reason=colorspace`), or a ring that holds less than asked, falls back to the OBS path (`SAVE MODE: obs reason=...`).
 4. A capture ends on the first packet at or after the press (OBS's `save_ts` rule). The worker writes `findWindowStart(...)`..end with `ClipWriter::write(...)`, a port of OBS's `ffmpeg-mux`, to a partial file, verifies it, then renames it to `<name>_trimmed.<ext>`. Nothing is written twice and OBS fires no saved event.
 5. `ClipWriter` mirrors OBS 32.2's `obs-ffmpeg-mux.c` and `ffmpeg-mux.c` (unchanged in 33.0.1 for what it ports); diff it against them when `buildspec.json` moves OBS. Details in `docs/architecture/replay-buffer-flow.md`.
 
 ### Custom filenames (off by default)
-1. With "Custom filenames" on (Experimental page, `custom_filenames`, `filename_template` and `title_fallback` in `properties.json`), `renamedPath(...)` replaces `<name>_trimmed` in the final path of both save paths. `Plugin` passes `ReplayBufferManager` an empty format while the option is off.
+1. With "Custom filenames" on (Filenames page, `custom_filenames`, `filename_template` and `title_fallback` in `properties.json`), `renamedPath(...)` replaces `<name>_trimmed` in the final path of both save paths. `Plugin` passes `ReplayBufferManager` an empty format while the option is off.
 2. `customNameAtPress(...)` runs at the press. OBS's `os_generate_formatted_filename(...)` fills in the date and its other patterns there, with the plugin's tokens escaped (`escapeFilenameTokens(...)`). `expandFilenameFormat(...)` in `src/utils/filename-format.*` then expands the plugin's tokens in one pass when the clip gets its name, so a `%` in a title is never read as a token, and shortens the title when the name is too long. It is pure C++ with unit tests in `tests/`; keep the token table in `custom-filenames.md` in step with it.
 3. At the press, `capturedProgram()` picks the visible capture source in the live scene that names the clip (game capture, then window capture, then display capture, lowest first within each kind) and reads its name on every platform, and its title and executable where it reports them (`get_hooked`, Windows). The frontend gives the active scene, and the resulting `CustomName` travels with the `SaveRequest` or `PendingCapture`, so nothing is tracked between saves. The title and executable can be null. With no title, `renamedPath(...)` uses the expanded `title_fallback` (`%CAPTURE_SOURCE` by default). Any token with nothing to show becomes `Unknown`.
 4. A custom name can be the original's own, for example with OBS's exact format, its replay prefix included. `processTrimJob(...)` then renames the clip over the original and skips deleting it. If the original stays locked, the clip is numbered instead. Names taken by any other file are numbered.
 
 ### Load clips into a media source (off by default)
 1. The worker emits `ReplayBufferManager::clipFinished(path)` once a clip has its final name, on both save paths, never for full Save Replay Buffer files.
-2. `ClipLoader::load(...)` (main thread) points the Media Source or VLC Video Source chosen under "Load finished clips into" (Experimental page, `clip_source_uuid` and `clip_source_name` in `properties.json`) at it, changing nothing else on the source.
-3. It behaves like OBS's `instant-replay.lua`: Media Source and VLC Video Source both work, and a live source switches to the new clip at once. Nothing is queued.
+2. `ClipLoader::load(...)` (main thread) points the Media Source or VLC Video Source chosen under "Load finished clips into" (Instant Replay page, `clip_source_uuid` and `clip_source_name` in `properties.json`) at it, changing nothing else on the source.
+3. It behaves like OBS's `instant-replay.lua`: a live source switches to the new clip at once. Nothing is queued.
 4. Scene switching, playback control and playlists are deliberately left to OBS and other plugins.
 
 ### Save clip over obs-websocket
@@ -90,7 +91,7 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 ## Key components and ownership
 - `ReplayBufferPro::Plugin` (dock) owns UI, managers, timers, and OBS event wiring.
 - `UIComponents` builds the UI and manages enabled/disabled state.
-- `PropertiesDialog` is the plugin's properties window (Save Buttons, Experimental and About pages, the last with a Check for updates button), opened by the gear button in the dock's footer toolbar and **Tools → Replay Buffer Pro Properties** through `Plugin::openProperties(...)`; `Plugin::applyProperties(...)` stores what it holds. Put new plugin options on a page here, not in a dialog of their own (OBS has no API for a page in its own Settings window). Like OBS Settings, it pauses background hotkeys while open (`obs_hotkey_enable_background_press`) and restores OBS's `HotkeyFocusType` rule on close.
+- `PropertiesDialog` is the plugin's properties window (Save Buttons, Save Method, Filenames, Instant Replay and About pages, the last with a Check for updates button), opened by the gear button in the dock's footer toolbar and **Tools → Replay Buffer Pro Properties** through `Plugin::openProperties(...)`; `Plugin::applyProperties(...)` stores what it holds. Put new options on the page for the task they belong to, not in a dialog of their own (OBS has no API for a page in its own Settings window); there is no Experimental page, so mark an experimental option in its own name. Apply is enabled only while `hasChanges()` finds a difference from the stored `PluginProperties`. Each task page derives what it shows from its widgets in `refresh()` and emits `changed()`. Like OBS Settings, it pauses background hotkeys while open (`obs_hotkey_enable_background_press`) and restores OBS's `HotkeyFocusType` rule on close.
 - `HotkeyEdit` captures one key combination the way OBS's unexported `OBSHotkeyEdit` does.
 - `ReplayBufferManager` handles save requests and trimming, and owns the replay buffer output reference and its `saved` signal subscription.
 - `SettingsManager` reads/writes OBS profile config and updates output settings.

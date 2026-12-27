@@ -83,7 +83,7 @@ The `saved` callback runs on OBS's mux thread and only reads the path, bumps an 
 
 ## In-memory clips (experimental)
 
-Off by default; turned on with "Write clips straight from memory" on the Experimental page of the properties window and stored as `in_memory_clips` in `properties.json`. With it on, `saveSegment(...)` writes the clip straight from the packets OBS already holds, so OBS never writes the full buffer and nothing is trimmed. Disk writes drop from the whole buffer plus the clip to the clip alone.
+Off by default; turned on with "Straight from memory (experimental)" on the Save Method page of the properties window ("Through OBS" is the default) and stored as `in_memory_clips` in `properties.json`. With it on, `saveSegment(...)` writes the clip straight from the packets OBS already holds, so OBS never writes the full buffer and nothing is trimmed. Disk writes drop from the whole buffer plus the clip to the clip alone.
 
 ### Packet ring
 `PacketRing` (`src/managers/packet-ring.*`) registers `obs_output_add_packet_callback(...)` on the replay buffer output. OBS calls it on its interleave thread for every packet, just before the output stores it (`send_interleaved()` in `obs-output.c`). The ring keeps a reference to each packet (`obs_encoder_packet_ref`), which shares the output's own copy of the data, so it costs almost no memory. It purges by the same rules as `replay_buffer_purge()` in `obs-ffmpeg-mux.c`, from the output's `max_time_sec` and `max_size_mb`, so it holds the same packets as OBS's buffer and always starts on a video keyframe.
@@ -116,7 +116,7 @@ Each save is independent: there is no single armed save to share, so presses nev
 
 ## Loading clips into a media source
 
-Off by default; chosen under "Load finished clips into" on the Experimental page. `ReplayBufferManager` emits `clipFinished(path)` from its worker thread as soon as a clip has its final name, in both `processTrimJob(...)` and `processClipJob(...)`. It doesn't depend on OBS's `saved` signal, so clips from memory load too. `Plugin` passes it, queued to the main thread, to `ClipLoader::load(...)` (`src/managers/clip-loader.*`).
+Off by default; chosen under "Load finished clips into" on the Instant Replay page. `ReplayBufferManager` emits `clipFinished(path)` from its worker thread as soon as a clip has its final name, in both `processTrimJob(...)` and `processClipJob(...)`. It doesn't depend on OBS's `saved` signal, so clips from memory load too. `Plugin` passes it, queued to the main thread, to `ClipLoader::load(...)` (`src/managers/clip-loader.*`).
 
 - `ClipLoader::find(...)` looks the source up by UUID, which survives a rename, then by name, so another scene collection's source of the same name works. Only `ffmpeg_source` and `vlc_source` count. If there is none, the clip is skipped with a warning in the log.
 - It updates sources the way OBS's `instant-replay.lua` does: `local_file` and `is_local_file` on a media source, a one-item `playlist` on a VLC source. `obs_source_update(...)` merges, so the source's other settings stay.
@@ -139,7 +139,7 @@ Trims run on a single worker thread owned by `ReplayBufferManager`, joined in it
 Any failure deletes the partial and leaves the original untouched.
 
 ### Custom filenames
-With custom filenames on, `renamedPath(...)` replaces the `<name>_trimmed` part of the final path, for trims and clips from memory alike. The rest of the flow, including the numbering of taken names, is the same, except when the name is the original's own (last point below).
+Turned on with "Custom filenames" on the Filenames page. With it on, `renamedPath(...)` replaces the `<name>_trimmed` part of the final path, for trims and clips from memory alike. The rest of the flow, including the numbering of taken names, is the same, except when the name is the original's own (last point below).
 
 - OBS's own `os_generate_formatted_filename(...)` fills in the date, time and its other patterns at the press (`customNameAtPress(...)`), so the name has the time of the press however long OBS and earlier trims take. `escapeFilenameTokens(...)` first turns the plugin's tokens into `%%TITLE` and so on, which OBS writes out as `%TITLE`; without that it would read `%SCENE` as `%S`. OBS runs before the title goes in, because it cuts names at 255 bytes from the end, which would lose the date.
 - `expandFilenameFormat(...)` (`src/utils/filename-format.*`) then expands the plugin's tokens in one pass, so a `%` in a title or scene name stays as it is. Both functions are pure C++ with unit tests in `tests/filename-format-test.cpp`.
