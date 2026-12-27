@@ -1,0 +1,459 @@
+---
+// The plugin's properties window, a copy of PropertiesDialog (src/ui/properties-dialog.cpp).
+// scripts/demo/properties.ts drives it. Rendered by PluginDemo, which holds the OBS colours.
+import SpinBox from './ui/SpinBox.astro';
+import ExternalLink from './ui/ExternalLink.astro';
+import ChevronDown from '../icons/chevron-down.svg';
+import Close from '../icons/close.svg';
+import { saveButtonSlots, DEFAULT_BUTTON_COUNT, MAX_BUFFER_LENGTH, MAX_LABEL_LENGTH, MEDIA_SOURCES, messages } from '../data/demo';
+import { ISSUES_URL, VERSION } from '../data/site';
+
+const pages = [
+  { id: 'buttons', name: 'Save Buttons' },
+  { id: 'method', name: 'Save Method' },
+  { id: 'filenames', name: 'Filenames' },
+  { id: 'replay', name: 'Instant Replay' },
+  { id: 'about', name: 'About' },
+];
+
+// The demo stands in for OBS on Windows, the one system where Program has something to show
+const tokens = [
+  { name: 'Title', text: '%TITLE', tip: 'Title of the game or window on screen, or the default title' },
+  { name: 'Program', text: '%EXECUTABLE', tip: 'Program file of the game or window, such as game.exe' },
+  { name: 'Capture source', text: '%CAPTURE_SOURCE', tip: 'Name of the game, window or display capture source' },
+  { name: 'Scene', text: '%SCENE', tip: 'Name of the live scene' },
+  { name: 'Date', text: '%CCYY-%MM-%DD', tip: 'Year, month and day' },
+  { name: 'Time', text: '%hh-%mm-%ss', tip: 'Hour, minute and second' },
+];
+---
+<dialog id="demo-properties" class="obs-window" aria-labelledby="demo-properties-title">
+  <div class="title-bar">
+    <span class="title" id="demo-properties-title">Replay Buffer Pro Properties</span>
+    <button type="button" class="close" data-dismiss aria-label="Close"><Close /></button>
+  </div>
+
+  <div class="content">
+    <div class="page-list" role="tablist" aria-orientation="vertical" aria-label="Properties pages">
+      {pages.map(({ id, name }, i) => (
+        <button type="button" role="tab" id={`demo-tab-${id}`} aria-controls={`demo-page-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{name}</button>
+      ))}
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-buttons" aria-labelledby="demo-tab-buttons">
+      <div class="setting-row">
+        <div class="setting-text">
+          <label for="demo-count">Number of buttons</label>
+          <p class="note" id="demo-count-note">1 to 12, shown 3 per row in the dock.</p>
+        </div>
+        <SpinBox id="demo-count" value={DEFAULT_BUTTON_COUNT} min={1} max={saveButtonSlots.length} stepName="number of buttons" data-count aria-describedby="demo-count-note" />
+      </div>
+      <p class="note" role="status"><span data-removed-note hidden>Removed buttons keep their hotkeys if you add them back.</span></p>
+      <hr>
+
+      <div class="grid">
+        <div class="row columns" aria-hidden="true">
+          <span></span><span>Duration</span><span>Label</span><span>Hotkey</span><span></span>
+        </div>
+        {saveButtonSlots.map(({ seconds, label }, i) => (
+          <div class="row" role="group" aria-label={`Button ${i + 1}`} data-slot-row hidden={i >= DEFAULT_BUTTON_COUNT}>
+            <span class="row-name">Button {i + 1}</span>
+            <span class="field field-duration">
+              <span class="field-label" aria-hidden="true">Duration</span>
+              <SpinBox id={`demo-duration-${i}`} value={seconds} min={1} max={MAX_BUFFER_LENGTH} label={`Button ${i + 1} duration in seconds`} stepName={`button ${i + 1} duration`} suffix="sec" data-duration />
+            </span>
+            <span class="field field-text">
+              <span class="field-label" aria-hidden="true">Label</span>
+              <input type="text" maxlength={MAX_LABEL_LENGTH} placeholder={label} aria-label={`Button ${i + 1} label`} autocomplete="off" data-label>
+            </span>
+            <span class="field field-hotkey">
+              <span class="field-label" aria-hidden="true">Hotkey</span>
+              <input type="text" readonly placeholder="Press a key" aria-label={`Button ${i + 1} hotkey`} aria-describedby="demo-hotkey-hint" data-hotkey={i}>
+            </span>
+            <button type="button" class="push clear" data-clear={i} aria-label={`Clear button ${i + 1} hotkey`}>Clear</button>
+          </div>
+        ))}
+      </div>
+      <p class="note">To give a button more than one hotkey, use OBS Settings → Hotkeys.</p>
+      <p class="sr-only" id="demo-hotkey-hint">Press a key or key combination to record it.</p>
+      <hr>
+
+      <div class="setting-row full-buffer">
+        <div class="setting-text">
+          <label for="demo-full-hotkey">Save Replay Buffer hotkey</label>
+          <p class="note" id="demo-full-note">Saves the whole buffer, untrimmed. This is OBS's own Save Replay hotkey, kept per profile.</p>
+        </div>
+        <span class="full-input">
+          <input type="text" id="demo-full-hotkey" readonly placeholder="Press a key" aria-describedby="demo-full-note demo-hotkey-hint" data-hotkey={saveButtonSlots.length}>
+          <button type="button" class="push" data-clear={saveButtonSlots.length} aria-label="Clear Save Replay Buffer hotkey">Clear</button>
+        </span>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-method" aria-labelledby="demo-tab-method" hidden>
+      <div class="options" role="radiogroup" aria-label="Save method">
+        <div class="option">
+          <label><input type="radio" name="demo-method" aria-describedby="demo-obs-note" checked data-through-obs>Through OBS</label>
+          <p class="note" id="demo-obs-note">Writes the whole buffer, then trims it to your clip. Works with every recording format.</p>
+        </div>
+        <div class="option">
+          <label><input type="radio" name="demo-method" aria-describedby="demo-memory-note" data-memory>Straight from memory (experimental)</label>
+          <p class="note" id="demo-memory-note">Writes only your clip, which saves a lot of disk writing with a long buffer.</p>
+        </div>
+      </div>
+      <div role="status"><div class="notice is-good" data-memory-notice hidden><span data-notice-text></span></div></div>
+      <div class="details" data-memory-details hidden>
+        <p>Good to know</p>
+        <ul class="note">
+          <li>If a clip fails to save, there is no full-length file to fall back on.</li>
+          <li>Tools that wait for OBS to report a saved replay won't notice these clips.</li>
+          <li>The Save Replay Buffer button still saves the full buffer through OBS.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-filenames" aria-labelledby="demo-tab-filenames" hidden>
+      <div class="option">
+        <label><input type="checkbox" aria-describedby="demo-custom-note" data-custom>Custom filenames</label>
+        <p class="note" id="demo-custom-note">Name clips your own way instead of adding _trimmed to OBS's name.</p>
+      </div>
+      <hr>
+      <p class="note">A clip saved now would be named</p>
+      <p class="preview" data-preview></p>
+      <div class="editor" data-editor hidden>
+        <div class="field-head">
+          <label for="demo-template">Filename format</label>
+          <a href="custom-filenames/#tokens">All tokens</a>
+        </div>
+        <div class="format-row">
+          <input type="text" id="demo-template" autocomplete="off" spellcheck="false" data-template>
+          <button type="button" class="push" aria-label="Reset filename format" data-template-reset>Reset</button>
+        </div>
+        <div class="tokens" role="group" aria-label="Insert a token">
+          <span class="note" aria-hidden="true">Insert</span>
+          {tokens.map(({ name, text, tip }) => (
+            <button type="button" class="push" title={`${text}\n${tip}`} data-token={text}>{name}</button>
+          ))}
+        </div>
+        <div role="status"><div class="notice is-warning" data-case-notice hidden><span data-notice-text></span></div></div>
+        <div class="field-head stacked">
+          <label for="demo-fallback">Default title</label>
+          <p class="note" id="demo-fallback-note" data-fallback-note>{messages.defaultTitle}</p>
+        </div>
+        <div class="format-row">
+          <input type="text" id="demo-fallback" aria-describedby="demo-fallback-note" autocomplete="off" spellcheck="false" data-fallback>
+          <button type="button" class="push" aria-label="Reset default title" data-fallback-reset>Reset</button>
+        </div>
+        <div class="notice" data-trimmed-notice>
+          <span>Tools that look for _trimmed files won't find these clips. If yours accepts any name before it, add it to the format.</span>
+          <button type="button" class="push" data-add-trimmed>Add _trimmed</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-replay" aria-labelledby="demo-tab-replay" hidden>
+      <div class="setting-row">
+        <div class="setting-text">
+          <label for="demo-source">Load finished clips into</label>
+          <p class="note" id="demo-source-note">Opens each save button's clip in a media source.</p>
+        </div>
+        <span class="select">
+          <select id="demo-source" aria-describedby="demo-source-note" autocomplete="off" data-source>
+            <option value="">None</option>
+            {MEDIA_SOURCES.map((name) => <option>{name}</option>)}
+          </select>
+          <ChevronDown />
+        </span>
+      </div>
+      <hr>
+      <div class="details" data-source-setup>
+        <p>To set it up</p>
+        <ol class="note">
+          <li>Add a Media Source or VLC Video Source to your replay scene. Use one you keep for replays.</li>
+          <li>Choose that source above and click Apply.</li>
+          <li>Save a clip, then switch to the replay scene to show it.</li>
+        </ol>
+      </div>
+      <div class="details" data-source-details hidden>
+        <p>Good to know</p>
+        <ul class="note">
+          <li>Each new clip replaces the last one at once, even if it is on air.</li>
+          <li>The source's own file or playlist is overwritten.</li>
+          <li>Saving the full replay buffer won't load it into this source.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-about" aria-labelledby="demo-tab-about" hidden>
+      <p class="about-title">Replay Buffer Pro</p>
+      <p>Version {VERSION}</p>
+      <div class="update">
+        <button type="button" class="push" data-check>Check for updates</button>
+        <span role="status" data-update-status></span>
+      </div>
+      <ul class="links">
+        <li><a href="usage/">Usage guide</a></li>
+        <li><a href="changelog/">Changelog</a></li>
+        <li><a href="./">Website</a></li>
+        <li><ExternalLink href={ISSUES_URL}>Report an issue</ExternalLink></li>
+      </ul>
+      <p class="note">When reporting a problem, attach your OBS log (Help → Log Files → Upload Current Log File) and quote the TRIM VERDICT line for the save.</p>
+    </div>
+  </div>
+
+  <div class="button-box">
+    <button type="button" class="push" data-ok>OK</button>
+    <button type="button" class="push" data-dismiss>Cancel</button>
+    <button type="button" class="push" data-apply disabled>Apply</button>
+  </div>
+</dialog>
+
+<style>
+  /* The colours, --obs-*, are in PluginDemo */
+  dialog {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: 51.25rem;
+    max-width: none;
+    height: 37.5rem;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: .5rem;
+    background: var(--obs-pane);
+    box-shadow: 0 1.25rem 3.125rem rgba(0, 0, 0, .5);
+    color: var(--obs-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-size: .8125rem;
+    line-height: 1.45;
+  }
+  dialog[open] { display: flex; flex-direction: column; animation: window-in .18s ease-out; }
+  dialog::backdrop { background: transparent; }
+  dialog :focus-visible { outline: 2px solid var(--obs-focus); outline-offset: 1px; }
+  @keyframes window-in { from { opacity: 0; } }
+  .title-bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: .5rem .625rem .5rem .875rem;
+    border-bottom: 1px solid var(--obs-line);
+    background: var(--obs-title-bar);
+  }
+  .title { font-weight: 600; }
+  .close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--obs-radius);
+    background: transparent;
+    color: var(--obs-text-muted);
+    cursor: pointer;
+  }
+  .close:hover { background: var(--obs-hover); color: var(--obs-text); }
+  .push {
+    min-height: 1.75rem;
+    padding: 0 .875rem;
+    border: 1px solid var(--obs-line);
+    border-radius: var(--obs-radius);
+    background: var(--obs-key);
+    color: var(--obs-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .push:hover:enabled { background: var(--obs-key-hover); }
+  .push:disabled { background: var(--obs-field-disabled); color: var(--obs-text-disabled); cursor: default; }
+  .content { display: flex; flex: 1; min-height: 0; gap: .75rem; padding: .75rem .75rem 0; }
+  .page-list {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 10rem;
+    gap: .125rem;
+    padding: .25rem;
+    border-radius: var(--obs-radius);
+    background: var(--obs-title-bar);
+  }
+  [role='tab'] {
+    min-height: 2rem;
+    padding: .375rem .875rem;
+    border: 1px solid transparent;
+    border-radius: var(--obs-radius);
+    background: transparent;
+    color: var(--obs-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  [role='tab']:hover { background: var(--obs-hover); }
+  [role='tab'][aria-selected='true'] { background: var(--obs-selected); }
+  .page {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: .25rem .75rem .75rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--obs-key-hover) transparent;
+  }
+  .page[hidden] { display: none; }
+  p { margin: 0; }
+  hr { margin: .75rem 0; border: 0; border-top: 1px solid var(--obs-line); }
+  .note { color: var(--obs-text-muted); font-size: .75rem; text-wrap: pretty; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .setting-text { display: grid; gap: .125rem; min-width: 0; }
+  .options { display: grid; gap: .875rem; }
+  .option { display: grid; gap: .125rem; }
+  .option label { display: flex; align-items: center; gap: .5rem; width: fit-content; min-height: 1.5rem; cursor: pointer; }
+  .option .note { padding-left: 1.375rem; } /* under the option's text */
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-top: .875rem;
+    padding: .625rem .75rem;
+    border: 1px solid var(--obs-line);
+    border-radius: var(--obs-radius);
+    background: var(--obs-field);
+    text-wrap: pretty;
+  }
+  .notice[hidden] { display: none; }
+  .notice .push { flex-shrink: 0; }
+  .notice.is-good { color: var(--obs-good); }
+  .notice.is-warning { color: var(--amber); }
+  .details { margin-top: .875rem; }
+  hr + .details { margin-top: 0; }
+  .details ul, .details ol { display: grid; gap: .375rem; margin: .375rem 0 0; padding-left: 1.125rem; }
+  /* OBS's text-large, about 15% over the rest */
+  .preview, .about-title { font-size: .9375rem; }
+  .preview { overflow-wrap: anywhere; }
+  .editor { margin-top: .875rem; }
+  .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
+  .field-head.stacked { display: grid; gap: .125rem; margin-top: .875rem; }
+  .field-head a { display: inline-block; min-height: 1.5rem; color: var(--obs-link); text-decoration: underline; text-underline-offset: 2px; }
+  .format-row { display: flex; gap: .5rem; }
+  .format-row input { flex: 1; }
+  .tokens { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin-top: .5rem; }
+  .tokens .note { margin-right: .125rem; }
+  .select { position: relative; display: flex; flex-shrink: 0; }
+  .select select {
+    appearance: none;
+    width: 13.75rem;
+    height: 1.75rem;
+    padding: 0 2rem 0 .625rem;
+    border: 1px solid var(--obs-line);
+    border-radius: var(--obs-radius);
+    background: var(--obs-key);
+    color: var(--obs-text);
+    font: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .select select:hover { background: var(--obs-key-hover); }
+  .select option { background: var(--obs-solid); color: var(--obs-text); }
+  .select :global(svg) { position: absolute; top: 50%; right: .625rem; translate: 0 -50%; color: var(--obs-text-muted); pointer-events: none; }
+  input[type='text'] {
+    min-width: 0;
+    height: 1.75rem;
+    padding: 0 .625rem;
+    border: 1px solid var(--obs-line);
+    border-radius: var(--obs-radius);
+    background: var(--obs-field);
+    color: var(--obs-text);
+    font: inherit;
+  }
+  input[type='text']::placeholder { color: var(--obs-text-muted); opacity: 1; }
+  input[type='text']:disabled { color: var(--obs-text-disabled); background: var(--obs-field-disabled); }
+  /* A small box in the middle of a larger area to click */
+  input:is([type='checkbox'], [type='radio']) {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -.3125rem;
+    cursor: pointer;
+  }
+  input:is([type='checkbox'], [type='radio'])::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: .875rem;
+    height: .875rem;
+    box-sizing: border-box;
+    border: 1px solid var(--obs-text-muted);
+    border-radius: .25rem;
+    background: var(--obs-field);
+  }
+  input[type='radio']::before { border-radius: 50%; }
+  input:is([type='checkbox'], [type='radio']):checked::before { border-color: var(--obs-focus); background: var(--obs-focus); }
+  input[type='checkbox']:checked::after {
+    content: '';
+    grid-area: 1 / 1;
+    z-index: 1;
+    width: .25rem;
+    height: .4375rem;
+    margin-top: -.125rem;
+    border: solid var(--obs-solid);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  input[type='radio']:checked::after {
+    content: '';
+    grid-area: 1 / 1;
+    z-index: 1;
+    width: .375rem;
+    height: .375rem;
+    border-radius: 50%;
+    background: var(--obs-solid);
+  }
+  input:is([type='checkbox'], [type='radio']):focus-visible { outline: none; }
+  input:is([type='checkbox'], [type='radio']):focus-visible::before { outline: 2px solid var(--obs-focus); outline-offset: 2px; }
+  .grid {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: .375rem .5rem;
+    margin-bottom: .625rem;
+  }
+  .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+  .row[hidden] { display: none; }
+  .row-name { white-space: nowrap; }
+  .field { display: grid; min-width: 0; }
+  .field input[type='text'] { width: 100%; }
+  .field-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .field-duration { position: relative; }
+  .full-input { display: flex; gap: .5rem; flex-shrink: 0; }
+  .full-input input[type='text'] { width: 12.5rem; }
+  .update { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0 1rem; }
+  .push[aria-disabled='true'] { color: var(--obs-text-disabled); cursor: default; }
+  .links { margin: 0 0 1rem; padding: 0; list-style: none; }
+  .links :global(a) {
+    display: inline-block;
+    min-height: 1.5rem;
+    color: var(--obs-link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .button-box { display: flex; justify-content: flex-end; gap: .5rem; padding: .75rem; }
+  .button-box .push { min-width: 5.5rem; }
+</style>
