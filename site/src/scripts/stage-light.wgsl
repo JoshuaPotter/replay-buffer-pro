@@ -3,7 +3,7 @@
 // it. Nothing is drawn between the lamp and the letters, so the lamp stays out of sight. After vgpu's
 // Next.js Flare example, with the letters' distance field in place of its rim and blur passes.
 // All lengths are CSS px.
-import { Lamp, RAY_REACH, RAY_STEPS, rayContrast, rayLight, rayStep } from "./glass.wgsl";
+import { letterLamp, RAY_REACH, RAY_STEPS, rayContrast, rayLight, rayStep } from "./glass.wgsl";
 import { edgeDistance, Letters } from "./stage-letters.wgsl";
 
 struct Params {
@@ -17,7 +17,7 @@ struct Params {
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let p = uv * params.size;
-  let lamp = Lamp(params.lamp, letters.em, false, 1.0, 1.0);
+  let lamp = letterLamp(params.lamp, letters.em);
   if (distance(p, lamp.at) > RAY_REACH * lamp.em) { return vec4f(0.0); }
   var rays = 0.0;
   for (var i = 0; i < RAY_STEPS; i++) {
@@ -25,5 +25,5 @@ struct Params {
     rays += rayLight(lamp, step, edgeDistance(glyphs, linear, letters, step.at));
   }
   // Fade in below the top edge, where the canvas meets the flat footer.
-  return vec4f(rayContrast(rays) * smoothstep(0.0, letters.em * 0.35, p.y), 0.0, 0.0, 1.0);
+  return vec4f(rayContrast(rays) * 0.5 * smoothstep(0.0, letters.em * 0.35, p.y), 0.0, 0.0, 1.0);
 }

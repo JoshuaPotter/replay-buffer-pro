@@ -1,5 +1,4 @@
-// The release button's outline and its lamp, shared by its two passes. All lengths are CSS px.
-import { Lamp } from "./glass.wgsl";
+// The release button's outline and sizes, shared by its passes. All lengths are CSS px.
 
 export struct Params {
   size: vec2f,   // canvas size
@@ -9,12 +8,8 @@ export struct Params {
   page: vec2f,   // the canvas's top-left corner on the page
   time: f32,     // seconds
   dpr: f32,
+  hover: f32,    // 0..1 as the pointer rests on the button
 }
-
-// The footer's rings would each bend in the bevel and show whole behind the label, so the button has a
-// single spot, like a stage light. All its light is calmer too: half the footer's, and less again along
-// the top, which is one long bright edge here.
-export fn pillLamp(params: Params) -> Lamp { return Lamp(params.lamp, params.em, true, 0.5, 0.45); }
 
 // Distance to the button's edge, positive inside, and the direction it grows in.
 export fn pillField(pill: vec4f, p: vec2f) -> vec3f {
