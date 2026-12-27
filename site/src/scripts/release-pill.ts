@@ -93,7 +93,7 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
       f.pass(cloudMap, sky);
     }
     // The rays are too soft to show a smaller move.
-    if (Math.hypot(x - lit.x, y - lit.y) > 0.2) {
+    if (Math.hypot(x - lit.x, y - lit.y) > 0.5) {
       lit = { x, y };
       beams.set({ params: { lamp: [x, y] } });
       f.pass(lightMap, beams);
@@ -142,7 +142,10 @@ export async function initReleasePill(pill: HTMLElement, canvas: HTMLCanvasEleme
     const t = time.time;
     const near = pointer();
     // Every tick while the lamp follows the mouse. Left alone it drifts slowly, so 30 fps do.
-    if (!near && t - glassTime < 0.03) return;
+    if (!near && t - glassTime < 0.03) {
+      f.cancel(); // an empty frame would still be submitted
+      return;
+    }
     const dt = Math.min(t - last, 0.1);
     last = t;
     const goal = near ?? { x: rest.x + Math.sin(t * 0.31) * 0.1, y: rest.y + Math.sin(t * 0.43) * 0.1 };
