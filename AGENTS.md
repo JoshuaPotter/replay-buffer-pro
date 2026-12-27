@@ -158,7 +158,7 @@ Without a Linux machine, `tools/linux-desktop/run.sh deb` builds the `.deb` in D
 ```bash
 cd site
 npm ci              # Install pinned dependencies
-npm run dev         # Dev server at http://localhost:4321/replay-buffer-pro/
+npm run dev         # Dev server at http://localhost:4321/
 npm run check       # Type-check .astro and .ts files
 npm run build       # Static output in site/dist/
 ```

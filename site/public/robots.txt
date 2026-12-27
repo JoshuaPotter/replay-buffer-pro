@@ -2,7 +2,7 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://joshuapotter.github.io/replay-buffer-pro/sitemap.xml
+Sitemap: https://replaybufferpro.joshuapotter.net/sitemap.xml
 
 # LLM-optimized documentation
 Allow: /llms.txt

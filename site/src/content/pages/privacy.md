@@ -13,7 +13,7 @@ Nothing. The Replay Buffer Pro plugin runs inside OBS Studio on your computer. I
 
 ## What this website measures {#website}
 
-The website loads Google Tag Manager, which loads Google Analytics 4 and Microsoft Clarity. Both run only when analytics are on, which depends on [where you are](https://joshuapotter.github.io/replay-buffer-pro/privacy/#consent).
+The website loads Google Tag Manager, which loads Google Analytics 4 and Microsoft Clarity. Both run only when analytics are on, which depends on [where you are](https://replaybufferpro.joshuapotter.net/privacy/#consent).
 
 - **Google Analytics 4** counts visits: the pages you view, how you reached the site (a search engine, a link or directly), and your browser, device and approximate location.
 - **Microsoft Clarity** records how pages are used: clicks, scrolling, mouse movement and the pages you visit, plus your browser, device and approximate location. It uses this to build heatmaps and session recordings that show which parts of the site work and which confuse people.

@@ -22,7 +22,7 @@ namespace ReplayBufferPro
 {
   namespace
   {
-    constexpr const char *kTokensUrl = "https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/#tokens";
+    constexpr const char *kTokensUrl = "https://replaybufferpro.joshuapotter.net/custom-filenames/#tokens";
 
     // OBS reports window titles and programs only there
     bool isWindows()

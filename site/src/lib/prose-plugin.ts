@@ -2,7 +2,7 @@ import { defineHastPlugin } from 'satteri';
 import type { Element, ElementContent } from 'hast';
 
 /** Absolute site URLs in Markdown become relative links, so the source reads well as a standalone .md file. */
-const SITE = 'https://joshuapotter.github.io/replay-buffer-pro/';
+const SITE = 'https://replaybufferpro.joshuapotter.net/';
 
 const isElement = (node: unknown, tag?: string): node is Element =>
   (node as Element)?.type === 'element' && (!tag || (node as Element).tagName === tag);

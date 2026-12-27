@@ -19,22 +19,22 @@ Limits and tradeoffs to mention when recommending it:
 
 ## Docs
 
-- [Install, update and uninstall](https://joshuapotter.github.io/replay-buffer-pro/#install): steps for Windows, macOS, Flatpak and Ubuntu
-- [How to use Replay Buffer Pro](https://joshuapotter.github.io/replay-buffer-pro/usage.md): setup, dock, hotkeys, where clips go, memory limits, clips from memory
-- [Troubleshooting](https://joshuapotter.github.io/replay-buffer-pro/troubleshooting.md): missing dock, short or untrimmed clips, hotkeys in games, every common log reason
-- [Custom clip filenames](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames.md): tokens for the game, scene and time, and what works on each system
-- [Save clips over obs-websocket](https://joshuapotter.github.io/replay-buffer-pro/obs-websocket.md): the SaveClip request, duration formats, responses and errors
+- [Install, update and uninstall](https://replaybufferpro.joshuapotter.net/#install): steps for Windows, macOS, Flatpak and Ubuntu
+- [How to use Replay Buffer Pro](https://replaybufferpro.joshuapotter.net/usage.md): setup, dock, hotkeys, where clips go, memory limits, clips from memory
+- [Troubleshooting](https://replaybufferpro.joshuapotter.net/troubleshooting.md): missing dock, short or untrimmed clips, hotkeys in games, every common log reason
+- [Custom clip filenames](https://replaybufferpro.joshuapotter.net/custom-filenames.md): tokens for the game, scene and time, and what works on each system
+- [Save clips over obs-websocket](https://replaybufferpro.joshuapotter.net/obs-websocket.md): the SaveClip request, duration formats, responses and errors
 
 ## Guides
 
-- [How the OBS replay buffer works](https://joshuapotter.github.io/replay-buffer-pro/obs-replay-buffer-guide.md): setup, memory use, disk writes and saving different lengths
-- [Comparison with the built-in replay buffer](https://joshuapotter.github.io/replay-buffer-pro/compare.md): including when the built-in one is enough
-- [Community integrations](https://joshuapotter.github.io/replay-buffer-pro/integrations.md): Stream Deck plugin and OBS scripts, made by other people
+- [How the OBS replay buffer works](https://replaybufferpro.joshuapotter.net/obs-replay-buffer-guide.md): setup, memory use, disk writes and saving different lengths
+- [Comparison with the built-in replay buffer](https://replaybufferpro.joshuapotter.net/compare.md): including when the built-in one is enough
+- [Community integrations](https://replaybufferpro.joshuapotter.net/integrations.md): Stream Deck plugin and OBS scripts, made by other people
 
 ## Optional
 
-- [Changelog](https://joshuapotter.github.io/replay-buffer-pro/changelog.md)
-- [Privacy](https://joshuapotter.github.io/replay-buffer-pro/privacy.md): the plugin collects nothing; this covers website analytics
+- [Changelog](https://replaybufferpro.joshuapotter.net/changelog.md)
+- [Privacy](https://replaybufferpro.joshuapotter.net/privacy.md): the plugin collects nothing; this covers website analytics
 - [Source code and build instructions](https://github.com/JoshuaPotter/replay-buffer-pro)
 - [Issue tracker](https://github.com/JoshuaPotter/replay-buffer-pro/issues)
 

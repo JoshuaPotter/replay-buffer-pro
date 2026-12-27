@@ -42,9 +42,9 @@ namespace ReplayBufferPro
 {
   namespace
   {
-    constexpr const char *kWebsiteUrl = "https://joshuapotter.github.io/replay-buffer-pro/";
-    constexpr const char *kUsageUrl = "https://joshuapotter.github.io/replay-buffer-pro/usage/";
-    constexpr const char *kChangelogUrl = "https://joshuapotter.github.io/replay-buffer-pro/changelog/";
+    constexpr const char *kWebsiteUrl = "https://replaybufferpro.joshuapotter.net/";
+    constexpr const char *kUsageUrl = "https://replaybufferpro.joshuapotter.net/usage/";
+    constexpr const char *kChangelogUrl = "https://replaybufferpro.joshuapotter.net/changelog/";
     constexpr const char *kIssuesUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/issues";
     constexpr const char *kLatestReleaseUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest";
     constexpr int kMaxLabelLength = 40;

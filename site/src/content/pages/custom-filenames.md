@@ -20,7 +20,7 @@ In 1.12.0 and earlier, this is on the **Experimental** page.
 With 1.13.0 or later, the page previews the name a clip saved now would get, and its **Insert** buttons add tokens to the format. **Reset** brings the default format back, and so does clearing the field.
 
 > [!WARNING]
-> If another tool moves or renames your clips, read [other tools](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/#other-tools) first. It may stop finding them.
+> If another tool moves or renames your clips, read [other tools](https://replaybufferpro.joshuapotter.net/custom-filenames/#other-tools) first. It may stop finding them.
 
 ## Example formats {#examples}
 
