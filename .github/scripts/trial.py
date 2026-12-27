@@ -81,9 +81,13 @@ class Obs:
         return [h for h in windows(self.p.pid) if win32gui.GetWindowText(h).startswith("OBS ")][0]
     def quit(self):
         self.rq("StopReplayBuffer", quiet=True); time.sleep(2)
-        win32gui.PostMessage(self.main(), win32con.WM_CLOSE, 0, 0)
-        try: self.p.wait(30); check("OBS exits cleanly", self.p.returncode == 0, f"code={self.p.returncode}")
-        except Exception: shot("hang"); self.p.kill(); check("OBS exits cleanly", False)
+        main = self.main(); self.ws.close(); time.sleep(.5); began = time.time()
+        win32gui.PostMessage(main, win32con.WM_CLOSE, 0, 0)
+        try: self.p.wait(45); check("OBS exits cleanly", self.p.returncode == 0, f"code={self.p.returncode} {time.time() - began:.1f}s")
+        except Exception: 
+            shot("hang"); check("OBS exits cleanly", False)
+            print("\n".join("TAIL " + l for l in self.text().splitlines()[-15:]))
+            self.p.kill(); self.p.wait(); time.sleep(2)
         t = self.text()
         print("\n".join("LOG " + l for l in t.splitlines() if "ReplayBufferPro]" in l or "memory leaks" in l or "OBS 3" in l or "crash" in l.lower()))
     # UI
@@ -140,6 +144,9 @@ write(CFG + "\\hotkey_bindings.json", json.dumps({"hotkey_0": [{"key": "OBS_KEY_
 subprocess.Popen(["notepad.exe"]); time.sleep(2)
 note = win32gui.FindWindow("Notepad", None)
 print("screen", win32api.GetSystemMetrics(0), win32api.GetSystemMetrics(1), "window:", win32gui.GetWindowText(note))
+
+@step("control: OBS without the plugin")
+def _(): Obs().quit()
 
 @step("1.12.0 run")
 def _():
