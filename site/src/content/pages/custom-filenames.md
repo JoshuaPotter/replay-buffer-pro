@@ -12,10 +12,12 @@ datePublished: "2026-12-25"
 Custom filenames need Replay Buffer Pro 1.12.0 or later and are off by default.
 
 1. Open **Replay Buffer Pro Properties** with the gear button at the bottom of the dock, or from the **Tools** menu.
-2. On the **Experimental** page, turn on **Custom filenames**.
+2. On the **Filenames** page, turn on **Custom filenames**.
 3. Edit **Filename format**, then click **Apply**.
 
-Clearing the field brings the default format back.
+In 1.12.0 and earlier, this is on the **Experimental** page.
+
+With 1.13.0 or later, the page previews the name a clip saved now would get, and its **Insert** buttons add tokens to the format. **Reset** brings the default format back, and so does clearing the field.
 
 > [!WARNING]
 > If another tool moves or renames your clips, read [other tools](https://joshuapotter.github.io/replay-buffer-pro/custom-filenames/#other-tools) first. It may stop finding them.
@@ -105,5 +107,5 @@ If your format gives exactly the name OBS gave the replay, prefix included, the 
 
 `_trimmed` is *not added* while custom filenames are on, so a tool that waits for `_trimmed` files stops finding your clips.
 
-- **If the tool accepts any file ending in `_trimmed`,** end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names become `_trimmed_2`, `_trimmed_3` and so on.
+- **If the tool accepts any file ending in `_trimmed`,** end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names become `_trimmed_2`, `_trimmed_3` and so on. The **Add _trimmed** button on the **Filenames** page adds the ending for you.
 - **If the tool looks for OBS's name plus `_trimmed`,** leave the option off. Smart Replay Mover works this way. [Smart Replay Mover issue #44](https://github.com/SlonickLab/Smart-Replay-Mover/issues/44) tracks support for custom names.

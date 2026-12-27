@@ -34,11 +34,42 @@ The dock content is wrapped in a padded `QFrame` (`replayBufferProFrame`, `NoFra
 `PropertiesDialog` (`src/ui/properties-dialog.*`) holds every plugin option, one page per area, with a page list on the left and OK / Cancel / Apply, styled after OBS Settings. New options get a page or a row here, not a dialog of their own. OBS has no API for adding a page to its own Settings window.
 - Opened by the dock's footer properties button (Save Buttons page) and by **Tools → Replay Buffer Pro Properties** (`obs_frontend_add_tools_menu_qaction(...)`), modal over the OBS main window, through `Plugin::openProperties(...)`.
 - **Save Buttons:** a Number of buttons spin box (1–12), then one row per slot (all 12 are built and the count shows or hides them) with duration, label (placeholder shows the default text), a hotkey field (`HotkeyEdit`) and a Clear button, and a Save Replay Buffer row that edits OBS's own Save Replay hotkey. Hidden rows show the bindings saved for those buttons, so raising the count shows what they will get back.
+- **Save Method:** radio buttons "Through OBS" (default) and "Straight from memory (experimental)" (`SaveMethodPage`). With memory chosen, a notice says whether the current recording settings are supported, and a "Good to know" list gives the limits. The check is `ReplayBufferManager::memorySupport()`, which can only answer while the replay buffer is running.
+- **Filenames:** the "Custom filenames" checkbox and a live preview, "A clip saved now would be named", built by `ReplayBufferManager::previewName(...)`, the code that names clips, from the live scene (`FilenamesPage`). While the checkbox is on, it shows "Filename format" with Reset, "Insert" buttons for tokens (Title, Program on Windows only, Capture source, Scene, Date, Time), "Default title" with Reset (disabled when the format has no `%TITLE`), the format warnings, and a notice with an "Add _trimmed" button while the format doesn't end in `_trimmed`. Apply and OK put the default back in either field when it is empty.
+- **Instant Replay:** the "Load finished clips into" list of the scene collection's media sources (`InstantReplayPage`). Three setup steps show while no source is chosen. A chosen source shows the radio buttons "Wait until it's off air" (default) and "Replace it right away", under "If the source is on air when a clip finishes". A chosen source that is missing from the scene collection stays listed with a warning, so Apply doesn't turn the option off.
 - **About:** name, version (`PLUGIN_VERSION`, a compile definition from `buildspec.json`), a Check for updates button, links to the usage guide, changelog, website and issues, and a tip on attaching the OBS log. The button runs `UpdateChecker` (see [utilities](utilities.md#update-check)) and shows the result beside it: up to date, a newer version with a link to its GitHub release, or why the check failed. Nothing is checked until the button is clicked.
-- **Experimental:** the "Write clips straight from memory" checkbox, the "Load finished clips into" list of the scene collection's media sources (a chosen source that is missing from it stays listed, so Apply doesn't turn the option off), the "Load clips while the source is live" checkbox it enables, and the "Custom filenames" checkbox with the "Filename format" and "Default title" fields it enables. Apply and OK put the default back in either field when it is empty.
 - The window opens at 820×600, or at the size the user last left it (`PluginProperties` window size, kept within the minimum and the screen), and is resizable down to 800×360; it never resizes itself. `Plugin::openProperties(...)` saves the size after the window closes, however it was closed. Each page sits in a frameless `QScrollArea` that scrolls only when the page is taller than the window, for example with 12 save buttons.
+- Apply is enabled only while something differs from what is stored. `PropertiesDialog` takes a `const PluginProperties&` and `hasChanges()` compares the widgets against it (and against the hotkeys' applied state), on every `changed()` signal from a page and every edit on Save Buttons.
+- On Save Buttons, the note "Removed buttons keep their hotkeys if you add them back." appears once the count is below the stored one.
+- The Save Method, Filenames and Instant Replay pages are `QWidget`s with a `changed()` signal. They share `createSettingRow(...)`, `createOption(...)`, `createRadioButton(...)` (OBS themes don't style radio buttons) and `Notice`, a box that is hidden while it has no text (`src/ui/setting-widgets.*`).
 - OK and Apply emit `applied()`; `Plugin::applyProperties(...)` stores the values and refreshes the dock buttons, hotkey names and bindings. Cancel discards edits made since the last Apply.
 - While the window is open, OBS's background hotkeys are paused with `obs_hotkey_enable_background_press(false)`, as OBS does for its own Settings window, so pressing a bound key to rebind it does not save a clip. Closing restores OBS's rule from the "Hotkey focus behavior" setting (`HotkeyFocusType`). If the user switches away from OBS and back while the window is open, OBS reapplies that rule itself.
+
+### Page states
+Each page derives its state from its widgets in `refresh()`. No state is stored.
+
+| Filenames state | Condition | Page shows |
+| --- | --- | --- |
+| Off | "Custom filenames" unchecked | Preview of the `_trimmed` name |
+| On | Checked, `checkFilenameFormat(...)` finds nothing | Preview and the editor |
+| On, wrong case | A token is in the wrong case (takes priority over the next row) | Also a warning naming the token |
+| On, token with nothing to show | A token would become `Unknown` | Also a notice naming the token (a warning for `%EXECUTABLE` outside Windows) |
+
+The "Add _trimmed" notice is independent of these: it shows in any On state while the format doesn't end in `_trimmed`.
+
+| Instant Replay state | Condition | Page shows |
+| --- | --- | --- |
+| NoSources | Nothing to choose but None | Setup steps, list disabled |
+| Off | Sources exist, None chosen | Setup steps |
+| Ready | A source is chosen | The on-air choice |
+| Missing | The chosen source is not in this scene collection | A warning and the on-air choice |
+
+| Save Method state | Condition | Page shows |
+| --- | --- | --- |
+| Through OBS | "Through OBS" chosen | The two options only |
+| Memory, supported | Buffer running and `ClipWriter::describeStreams(...)` accepts its output | Success notice and "Good to know" |
+| Memory, unsupported | Buffer running and the output is not accepted | Warning and "Good to know" |
+| Memory, unknown | Buffer not running | Notice listing MKV, MP4 and MOV, and "Good to know" |
 
 ### Hotkey field
 `HotkeyEdit` (`src/ui/hotkey-edit.*`) is modelled on OBS's `OBSHotkeyEdit`, which the frontend API does not export. It records one key combination with `obs_key_from_virtual_key(...)` and the same modifier mapping as OBS, plus the middle and extra mouse buttons. Each button shows its first binding; editing a row replaces all of that hotkey's bindings with one, and untouched rows keep any extra bindings set in OBS Settings → Hotkeys.
@@ -68,5 +99,13 @@ The dock content is wrapped in a padded `QFrame` (`replayBufferProFrame`, `NoFra
 - `src/ui/ui-components.cpp`
 - `src/ui/properties-dialog.hpp`
 - `src/ui/properties-dialog.cpp`
+- `src/ui/save-method-page.hpp`
+- `src/ui/save-method-page.cpp`
+- `src/ui/filenames-page.hpp`
+- `src/ui/filenames-page.cpp`
+- `src/ui/instant-replay-page.hpp`
+- `src/ui/instant-replay-page.cpp`
+- `src/ui/setting-widgets.hpp`
+- `src/ui/setting-widgets.cpp`
 - `src/ui/hotkey-edit.hpp`
 - `src/ui/hotkey-edit.cpp`

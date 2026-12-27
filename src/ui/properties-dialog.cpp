@@ -4,9 +4,12 @@
  */
 
 #include "ui/properties-dialog.hpp"
+#include "ui/filenames-page.hpp"
 #include "ui/hotkey-edit.hpp"
+#include "ui/instant-replay-page.hpp"
+#include "ui/save-method-page.hpp"
+#include "ui/setting-widgets.hpp"
 #include "config/config.hpp"
-#include "managers/clip-loader.hpp"
 #include "utils/duration-format.hpp"
 #include "utils/update-checker.hpp"
 
@@ -17,8 +20,6 @@
 #include <util/dstr.h>
 
 // Qt includes
-#include <QCheckBox>
-#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGridLayout>
@@ -52,53 +53,6 @@ namespace ReplayBufferPro
     constexpr int kDefaultWidth = 820;
     constexpr int kDefaultHeight = 600;
 
-    QString link(const char *url, const char *textKey)
-    {
-      return QString("<a href=\"%1\">%2</a>")
-        .arg(QString::fromUtf8(url), QString::fromUtf8(obs_module_text(textKey)).toHtmlEscaped());
-    }
-
-    QLabel *createMutedLabel(const char *text, QWidget *parent)
-    {
-      auto *label = new QLabel(QString::fromUtf8(text), parent);
-      label->setWordWrap(true);
-      label->setProperty("class", "text-muted"); // OBS theme class
-      return label;
-    }
-
-    // A setting's name with the description directly under it
-    QVBoxLayout *createSettingText(const char *name, const char *description, QWidget *input, QWidget *parent)
-    {
-      auto *nameLabel = new QLabel(QString::fromUtf8(name), parent);
-      nameLabel->setBuddy(input);
-      input->setAccessibleName(nameLabel->text());
-
-      auto *text = new QVBoxLayout();
-      text->setSpacing(2);
-      text->addWidget(nameLabel);
-      text->addWidget(createMutedLabel(description, parent));
-      return text;
-    }
-
-    // A setting with its control on the right
-    QHBoxLayout *createSettingRow(const char *name, const char *description, QWidget *input, QWidget *parent)
-    {
-      auto *row = new QHBoxLayout();
-      row->addLayout(createSettingText(name, description, input, parent), 1);
-      row->addSpacing(16);
-      row->addWidget(input, 0, Qt::AlignRight | Qt::AlignVCenter);
-      return row;
-    }
-
-    // A setting with its control on a line of its own, as wide as the page
-    QVBoxLayout *createWideSetting(const char *name, const char *description, QWidget *input, QWidget *parent)
-    {
-      auto *setting = createSettingText(name, description, input, parent);
-      setting->addSpacing(4);
-      setting->addWidget(input);
-      return setting;
-    }
-
     // OBS turns hotkeys back on with OBSApp::UpdateHotkeyFocusSetting(), which
     // the frontend API does not export. This applies the same rule from the
     // same "Hotkey focus behavior" setting.
@@ -112,13 +66,9 @@ namespace ReplayBufferPro
     }
   } // namespace
 
-  PropertiesDialog::PropertiesDialog(const std::vector<SaveButton> &buttons,
-                                 const std::vector<obs_key_combination_t> &hotkeys,
-                                 bool inMemoryClips, bool customFilenames, const std::string &filenameTemplate,
-                                 const std::string &titleFallback, const ClipTarget &clipTarget,
-                                 bool loadWhileLive, Page page,
-                                 QWidget *parent)
-      : QDialog(parent)
+  PropertiesDialog::PropertiesDialog(const PluginProperties &properties,
+                                     const std::vector<obs_key_combination_t> &hotkeys, Page page, QWidget *parent)
+      : QDialog(parent), properties(properties)
   {
     setWindowTitle(obs_module_text("PropertiesTitle"));
     // Opens at a fixed size and is freely resizable; a page scrolls when it is
@@ -128,15 +78,20 @@ namespace ReplayBufferPro
 
     pageList = new QListWidget(this);
     pageList->setFixedWidth(160);
-    pageList->addItem(obs_module_text("PropertiesPageSaveButtons"));
-    pageList->addItem(obs_module_text("PropertiesPageExperimental"));
-    pageList->addItem(obs_module_text("PropertiesPageAbout"));
-
     pages = new QStackedWidget(this);
-    addPage(createSaveButtonsPage(buttons, hotkeys));
-    addPage(createExperimentalPage(inMemoryClips, customFilenames, filenameTemplate, titleFallback, clipTarget,
-                                   loadWhileLive));
-    addPage(createAboutPage());
+
+    saveMethodPage = new SaveMethodPage(properties.getInMemoryClips(), this);
+    filenamesPage = new FilenamesPage(properties.getCustomFilenames(), properties.getFilenameTemplate(),
+                                      properties.getTitleFallback(), this);
+    instantReplayPage = new InstantReplayPage(properties.getClipTarget(), properties.getLoadWhileLive(), this);
+    appliedClipTarget = instantReplayPage->clipTarget();
+
+    // In the order of Page
+    addPage("PropertiesPageSaveButtons", createSaveButtonsPage(properties.getButtons(), hotkeys));
+    addPage("PropertiesPageSaveMethod", saveMethodPage);
+    addPage("PropertiesPageFilenames", filenamesPage);
+    addPage("PropertiesPageInstantReplay", instantReplayPage);
+    addPage("PropertiesPageAbout", createAboutPage());
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
     pageList->setCurrentRow(static_cast<int>(page));
@@ -151,7 +106,23 @@ namespace ReplayBufferPro
       accept();
     });
     connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    connect(buttonBox->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &PropertiesDialog::apply);
+    applyButton = buttonBox->button(QDialogButtonBox::Apply);
+    connect(applyButton, &QPushButton::clicked, this, &PropertiesDialog::apply);
+
+    connect(saveMethodPage, &SaveMethodPage::changed, this, &PropertiesDialog::updateApplyButton);
+    connect(filenamesPage, &FilenamesPage::changed, this, &PropertiesDialog::updateApplyButton);
+    connect(instantReplayPage, &InstantReplayPage::changed, this, &PropertiesDialog::updateApplyButton);
+    connect(buttonCountInput, QOverload<int>::of(&QSpinBox::valueChanged), this, &PropertiesDialog::updateApplyButton);
+    for (const ButtonRow &row : buttonRows)
+    {
+      connect(row.duration, QOverload<int>::of(&QSpinBox::valueChanged), this, &PropertiesDialog::updateApplyButton);
+      connect(row.label, &QLineEdit::textChanged, this, &PropertiesDialog::updateApplyButton);
+    }
+    for (HotkeyEdit *hotkeyEdit : hotkeyInputs)
+    {
+      connect(hotkeyEdit, &QLineEdit::textChanged, this, &PropertiesDialog::updateApplyButton);
+    }
+    updateApplyButton();
 
     auto *contentLayout = new QHBoxLayout();
     contentLayout->addWidget(pageList);
@@ -170,8 +141,10 @@ namespace ReplayBufferPro
     restoreHotkeyPress();
   }
 
-  void PropertiesDialog::addPage(QWidget *content)
+  void PropertiesDialog::addPage(const char *nameKey, QWidget *content)
   {
+    pageList->addItem(moduleText(nameKey));
+
     auto *scrollArea = new QScrollArea(pages);
     scrollArea->setWidget(content);
     scrollArea->setWidgetResizable(true);
@@ -219,12 +192,9 @@ namespace ReplayBufferPro
     // Sized to its digits so it doesn't stretch across the page on Windows and Linux
     buttonCountInput->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
-    QHBoxLayout *countLayout = createSettingRow(obs_module_text("PropertiesButtonCount"),
-                                                obs_module_text("PropertiesButtonCountNote"), buttonCountInput, page);
-
-    auto *countDivider = new QFrame(page);
-    countDivider->setFrameShape(QFrame::HLine);
-    countDivider->setFrameShadow(QFrame::Sunken);
+    QHBoxLayout *countLayout =
+      createSettingRow("PropertiesButtonCount", "PropertiesButtonCountNote", buttonCountInput, page);
+    removedButtonsNote = createMutedLabel(moduleText("PropertiesRemovedButtonsNote"), page);
 
     auto *grid = new QGridLayout();
     grid->setColumnStretch(2, 1);
@@ -296,26 +266,22 @@ namespace ReplayBufferPro
     fullBufferInputLayout->addWidget(fullBufferHotkey);
     fullBufferInputLayout->addWidget(fullBufferClear);
 
-    QHBoxLayout *fullBufferLayout = createSettingRow(obs_module_text("PropertiesFullBufferHotkey"),
-                                                     obs_module_text("PropertiesFullBufferHotkeyNote"),
+    QHBoxLayout *fullBufferLayout = createSettingRow("PropertiesFullBufferHotkey", "PropertiesFullBufferHotkeyNote",
                                                      fullBufferInput, page);
-
-    auto *fullBufferDivider = new QFrame(page);
-    fullBufferDivider->setFrameShape(QFrame::HLine);
-    fullBufferDivider->setFrameShadow(QFrame::Sunken);
 
     connect(buttonCountInput, QOverload<int>::of(&QSpinBox::valueChanged), this, &PropertiesDialog::showButtonRows);
     showButtonRows(buttonCountInput->value());
 
     auto *layout = new QVBoxLayout(page);
     layout->addLayout(countLayout);
+    layout->addWidget(removedButtonsNote);
     layout->addSpacing(4);
-    layout->addWidget(countDivider);
+    layout->addWidget(createDivider(page));
     layout->addSpacing(4);
     layout->addLayout(grid);
-    layout->addWidget(createMutedLabel(obs_module_text("PropertiesHotkeyNote"), page));
+    layout->addWidget(createMutedLabel(moduleText("PropertiesHotkeyNote"), page));
     layout->addSpacing(4);
-    layout->addWidget(fullBufferDivider);
+    layout->addWidget(createDivider(page));
     layout->addSpacing(4);
     layout->addLayout(fullBufferLayout);
     layout->addStretch();
@@ -334,89 +300,7 @@ namespace ReplayBufferPro
       hotkeyInputs[i]->setVisible(visible);
       row.clear->setVisible(visible);
     }
-  }
-
-  QWidget *PropertiesDialog::createExperimentalPage(bool inMemoryClips, bool customFilenames,
-                                                    const std::string &filenameTemplate,
-                                                    const std::string &titleFallback,
-                                                    const ClipTarget &clipTarget, bool loadWhileLive)
-  {
-    auto *page = new QWidget(this);
-
-    // The setting row's name is the checkbox's label, so the box itself has no text
-    inMemoryClipsCheckBox = new QCheckBox(page);
-    inMemoryClipsCheckBox->setChecked(inMemoryClips);
-
-    auto *layout = new QVBoxLayout(page);
-    layout->addLayout(createSettingRow(obs_module_text("InMemoryClips"), obs_module_text("InMemoryClipsTooltip"),
-                                       inMemoryClipsCheckBox, page));
-
-    clipTargetInput = createClipTargetInput(clipTarget, page);
-    layout->addLayout(createSettingRow(obs_module_text("ClipTarget"), obs_module_text("ClipTargetTooltip"),
-                                       clipTargetInput, page));
-
-    loadWhileLiveCheckBox = new QCheckBox(page);
-    loadWhileLiveCheckBox->setChecked(loadWhileLive);
-    loadWhileLiveCheckBox->setEnabled(clipTargetInput->currentIndex() > 0);
-    connect(clipTargetInput, QOverload<int>::of(&QComboBox::currentIndexChanged), loadWhileLiveCheckBox,
-            [this](int index) { loadWhileLiveCheckBox->setEnabled(index > 0); });
-    layout->addLayout(createSettingRow(obs_module_text("LoadWhileLive"), obs_module_text("LoadWhileLiveTooltip"),
-                                       loadWhileLiveCheckBox, page));
-
-    customFilenamesCheckBox = new QCheckBox(page);
-    customFilenamesCheckBox->setChecked(customFilenames);
-    layout->addLayout(createSettingRow(obs_module_text("CustomFilenames"), obs_module_text("CustomFilenamesTooltip"),
-                                       customFilenamesCheckBox, page));
-
-    filenameTemplateInput = new QLineEdit(QString::fromStdString(filenameTemplate), page);
-    filenameTemplateInput->setCursorPosition(0); // Long text starts at its beginning
-    filenameTemplateInput->setEnabled(customFilenames);
-    connect(customFilenamesCheckBox, &QCheckBox::toggled, filenameTemplateInput, &QLineEdit::setEnabled);
-    layout->addLayout(createWideSetting(obs_module_text("FilenameFormat"), obs_module_text("FilenameFormatTooltip"),
-                                        filenameTemplateInput, page));
-
-    titleFallbackInput = new QLineEdit(QString::fromStdString(titleFallback), page);
-    titleFallbackInput->setCursorPosition(0); // Long text starts at its beginning
-    titleFallbackInput->setEnabled(customFilenames);
-    connect(customFilenamesCheckBox, &QCheckBox::toggled, titleFallbackInput, &QLineEdit::setEnabled);
-    layout->addLayout(createWideSetting(obs_module_text("TitleFallback"), obs_module_text("TitleFallbackTooltip"),
-                                        titleFallbackInput, page));
-    layout->addStretch();
-    return page;
-  }
-
-  QComboBox *PropertiesDialog::createClipTargetInput(const ClipTarget &clipTarget, QWidget *parent)
-  {
-    auto *input = new QComboBox(parent);
-    input->setFixedWidth(200);
-
-    auto add = [&](const ClipTarget &target, const QString &text) {
-      clipTargets.push_back(target);
-      input->addItem(text);
-    };
-
-    add({}, QString::fromUtf8(obs_module_text("ClipTargetNone")));
-    for (const ClipTarget &source : ClipLoader::mediaSources())
-    {
-      add(source, QString::fromStdString(source.name));
-    }
-
-    if (!clipTarget.isEmpty())
-    {
-      OBSSourceAutoRelease current = ClipLoader::find(clipTarget);
-      const std::string uuid = current ? obs_source_get_uuid(current) : std::string();
-      auto match = std::find_if(clipTargets.begin() + 1, clipTargets.end(),
-                                [&](const ClipTarget &target) { return target.uuid == uuid; });
-      if (match == clipTargets.end())
-      {
-        // Kept, so applying other changes from another scene collection doesn't turn it off
-        add(clipTarget, QString::fromUtf8(obs_module_text("ClipTargetMissing"))
-                          .arg(QString::fromStdString(clipTarget.name)));
-        match = clipTargets.end() - 1;
-      }
-      input->setCurrentIndex(static_cast<int>(match - clipTargets.begin()));
-    }
-    return input;
+    removedButtonsNote->setVisible(count < static_cast<int>(properties.getButtons().size()));
   }
 
   QWidget *PropertiesDialog::createAboutPage()
@@ -460,7 +344,7 @@ namespace ReplayBufferPro
     layout->addSpacing(8);
     layout->addWidget(linkLabel);
     layout->addSpacing(8);
-    layout->addWidget(createMutedLabel(obs_module_text("PropertiesAboutLogTip"), page));
+    layout->addWidget(createMutedLabel(moduleText("PropertiesAboutLogTip"), page));
     layout->addStretch();
     return page;
   }
@@ -504,20 +388,12 @@ namespace ReplayBufferPro
     return values;
   }
 
-  bool PropertiesDialog::inMemoryClips() const
-  {
-    return inMemoryClipsCheckBox->isChecked();
-  }
-
-  bool PropertiesDialog::customFilenames() const
-  {
-    return customFilenamesCheckBox->isChecked();
-  }
-
-  std::string PropertiesDialog::filenameTemplate() const { return filenameTemplateInput->text().toStdString(); }
-  std::string PropertiesDialog::titleFallback() const { return titleFallbackInput->text().toStdString(); }
-  ClipTarget PropertiesDialog::clipTarget() const { return clipTargets[clipTargetInput->currentIndex()]; }
-  bool PropertiesDialog::loadWhileLive() const { return loadWhileLiveCheckBox->isChecked(); }
+  bool PropertiesDialog::inMemoryClips() const { return saveMethodPage->inMemoryClips(); }
+  bool PropertiesDialog::customFilenames() const { return filenamesPage->customFilenames(); }
+  std::string PropertiesDialog::filenameTemplate() const { return filenamesPage->filenameTemplate(); }
+  std::string PropertiesDialog::titleFallback() const { return filenamesPage->titleFallback(); }
+  ClipTarget PropertiesDialog::clipTarget() const { return instantReplayPage->clipTarget(); }
+  bool PropertiesDialog::loadWhileLive() const { return instantReplayPage->loadWhileLive(); }
 
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {
@@ -539,17 +415,28 @@ namespace ReplayBufferPro
     return hotkeyInputs[index]->combination();
   }
 
+  bool PropertiesDialog::hasChanges() const
+  {
+    const std::vector<SaveButton> current = buttons();
+    const std::vector<SaveButton> &stored = properties.getButtons();
+    const bool sameButtons =
+      std::equal(current.begin(), current.end(), stored.begin(), stored.end(),
+                 [](const SaveButton &a, const SaveButton &b) { return a.seconds == b.seconds && a.label == b.label; });
+    return !sameButtons || !changedHotkeys().empty() || inMemoryClips() != properties.getInMemoryClips() ||
+           customFilenames() != properties.getCustomFilenames() ||
+           filenameTemplate() != properties.getFilenameTemplate() ||
+           titleFallback() != properties.getTitleFallback() || clipTarget().uuid != appliedClipTarget.uuid ||
+           loadWhileLive() != properties.getLoadWhileLive();
+  }
+
+  void PropertiesDialog::updateApplyButton()
+  {
+    applyButton->setEnabled(hasChanges());
+  }
+
   void PropertiesDialog::apply()
   {
-    // An empty field goes back to its default, and shows it
-    if (filenameTemplateInput->text().trimmed().isEmpty())
-    {
-      filenameTemplateInput->setText(Config::DEFAULT_FILENAME_TEMPLATE);
-    }
-    if (titleFallbackInput->text().trimmed().isEmpty())
-    {
-      titleFallbackInput->setText(Config::DEFAULT_TITLE_FALLBACK);
-    }
+    filenamesPage->fillDefaults();
 
     // Only the hotkeys just applied; an edit on a hidden row stays pending
     // until its row is shown and applied
@@ -559,6 +446,9 @@ namespace ReplayBufferPro
     {
       hotkeyInputs[index]->markApplied();
     }
+    appliedClipTarget = clipTarget();
+    showButtonRows(buttonCountInput->value());
+    updateApplyButton();
   }
 
 } // namespace ReplayBufferPro

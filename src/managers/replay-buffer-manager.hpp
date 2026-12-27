@@ -158,6 +158,25 @@ namespace ReplayBufferPro
     void setFilenameTemplate(const std::string &value, const std::string &fallback);
 
     /**
+     * @brief What a clip saved now would be named, without its extension
+     * @param format Filename format, or empty for the _trimmed name
+     * @param fallback Title for clips without a window title, may hold tokens
+     * @param program Receives what is on screen, empty strings where OBS can't tell
+     */
+    static std::string previewName(const std::string &format, const std::string &fallback, ProgramInfo *program);
+
+    /**
+     * @brief Whether clips can be written straight from memory with the current recording settings
+     */
+    enum class MemorySupport
+    {
+      Unknown, ///< The replay buffer is off, so its format isn't set up yet
+      Supported,
+      Unsupported
+    };
+    static MemorySupport memorySupport();
+
+    /**
      * @brief Disconnects from OBS and abandons any live request
      *
      * Idempotent. Call on OBS_FRONTEND_EVENT_EXIT, while the frontend API is
