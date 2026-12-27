@@ -27,7 +27,8 @@ namespace ReplayBufferPro
     missingNotice = new Notice(this);
     setupSteps = createSetupSteps();
     details = createDetailList("ClipTargetGoodToKnow",
-                               {"ClipTargetReplaces", "ClipTargetOverwrites", "ClipTargetFullBuffer"}, this);
+                               {"ClipTargetSaveButtons", "ClipTargetFullBuffer", "ClipTargetReplaces", "ClipTargetOverwrites"},
+                               this);
 
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(createSettingRow("ClipTarget", "ClipTargetNote", targetInput, this));
