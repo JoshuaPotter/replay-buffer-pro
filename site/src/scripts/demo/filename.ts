@@ -2,7 +2,7 @@
  * Clip file names. The custom format is a port of src/utils/filename-format.cpp, after the
  * few patterns of OBS's formatter that the demo supports. No DOM.
  */
-import { DEMO_PROGRAM } from '../../data/demo';
+import { DEMO_PROGRAM, TRIMMED_SUFFIX } from '../../data/demo';
 
 export type FilenameTokens = typeof DEMO_PROGRAM;
 
@@ -105,22 +105,47 @@ export interface NameRequest {
   custom: { format: string; titleFallback: string } | null;
 }
 
+/** A clip's name without its extension */
+export function clipStem({ at, segment, custom }: NameRequest, program: FilenameTokens = DEMO_PROGRAM): string {
+  const stem = `Replay ${expandDatePatterns('%CCYY-%MM-%DD %hh-%mm-%ss', at)}${segment ? TRIMMED_SUFFIX : ''}`;
+  // Save Replay Buffer is never renamed (ReplayBufferManager::dispatchCompletion)
+  if (!segment || !custom) return stem;
+  const format = expandDatePatterns(escapeTokens(custom.format), at);
+  const fallback = expandDatePatterns(escapeTokens(custom.titleFallback), at);
+  const title = program.title || expandFilenameFormat(fallback, program, MAX_NAME_BYTES);
+  return expandFilenameFormat(format, { ...program, title }, MAX_NAME_BYTES) || stem;
+}
+
 /** Hands out file names, numbering the ones already taken in this session */
-export function createNamer(program: FilenameTokens = DEMO_PROGRAM) {
+export function createNamer() {
   const taken = new Set<string>();
-  return ({ at, segment, custom }: NameRequest): string => {
-    const stamp = expandDatePatterns('%CCYY-%MM-%DD %hh-%mm-%ss', at);
-    let stem = `Replay ${stamp}${segment ? '_trimmed' : ''}`;
-    // Save Replay Buffer is never renamed (ReplayBufferManager::dispatchCompletion)
-    if (segment && custom) {
-      const format = expandDatePatterns(escapeTokens(custom.format), at);
-      const fallback = expandDatePatterns(escapeTokens(custom.titleFallback), at);
-      const title = program.title || expandFilenameFormat(fallback, program, MAX_NAME_BYTES);
-      stem = expandFilenameFormat(format, { ...program, title }, MAX_NAME_BYTES) || stem;
-    }
+  return (request: NameRequest): string => {
+    const stem = clipStem(request);
     let name = stem + EXTENSION;
     for (let number = 2; taken.has(name); number++) name = `${stem}_${number}${EXTENSION}`;
     taken.add(name);
     return name;
   };
 }
+
+export const usesTitle = (format: string) => format.includes('%TITLE') || format.includes('%WINDOW_TITLE');
+
+function findWrongCase(format: string): string | null {
+  const upper = format.toUpperCase();
+  for (let at = 0; at < format.length; at++) {
+    if (format.startsWith('%%', at)) {
+      at++; // an escaped percent sign
+      continue;
+    }
+    const match = tokenAt(upper, at);
+    if (match && !tokenAt(format, at)) return match[0];
+  }
+  return null;
+}
+
+/**
+ * The first token written in the wrong case, as it should be written. The plugin also points out
+ * tokens with nothing to show, but the demo's program fills them all.
+ */
+export const wrongCaseToken = (format: string, titleFallback: string) =>
+  findWrongCase(format) ?? (usesTitle(format) ? findWrongCase(titleFallback) : null);

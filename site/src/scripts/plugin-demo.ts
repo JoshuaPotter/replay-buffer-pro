@@ -168,7 +168,8 @@ function initDemo(root: HTMLElement) {
 
   let litTimer = 0;
 
-  function chip(main: string, side: string) {
+  /** `source` is the media source the clip was loaded into, if any */
+  function chip(main: string, side: string, source: string) {
     const item = document.createElement('li');
     item.className = 'clip-chip';
     const name = document.createElement('span');
@@ -178,7 +179,14 @@ function initDemo(root: HTMLElement) {
     const aside = document.createElement('span');
     aside.className = 'clip-length';
     aside.textContent = side;
-    item.append(name, aside);
+    item.append(name);
+    if (source) {
+      const loaded = document.createElement('span');
+      loaded.className = 'clip-source';
+      loaded.textContent = `In ${source}`;
+      item.append(loaded);
+    }
+    item.append(aside);
     return item;
   }
 
@@ -253,7 +261,10 @@ function initDemo(root: HTMLElement) {
     emitter.emit('demo:save', { key, seconds: full ? seconds : requested, held, delay });
 
     window.setTimeout(() => {
-      const item = chip(nameClip(request), formatClock(seconds));
+      // Each clip replaces the last one in the source. The full buffer never loads into it.
+      const source = full ? '' : settings.clipSource;
+      if (source) list.querySelectorAll('.clip-source').forEach((old) => old.remove());
+      const item = chip(nameClip(request), formatClock(seconds), source);
       lightTrack(held, seconds);
       addClip(item);
       emitter.emit('demo:saved', { chip: item, seconds });
@@ -297,6 +308,7 @@ function initDemo(root: HTMLElement) {
     opener: gear,
     emitter,
     current: () => settings,
+    running: () => buffer.running,
     apply: (next) => {
       settings = next;
       renderButtons();

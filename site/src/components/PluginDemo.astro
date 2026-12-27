@@ -112,6 +112,7 @@ import { formatClock } from '../scripts/demo/state';
     --glass-shadow: rgba(0, 0, 0, .5);
     --glass-link: #8ab8ff;
     --glass-focus: #6ba3ff;
+    --glass-good: #6fd083;
     /* hero-dock.wgsl has copies of both */
     --glass-radius: 1.5rem;
     --glass-key-radius: .625rem;
@@ -389,6 +390,7 @@ import { formatClock } from '../scripts/demo/state';
     white-space: nowrap;
     font-family: var(--font-mono);
   }
+  .clip-list :global(.clip-source) { flex-shrink: 0; margin-left: auto; color: var(--glass-text-muted); }
   .clip-list :global(.clip-length) {
     flex-shrink: 0;
     color: var(--glass-text-muted);
@@ -468,7 +470,8 @@ import { formatClock } from '../scripts/demo/state';
     font: inherit;
     cursor: pointer;
   }
-  .demo-root :global(.push:hover) { background: var(--glass-key-hover); }
+  .demo-root :global(.push:hover:enabled) { background: var(--glass-key-hover); }
+  .demo-root :global(.push:disabled) { color: color-mix(in srgb, var(--glass-text-disabled) 55%, transparent); cursor: default; }
   #demo-message { width: min(26rem, calc(100% - 2rem)); }
   .message-text { margin: 0; padding: .5rem 1.25rem 1.25rem; }
   .message-buttons { display: flex; justify-content: flex-end; padding: 0 1.25rem 1.25rem; }

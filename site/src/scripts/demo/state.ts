@@ -24,6 +24,8 @@ export interface Settings {
   customFilenames: boolean;
   filenameTemplate: string;
   titleFallback: string;
+  /** The media source finished clips load into, or empty for none */
+  clipSource: string;
 }
 
 export function defaultSettings(): Settings {
@@ -34,6 +36,7 @@ export function defaultSettings(): Settings {
     customFilenames: false,
     filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
     titleFallback: DEFAULT_TITLE_FALLBACK,
+    clipSource: '',
   };
 }
 

@@ -31,12 +31,16 @@ export const clipButtons = saveButtonSlots.slice(0, DEFAULT_BUTTON_COUNT);
 
 export const MAX_BUFFER_LENGTH = 21600;
 export const MAX_LABEL_LENGTH = 40;
+export const TRIMMED_SUFFIX = '_trimmed';
 export const DEFAULT_FILENAME_TEMPLATE = '%TITLE %CCYY-%MM-%DD %hh-%mm-%ss';
 export const DEFAULT_TITLE_FALLBACK = '%CAPTURE_SOURCE';
 
 /** The simulated buffer starts already running, with this length and this much held. */
 export const START_BUFFER_LENGTH = 2700;
 export const START_HELD_SECONDS = 18 * 60 + 24;
+
+/** The media sources in the simulated scene collection, which clips can load into. */
+export const MEDIA_SOURCES = ['Instant Replay', 'Highlights'];
 
 /** The program the simulated OBS is capturing. */
 export const DEMO_PROGRAM = {
@@ -55,4 +59,11 @@ export const messages = {
     `Cannot save last ${seconds} seconds - the replay buffer is only ${length} seconds long. Please increase buffer length or choose a shorter duration.`,
   trimSuccess: (duration: string) => `Replay Buffer Pro: saved last ${duration}`,
   replaySaved: 'Replay buffer saved',
+  memorySupported: 'Works with your current recording settings.',
+  memoryUnknown: 'Works with MKV, MP4 and MOV recordings. Clips in other formats still save through OBS.',
+  wrongCase: (token: string) => `Tokens are case-sensitive. Write ${token} in capitals.`,
+  defaultTitle: 'What %TITLE says when there is no window title, such as with a display capture.',
+  defaultTitleUnused: 'Not used, because the format has no %TITLE.',
+  checking: 'Checking…',
+  upToDate: 'You have the latest version.',
 };

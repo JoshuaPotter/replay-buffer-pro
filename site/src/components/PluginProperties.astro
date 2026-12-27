@@ -3,32 +3,28 @@
 // scripts/demo/properties.ts drives it. Rendered by PluginDemo, which holds the OBS colours.
 import SpinBox from './ui/SpinBox.astro';
 import ExternalLink from './ui/ExternalLink.astro';
+import ChevronDown from '../icons/chevron-down.svg';
 import Close from '../icons/close.svg';
-import { saveButtonSlots, DEFAULT_BUTTON_COUNT, MAX_BUFFER_LENGTH, MAX_LABEL_LENGTH } from '../data/demo';
+import { saveButtonSlots, DEFAULT_BUTTON_COUNT, MAX_BUFFER_LENGTH, MAX_LABEL_LENGTH, MEDIA_SOURCES, messages } from '../data/demo';
 import { ISSUES_URL, VERSION } from '../data/site';
 
 const pages = [
   { id: 'buttons', name: 'Save Buttons' },
-  { id: 'experimental', name: 'Experimental' },
+  { id: 'method', name: 'Save Method' },
+  { id: 'filenames', name: 'Filenames' },
+  { id: 'replay', name: 'Instant Replay' },
   { id: 'about', name: 'About' },
 ];
 
-const formatTooltip = [
-  '%TITLE or %WINDOW_TITLE: title of the game or window on screen (Windows only), otherwise the Default title below',
-  '%EXECUTABLE: its program file (Windows only)',
-  '%CAPTURE_SOURCE: name of the game, window or display capture source',
-  '%SCENE: active scene',
-  '%CCYY %MM %DD: year, month, day',
-  '%hh %mm %ss: hour, minute, second',
-  "The other patterns from OBS's own Filename Formatting setting work too.",
-  'Tokens and patterns are case-sensitive.',
-  'Leave it empty to reset it.',
-].join('\n');
-const fallbackTooltip = [
-  'Used for %TITLE when there is no window title, such as with a display capture.',
-  'On macOS and Linux, set this to choose what %TITLE says, because window titles are only available on Windows. Try the name of your game or %SCENE.',
-  'Leave it empty to reset it.',
-].join('\n');
+// The demo stands in for OBS on Windows, the one system where Program has something to show
+const tokens = [
+  { name: 'Title', text: '%TITLE', tip: 'Title of the game or window on screen, or the default title' },
+  { name: 'Program', text: '%EXECUTABLE', tip: 'Program file of the game or window, such as game.exe' },
+  { name: 'Capture source', text: '%CAPTURE_SOURCE', tip: 'Name of the game, window or display capture source' },
+  { name: 'Scene', text: '%SCENE', tip: 'Name of the live scene' },
+  { name: 'Date', text: '%CCYY-%MM-%DD', tip: 'Year, month and day' },
+  { name: 'Time', text: '%hh-%mm-%ss', tip: 'Hour, minute and second' },
+];
 ---
 <dialog id="demo-properties" class="obs-window" aria-labelledby="demo-properties-title">
   <canvas class="glass-canvas" aria-hidden="true"></canvas>
@@ -48,10 +44,11 @@ const fallbackTooltip = [
       <div class="setting-row">
         <div class="setting-text">
           <label for="demo-count">Number of buttons</label>
-          <p class="note" id="demo-count-note">1 to 12, shown 3 per row in the dock. Removed buttons keep their hotkeys if you add them back.</p>
+          <p class="note" id="demo-count-note">1 to 12, shown 3 per row in the dock.</p>
         </div>
         <SpinBox id="demo-count" value={DEFAULT_BUTTON_COUNT} min={1} max={saveButtonSlots.length} stepName="number of buttons" data-count aria-describedby="demo-count-note" />
       </div>
+      <p class="note" role="status"><span data-removed-note hidden>Removed buttons keep their hotkeys if you add them back.</span></p>
       <hr>
 
       <div class="grid">
@@ -77,14 +74,14 @@ const fallbackTooltip = [
           </div>
         ))}
       </div>
-      <p class="note">More bindings per button can be added in OBS Settings → Hotkeys.</p>
+      <p class="note">To give a button more than one hotkey, use OBS Settings → Hotkeys.</p>
       <p class="sr-only" id="demo-hotkey-hint">Press a key or key combination to record it.</p>
       <hr>
 
       <div class="setting-row full-buffer">
         <div class="setting-text">
           <label for="demo-full-hotkey">Save Replay Buffer hotkey</label>
-          <p class="note" id="demo-full-note">OBS's own Save Replay hotkey, the same one as in OBS Settings → Hotkeys, kept per profile. Saves the full replay buffer, without trimming.</p>
+          <p class="note" id="demo-full-note">Saves the whole buffer, untrimmed. This is OBS's own Save Replay hotkey, kept per profile.</p>
         </div>
         <span class="full-input">
           <input type="text" id="demo-full-hotkey" readonly placeholder="Press a key" aria-describedby="demo-full-note demo-hotkey-hint" data-hotkey={saveButtonSlots.length}>
@@ -93,30 +90,97 @@ const fallbackTooltip = [
       </div>
     </div>
 
-    <div class="page" role="tabpanel" id="demo-page-experimental" aria-labelledby="demo-tab-experimental" hidden>
+    <div class="page" role="tabpanel" id="demo-page-method" aria-labelledby="demo-tab-method" hidden>
+      <div class="options" role="radiogroup" aria-label="Save method">
+        <div class="option">
+          <label><input type="radio" name="demo-method" aria-describedby="demo-obs-note" checked data-through-obs>Through OBS</label>
+          <p class="note" id="demo-obs-note">Writes the whole buffer, then trims it to your clip. Works with every recording format.</p>
+        </div>
+        <div class="option">
+          <label><input type="radio" name="demo-method" aria-describedby="demo-memory-note" data-memory>Straight from memory (experimental)</label>
+          <p class="note" id="demo-memory-note">Writes only your clip, which saves a lot of disk writing with a long buffer.</p>
+        </div>
+      </div>
+      <div role="status"><div class="notice" data-memory-notice hidden><span data-notice-text></span></div></div>
+      <div class="details" data-memory-details hidden>
+        <p>Good to know</p>
+        <ul class="note">
+          <li>If a clip fails to save, there is no full-length file to fall back on.</li>
+          <li>Tools that wait for OBS to report a saved replay won't notice these clips.</li>
+          <li>The Save Replay Buffer button still saves the full buffer through OBS.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-filenames" aria-labelledby="demo-tab-filenames" hidden>
+      <div class="option">
+        <label><input type="checkbox" aria-describedby="demo-custom-note" data-custom>Custom filenames</label>
+        <p class="note" id="demo-custom-note">Name clips your own way instead of adding _trimmed to OBS's name.</p>
+      </div>
+      <hr>
+      <p class="note">A clip saved now would be named</p>
+      <p class="preview" data-preview></p>
+      <div class="editor" data-editor hidden>
+        <div class="field-head">
+          <label for="demo-template">Filename format</label>
+          <a href="custom-filenames/#tokens">All tokens</a>
+        </div>
+        <div class="format-row">
+          <input type="text" id="demo-template" autocomplete="off" spellcheck="false" data-template>
+          <button type="button" class="push" aria-label="Reset filename format" data-template-reset>Reset</button>
+        </div>
+        <div class="tokens" role="group" aria-label="Insert a token">
+          <span class="note" aria-hidden="true">Insert</span>
+          {tokens.map(({ name, text, tip }) => (
+            <button type="button" class="push" title={`${text}\n${tip}`} data-token={text}>{name}</button>
+          ))}
+        </div>
+        <div role="status"><div class="notice is-warning" data-case-notice hidden><span data-notice-text></span></div></div>
+        <div class="field-head stacked">
+          <label for="demo-fallback">Default title</label>
+          <p class="note" id="demo-fallback-note" data-fallback-note>{messages.defaultTitle}</p>
+        </div>
+        <div class="format-row">
+          <input type="text" id="demo-fallback" aria-describedby="demo-fallback-note" autocomplete="off" spellcheck="false" data-fallback>
+          <button type="button" class="push" aria-label="Reset default title" data-fallback-reset>Reset</button>
+        </div>
+        <div class="notice" data-trimmed-notice>
+          <span>Tools that look for _trimmed files won't find these clips. If yours accepts any name before it, add it to the format.</span>
+          <button type="button" class="push" data-add-trimmed>Add _trimmed</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" role="tabpanel" id="demo-page-replay" aria-labelledby="demo-tab-replay" hidden>
       <div class="setting-row">
         <div class="setting-text">
-          <label for="demo-memory">Write clips straight from memory (experimental)</label>
-          <p class="note" id="demo-memory-note">Saves only the clip's length to disk instead of writing the whole buffer and trimming it. Unsupported formats, and Save Replay Buffer, still save through OBS. Other tools are not notified of these saves.</p>
+          <label for="demo-source">Load finished clips into</label>
+          <p class="note" id="demo-source-note">Opens each save button's clip in a media source.</p>
         </div>
-        <span class="check"><input type="checkbox" id="demo-memory" aria-describedby="demo-memory-note" data-memory></span>
+        <span class="select">
+          <select id="demo-source" aria-describedby="demo-source-note" autocomplete="off" data-source>
+            <option value="">None</option>
+            {MEDIA_SOURCES.map((name) => <option>{name}</option>)}
+          </select>
+          <ChevronDown />
+        </span>
       </div>
-      <div class="setting-row">
-        <div class="setting-text">
-          <label for="demo-custom">Custom filenames</label>
-          <p class="note" id="demo-custom-note">Names clips with the format below instead of adding _trimmed to OBS's name. If another tool looks for _trimmed files, leave this off, or end the format with _trimmed if the tool accepts any name before it.</p>
-        </div>
-        <span class="check"><input type="checkbox" id="demo-custom" aria-describedby="demo-custom-note" data-custom></span>
+      <hr>
+      <div class="details" data-source-setup>
+        <p>To set it up</p>
+        <ol class="note">
+          <li>Add a Media Source or VLC Video Source to your replay scene. Use one you keep for replays.</li>
+          <li>Choose that source above and click Apply.</li>
+          <li>Save a clip, then switch to the replay scene to show it.</li>
+        </ol>
       </div>
-      <div class="wide-setting">
-        <label for="demo-template">Filename format</label>
-        <p class="note" id="demo-template-note">{formatTooltip}</p>
-        <input type="text" id="demo-template" aria-describedby="demo-template-note" autocomplete="off" spellcheck="false" disabled data-template>
-      </div>
-      <div class="wide-setting">
-        <label for="demo-fallback">Default title</label>
-        <p class="note" id="demo-fallback-note">{fallbackTooltip}</p>
-        <input type="text" id="demo-fallback" aria-describedby="demo-fallback-note" autocomplete="off" spellcheck="false" disabled data-fallback>
+      <div class="details" data-source-details hidden>
+        <p>Good to know</p>
+        <ul class="note">
+          <li>Each new clip replaces the last one at once, even if it is on air.</li>
+          <li>The source's own file or playlist is overwritten.</li>
+          <li>Saving the full replay buffer won't load it into this source.</li>
+        </ul>
       </div>
     </div>
 
@@ -140,7 +204,7 @@ const fallbackTooltip = [
   <div class="button-box">
     <button type="button" class="push" data-ok>OK</button>
     <button type="button" class="push" data-dismiss>Cancel</button>
-    <button type="button" class="push" data-apply>Apply</button>
+    <button type="button" class="push" data-apply disabled>Apply</button>
   </div>
 </dialog>
 
@@ -154,7 +218,7 @@ const fallbackTooltip = [
     bottom: auto;
     width: 51.25rem;
     max-width: none;
-    height: 35rem;
+    height: 37.5rem;
     max-height: none;
     margin: 0;
   }
@@ -190,12 +254,58 @@ const fallbackTooltip = [
   .page[hidden] { display: none; }
   p { margin: 0; }
   hr { margin: .75rem 0; border: 0; border-top: 1px solid var(--glass-line); }
-  .note { color: var(--glass-text-muted); font-size: .75rem; white-space: pre-line; text-wrap: pretty; }
+  .note { color: var(--glass-text-muted); font-size: .75rem; text-wrap: pretty; }
   .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .setting-row + .setting-row { margin-top: .875rem; }
   .setting-text { display: grid; gap: .125rem; min-width: 0; }
-  .wide-setting { display: grid; gap: .125rem; margin-top: .875rem; }
-  .wide-setting input { margin-top: .25rem; width: 100%; }
+  .options { display: grid; gap: .875rem; }
+  .option { display: grid; gap: .125rem; }
+  .option label { display: flex; align-items: center; gap: .5rem; width: fit-content; min-height: 1.5rem; cursor: pointer; }
+  .option .note { padding-left: 1.375rem; } /* under the option's text */
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-top: .875rem;
+    padding: .625rem .75rem;
+    border: 1px solid var(--glass-line);
+    border-radius: var(--glass-key-radius);
+    background: var(--glass-field);
+    text-wrap: pretty;
+  }
+  .notice[hidden] { display: none; }
+  .notice .push { flex-shrink: 0; }
+  .notice.is-good { color: var(--glass-good); }
+  .notice.is-warning { color: var(--amber); }
+  .details { margin-top: .875rem; }
+  hr + .details { margin-top: 0; }
+  .details ul, .details ol { display: grid; gap: .375rem; margin: .375rem 0 0; padding-left: 1.125rem; }
+  .preview { font-size: 1rem; overflow-wrap: anywhere; }
+  .editor { margin-top: .875rem; }
+  .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
+  .field-head.stacked { display: grid; gap: .125rem; margin-top: .875rem; }
+  .field-head a { display: inline-block; min-height: 1.5rem; color: var(--glass-link); text-decoration: underline; text-underline-offset: 2px; }
+  .format-row { display: flex; gap: .5rem; }
+  .format-row input { flex: 1; }
+  .tokens { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin-top: .5rem; }
+  .tokens .note { margin-right: .125rem; }
+  .select { position: relative; display: flex; flex-shrink: 0; }
+  .select select {
+    appearance: none;
+    width: 13.75rem;
+    height: 1.75rem;
+    padding: 0 2rem 0 .625rem;
+    border: 1px solid var(--glass-line);
+    border-radius: .5rem;
+    background: var(--glass-key);
+    color: var(--glass-text);
+    font: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .select select:hover { background: var(--glass-key-hover); }
+  .select option { background: var(--glass-solid); color: var(--glass-text); }
+  .select :global(svg) { position: absolute; top: 50%; right: .625rem; translate: 0 -50%; color: var(--glass-text-muted); pointer-events: none; }
   input[type='text'] {
     min-width: 0;
     height: 1.75rem;
@@ -208,9 +318,8 @@ const fallbackTooltip = [
   }
   input[type='text']::placeholder { color: var(--glass-text-muted); opacity: 1; }
   input[type='text']:disabled { color: var(--glass-text-disabled); background: var(--glass-field-disabled); }
-  .check { display: flex; flex-shrink: 0; }
   /* A small box in the middle of a larger area to click */
-  input[type='checkbox'] {
+  input:is([type='checkbox'], [type='radio']) {
     appearance: none;
     display: grid;
     place-items: center;
@@ -219,7 +328,7 @@ const fallbackTooltip = [
     margin: -.3125rem;
     cursor: pointer;
   }
-  input[type='checkbox']::before {
+  input:is([type='checkbox'], [type='radio'])::before {
     content: '';
     grid-area: 1 / 1;
     width: .875rem;
@@ -229,7 +338,8 @@ const fallbackTooltip = [
     border-radius: .25rem;
     background: var(--glass-field);
   }
-  input[type='checkbox']:checked::before { border-color: var(--glass-focus); background: var(--glass-focus); }
+  input[type='radio']::before { border-radius: 50%; }
+  input:is([type='checkbox'], [type='radio']):checked::before { border-color: var(--glass-focus); background: var(--glass-focus); }
   input[type='checkbox']:checked::after {
     content: '';
     grid-area: 1 / 1;
@@ -241,8 +351,17 @@ const fallbackTooltip = [
     border-width: 0 1.5px 1.5px 0;
     transform: rotate(45deg);
   }
-  input[type='checkbox']:focus-visible { outline: none; }
-  input[type='checkbox']:focus-visible::before { outline: 2px solid var(--glass-focus); outline-offset: 2px; }
+  input[type='radio']:checked::after {
+    content: '';
+    grid-area: 1 / 1;
+    z-index: 1;
+    width: .375rem;
+    height: .375rem;
+    border-radius: 50%;
+    background: var(--glass-solid);
+  }
+  input:is([type='checkbox'], [type='radio']):focus-visible { outline: none; }
+  input:is([type='checkbox'], [type='radio']):focus-visible::before { outline: 2px solid var(--glass-focus); outline-offset: 2px; }
   .grid {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr) auto;
