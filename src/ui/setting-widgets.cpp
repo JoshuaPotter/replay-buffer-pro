@@ -98,6 +98,20 @@ namespace ReplayBufferPro
     return layout;
   }
 
+  QWidget *createDetailList(const char *titleKey, std::initializer_list<const char *> itemKeys, QWidget *parent)
+  {
+    auto *content = new QWidget(parent);
+    auto *layout = new QVBoxLayout(content);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(6);
+    layout->addWidget(new QLabel(moduleText(titleKey), content));
+    for (const char *key : itemKeys)
+    {
+      layout->addWidget(createMutedLabel(QString::fromUtf8("•  ") + moduleText(key), content));
+    }
+    return content;
+  }
+
   QFrame *createDivider(QWidget *parent)
   {
     auto *divider = new QFrame(parent);

@@ -8,7 +8,6 @@
 #include "managers/replay-buffer-manager.hpp"
 
 // Qt includes
-#include <QLabel>
 #include <QRadioButton>
 #include <QVBoxLayout>
 
@@ -22,15 +21,8 @@ namespace ReplayBufferPro
 
     supportNotice = new Notice(this);
 
-    memoryDetails = new QWidget(this);
-    auto *detailsLayout = new QVBoxLayout(memoryDetails);
-    detailsLayout->setContentsMargins(0, 0, 0, 0);
-    detailsLayout->setSpacing(6);
-    detailsLayout->addWidget(new QLabel(moduleText("SaveMethodGoodToKnow"), memoryDetails));
-    for (const char *key : {"SaveMethodNoFallback", "SaveMethodNoEvent", "SaveMethodFullBuffer"})
-    {
-      detailsLayout->addWidget(createMutedLabel(QString::fromUtf8("•  ") + moduleText(key), memoryDetails));
-    }
+    memoryDetails = createDetailList("SaveMethodGoodToKnow",
+                                     {"SaveMethodNoFallback", "SaveMethodNoEvent", "SaveMethodFullBuffer"}, this);
 
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(createOption(throughObsOption, "SaveMethodObsNote", this));

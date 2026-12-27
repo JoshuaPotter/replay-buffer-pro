@@ -29,6 +29,7 @@
 #include "utils/obs-utils.hpp"
 #include "plugin/plugin.hpp"
 #include "plugin/websocket-command.hpp"
+#include "managers/clip-loader.hpp"
 #include "config/config.hpp"
 #include "utils/logger.hpp"
 
@@ -53,11 +54,9 @@ namespace ReplayBufferPro
 			pluginProperties->getTitleFallback());
 
 		// Queued: clips finish on the manager's worker thread
-		clipLoader = new ClipLoader(this);
-		clipLoader->setTarget(pluginProperties->getClipTarget());
-		clipLoader->setLoadWhileLive(pluginProperties->getLoadWhileLive());
-		connect(replayManager, &ReplayBufferManager::clipFinished, clipLoader,
-				[this](const QString &path) { clipLoader->load(path.toStdString()); }, Qt::QueuedConnection);
+		connect(replayManager, &ReplayBufferManager::clipFinished, this, [this](const QString &path) {
+			ClipLoader::load(pluginProperties->getClipTarget(), path.toStdString());
+		}, Qt::QueuedConnection);
 		
 		// Create UI components with callbacks
 		ui = new UIComponents(this, 
@@ -162,8 +161,6 @@ namespace ReplayBufferPro
 			if (plugin->replayManager) {
 				plugin->replayManager->shutdown();
 			}
-			// Sources are about to be destroyed
-			plugin->clipLoader->setTarget({});
 			if (plugin->settingsMonitorTimer) {
 				plugin->settingsMonitorTimer->stop();
 			}
@@ -272,9 +269,6 @@ namespace ReplayBufferPro
 		pluginProperties->setFilenameTemplate(dialog.filenameTemplate());
 		pluginProperties->setTitleFallback(dialog.titleFallback());
 		pluginProperties->setClipTarget(dialog.clipTarget());
-		clipLoader->setTarget(dialog.clipTarget());
-		pluginProperties->setLoadWhileLive(dialog.loadWhileLive());
-		clipLoader->setLoadWhileLive(dialog.loadWhileLive());
 		replayManager->setInMemoryClips(dialog.inMemoryClips());
 		replayManager->setFilenameTemplate(dialog.customFilenames() ? dialog.filenameTemplate() : std::string(),
 			dialog.titleFallback());

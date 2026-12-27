@@ -9,6 +9,9 @@
 #include <QFrame>
 #include <QString>
 
+// STL includes
+#include <initializer_list>
+
 class QAbstractButton;
 class QHBoxLayout;
 class QLabel;
@@ -55,6 +58,11 @@ namespace ReplayBufferPro
    * @brief A radio button or checkbox with its consequence on the line below
    */
   QVBoxLayout *createOption(QAbstractButton *option, const char *descriptionKey, QWidget *parent);
+
+  /**
+   * @brief A titled bullet list of what a choice involves
+   */
+  QWidget *createDetailList(const char *titleKey, std::initializer_list<const char *> itemKeys, QWidget *parent);
 
   QFrame *createDivider(QWidget *parent);
 

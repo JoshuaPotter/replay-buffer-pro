@@ -83,7 +83,7 @@ namespace ReplayBufferPro
     saveMethodPage = new SaveMethodPage(properties.getInMemoryClips(), this);
     filenamesPage = new FilenamesPage(properties.getCustomFilenames(), properties.getFilenameTemplate(),
                                       properties.getTitleFallback(), this);
-    instantReplayPage = new InstantReplayPage(properties.getClipTarget(), properties.getLoadWhileLive(), this);
+    instantReplayPage = new InstantReplayPage(properties.getClipTarget(), this);
     appliedClipTarget = instantReplayPage->clipTarget();
 
     // In the order of Page
@@ -393,7 +393,6 @@ namespace ReplayBufferPro
   std::string PropertiesDialog::filenameTemplate() const { return filenamesPage->filenameTemplate(); }
   std::string PropertiesDialog::titleFallback() const { return filenamesPage->titleFallback(); }
   ClipTarget PropertiesDialog::clipTarget() const { return instantReplayPage->clipTarget(); }
-  bool PropertiesDialog::loadWhileLive() const { return instantReplayPage->loadWhileLive(); }
 
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {
@@ -425,8 +424,7 @@ namespace ReplayBufferPro
     return !sameButtons || !changedHotkeys().empty() || inMemoryClips() != properties.getInMemoryClips() ||
            customFilenames() != properties.getCustomFilenames() ||
            filenameTemplate() != properties.getFilenameTemplate() ||
-           titleFallback() != properties.getTitleFallback() || clipTarget().uuid != appliedClipTarget.uuid ||
-           loadWhileLive() != properties.getLoadWhileLive();
+           titleFallback() != properties.getTitleFallback() || clipTarget().uuid != appliedClipTarget.uuid;
   }
 
   void PropertiesDialog::updateApplyButton()

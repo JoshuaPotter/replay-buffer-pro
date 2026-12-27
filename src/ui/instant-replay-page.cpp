@@ -10,7 +10,6 @@
 // Qt includes
 #include <QComboBox>
 #include <QLabel>
-#include <QRadioButton>
 #include <QVBoxLayout>
 
 // STL includes
@@ -18,7 +17,7 @@
 
 namespace ReplayBufferPro
 {
-  InstantReplayPage::InstantReplayPage(const ClipTarget &clipTarget, bool loadWhileLive, QWidget *parent)
+  InstantReplayPage::InstantReplayPage(const ClipTarget &clipTarget, QWidget *parent)
       : QWidget(parent)
   {
     targetInput = new QComboBox(this);
@@ -27,7 +26,8 @@ namespace ReplayBufferPro
 
     missingNotice = new Notice(this);
     setupSteps = createSetupSteps();
-    liveOptions = createLiveOptions(loadWhileLive);
+    details = createDetailList("ClipTargetGoodToKnow",
+                               {"ClipTargetReplaces", "ClipTargetOverwrites", "ClipTargetFullBuffer"}, this);
 
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(createSettingRow("ClipTarget", "ClipTargetNote", targetInput, this));
@@ -36,14 +36,13 @@ namespace ReplayBufferPro
     layout->addWidget(createDivider(this));
     layout->addSpacing(4);
     layout->addWidget(setupSteps);
-    layout->addWidget(liveOptions);
+    layout->addWidget(details);
     layout->addStretch();
 
     connect(targetInput, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]() {
       refresh();
       emit changed();
     });
-    connect(replaceOption, &QRadioButton::toggled, this, &InstantReplayPage::changed);
     refresh();
   }
 
@@ -98,30 +97,10 @@ namespace ReplayBufferPro
     return content;
   }
 
-  QWidget *InstantReplayPage::createLiveOptions(bool loadWhileLive)
-  {
-    auto *content = new QWidget(this);
-    waitOption = createRadioButton("LoadWhileLiveWait", content);
-    replaceOption = createRadioButton("LoadWhileLiveReplace", content);
-    (loadWhileLive ? replaceOption : waitOption)->setChecked(true);
-
-    auto *layout = new QVBoxLayout(content);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(new QLabel(moduleText("LoadWhileLive"), content));
-    layout->addLayout(createOption(waitOption, "LoadWhileLiveWaitNote", content));
-    layout->addSpacing(8);
-    layout->addLayout(createOption(replaceOption, "LoadWhileLiveReplaceNote", content));
-    layout->addSpacing(8);
-    layout->addWidget(createMutedLabel(moduleText("ClipTargetFullBuffer"), content));
-    return content;
-  }
-
   ClipTarget InstantReplayPage::clipTarget() const
   {
     return targets[static_cast<size_t>(targetInput->currentIndex())];
   }
-
-  bool InstantReplayPage::loadWhileLive() const { return replaceOption->isChecked(); }
 
   InstantReplayPage::State InstantReplayPage::state() const
   {
@@ -139,7 +118,7 @@ namespace ReplayBufferPro
     const bool chosen = current == State::Ready || current == State::Missing;
     targetInput->setEnabled(current != State::NoSources);
     setupSteps->setVisible(!chosen);
-    liveOptions->setVisible(chosen);
+    details->setVisible(chosen);
     missingNotice->setMessage(Notice::Tone::Warning, current == State::Missing
                                                        ? moduleText("ClipTargetMissing").arg(targetInput->currentText())
                                                        : QString());

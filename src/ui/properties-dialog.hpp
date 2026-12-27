@@ -91,7 +91,6 @@ namespace ReplayBufferPro
     std::string filenameTemplate() const;
     std::string titleFallback() const;
     ClipTarget clipTarget() const;
-    bool loadWhileLive() const;
 
     /**
      * @brief Hotkeys the user picked or cleared since the last Apply, for buttons in use

@@ -118,10 +118,9 @@ Each save is independent: there is no single armed save to share, so presses nev
 
 Off by default; chosen under "Load finished clips into" on the Instant Replay page. `ReplayBufferManager` emits `clipFinished(path)` from its worker thread as soon as a clip has its final name, in both `processTrimJob(...)` and `processClipJob(...)`. It doesn't depend on OBS's `saved` signal, so clips from memory load too. `Plugin` passes it, queued to the main thread, to `ClipLoader::load(...)` (`src/managers/clip-loader.*`).
 
-- `ClipLoader::find(...)` looks the source up by UUID, which survives a rename, then by name, so another scene collection's source of the same name works. Only `ffmpeg_source` counts. If there is none, the clip is skipped with a warning in the log.
-- It sets only `local_file` and `is_local_file` with `obs_source_update(...)`, which merges, so the source's other settings stay.
-- Changing the file restarts a media source that is playing. While the source is live (`obs_source_active(...)`), the clip therefore waits, unless "Replace it right away" is chosen (the default is "Wait until it's off air"), and a newer clip replaces a waiting one. libobs's global `source_deactivate` signal, connected only while a clip waits, retries the load. The source's own signal handler is not used, because a scene collection switch destroys it.
-- `OBS_FRONTEND_EVENT_EXIT` clears the target, because OBS destroys its sources next.
+- `ClipLoader::find(...)` looks the source up by UUID, which survives a rename, then by name, so another scene collection's source of the same name works. Only `ffmpeg_source` and `vlc_source` count. If there is none, the clip is skipped with a warning in the log.
+- It updates sources the way OBS's `instant-replay.lua` does: `local_file` and `is_local_file` on a media source, a one-item `playlist` on a VLC source. `obs_source_update(...)` merges, so the source's other settings stay.
+- A live source switches to the new clip at once, as with the script. Holding only the newest clip back until the source was off air was tried and dropped, because it looked like a queue without being one.
 - Full Save Replay Buffer files, failed trims and saves from outside the plugin never emit `clipFinished`.
 
 OBS has no way for a plugin to announce a file it saved. Emitting the output's `saved` signal would make OBS read `get_last_replay`, which only knows files OBS wrote.
