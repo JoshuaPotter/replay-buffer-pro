@@ -3,6 +3,7 @@ import DownloadSplit from './DownloadSplit.astro';
 import ButtonLink from './ui/ButtonLink.astro';
 import Section from './ui/Section.astro';
 import { REPO_URL } from '../data/site';
+import Star from '../icons/star.svg';
 ---
 <Section class="section-cta">
   <div class="cta-panel">
@@ -11,7 +12,7 @@ import { REPO_URL } from '../data/site';
       <p>Install the plugin, set your durations, and clip the last thirty seconds without breaking stride.</p>
       <div class="cta-row">
         <DownloadSplit variant="cta" />
-        <ButtonLink variant="secondary" size="lg" external href={REPO_URL}>View source</ButtonLink>
+        <ButtonLink variant="secondary" size="lg" external href={REPO_URL}><Star /> Star on GitHub</ButtonLink>
       </div>
     </div>
   </div>

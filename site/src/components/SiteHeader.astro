@@ -4,8 +4,8 @@ import Brand from './ui/Brand.astro';
 import ButtonLink from './ui/ButtonLink.astro';
 import ExternalLink from './ui/ExternalLink.astro';
 import Close from '../icons/close.svg';
-import GitHub from '../icons/github.svg';
 import Menu from '../icons/menu.svg';
+import Star from '../icons/star.svg';
 import { DOCS_LINK, DOCS_PAGES, OTHER_PAGES, REPO_URL, SECTION_LINKS, type Page } from '../data/site';
 
 interface Props {
@@ -41,9 +41,7 @@ const menuGroups = [
     </nav>
 
     <div class="header-actions">
-      <ButtonLink class="header-github" variant="secondary" iconOnly external href={REPO_URL} aria-label="View on GitHub">
-        <GitHub />
-      </ButtonLink>
+      <ButtonLink class="header-star" variant="secondary" external href={REPO_URL}><Star /> Star on GitHub</ButtonLink>
       <DownloadSplit variant="header" />
       <button type="button" class="btn btn-secondary btn-icon-only menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu" data-menu-toggle>
         <Menu class="menu-icon-open" />
@@ -62,7 +60,7 @@ const menuGroups = [
           </ul>
         </div>
       ))}
-      <ExternalLink class="mobile-menu-github" href={REPO_URL}><GitHub /> GitHub repository</ExternalLink>
+      <ExternalLink class="mobile-menu-star" href={REPO_URL}><Star /> Star on GitHub</ExternalLink>
     </div>
   </nav>
 </header>
@@ -161,7 +159,7 @@ const menuGroups = [
   }
   .mobile-menu-group ul { margin: 0; padding: 0; list-style: none; }
   .mobile-menu-group a,
-  .mobile-menu :global(.mobile-menu-github) {
+  .mobile-menu :global(.mobile-menu-star) {
     display: flex;
     align-items: center;
     gap: .5rem;
@@ -172,14 +170,14 @@ const menuGroups = [
     transition: color .15s ease;
   }
   .mobile-menu-group a:hover,
-  .mobile-menu :global(.mobile-menu-github:hover) { color: var(--text); }
-  .mobile-menu :global(.mobile-menu-github) { border-bottom: 0; }
+  .mobile-menu :global(.mobile-menu-star:hover) { color: var(--text); }
+  .mobile-menu :global(.mobile-menu-star) { border-bottom: 0; }
 
   @media (max-width: 60rem) {
     /* Below the desktop breakpoint the header nav links move into the menu
        panel, next to the download action, which is what the page is for. */
     .header-nav,
-    .header-actions > :global(.header-github) { display: none; }
+    .header-actions > :global(.header-star) { display: none; }
     .header-inner > :global(.brand) { margin-right: auto; }
     .menu-toggle { display: inline-flex; }
   }
