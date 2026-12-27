@@ -72,3 +72,7 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Working plans from agent sessions
+.agents/plans/
+.claude/plans/
