@@ -122,6 +122,7 @@ It works like OBS's own Instant Replay script, without a separate hotkey. Only t
 - **Saving the full replay buffer won't load it into the source.** Only the save buttons, their hotkeys and `SaveClip` do that.
 - **The source has to be in the current scene collection.** Another collection's media source works too if it has the same name.
 - **Tools that move or rename clips break the link.** The source keeps pointing at the path where the clip was saved.
+- **On Windows, a clip in a Media Source is locked.** You can't move, rename or delete it until the next clip replaces it. A VLC Video Source doesn't lock it.
 
 ## Why a clip is shorter or longer {#length}
 
