@@ -1,14 +1,13 @@
-// The hero's clouds behind the release button, in their own small pass, because their noise is most of
-// the cost. All lengths are CSS px.
+// What shows through the release button's frosted glass: the light of the hero's clouds, in a pass with
+// so few texels that only a soft glow is left of them. All lengths are CSS px.
 import { clouds } from "./halftone.wgsl";
-import { Params, pillField } from "./release-pill-shape.wgsl";
+import { Params } from "./release-pill-shape.wgsl";
 
 @group(0) @binding(0) var<uniform> params: Params;
 
+const LIGHT = 0.6; // of the clouds in the open field, near the hero's flare
+
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
-  let p = uv * params.size;
-  // Only where the glass can show them.
-  var cloud = 0.0;
-  if (pillField(params.pill, p).x > -4.0) { cloud = clouds(params.page + p, params.time); }
-  return vec4f(cloud, 0.0, 0.0, 1.0);
+  let lum = clouds(params.page + uv * params.size, params.time) * LIGHT;
+  return vec4f(lum * mix(0.3, 0.75, lum), 0.0, 0.0, 1.0);
 }
