@@ -20,7 +20,7 @@ This file is a concise handoff for agents working in the Replay Buffer Pro OBS p
 - Plugin properties (`properties.json`): `src/managers/plugin-properties.hpp`, `src/managers/plugin-properties.cpp`
 - Clip loader (finished clips into a media source): `src/managers/clip-loader.hpp`, `src/managers/clip-loader.cpp`
 - Hotkey manager: `src/managers/hotkey-manager.hpp`, `src/managers/hotkey-manager.cpp`
-- Utilities: `src/utils/obs-utils.*`, `src/utils/logger.hpp`, `src/utils/video-trimmer.*`, `src/utils/clip-writer.*`, `src/utils/packet-window.hpp`, `src/utils/status-reporter.*`, `src/utils/update-checker.*`, `src/utils/version-compare.*`, `src/utils/filename-format.*`
+- Utilities: `src/utils/obs-utils.*`, `src/utils/logger.hpp`, `src/utils/video-trimmer.*`, `src/utils/clip-writer.*`, `src/utils/packet-window.hpp`, `src/utils/status-reporter.*`, `src/utils/update-checker.*`, `src/utils/update-installer.*`, `src/utils/update-package.*`, `src/utils/file-swap.*`, `src/utils/http-get.*`, `src/utils/version-compare.*`, `src/utils/filename-format.*`
 - Config constants: `src/config/config.hpp`
 - Localization: `data/locale/en-US.ini`
 - Build system: `CMakeLists.txt`, `buildspec.json`, `CMakePresets.json`, `cmake/`
@@ -97,7 +97,8 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 - `SettingsManager` reads/writes OBS profile config and updates output settings.
 - `HotkeyManager` registers a hotkey per save button in use, re-registers them when the button count changes, persists bindings (keeping those of removed buttons), and reads/replaces them for the properties window (`getAllBindings()`, `setBinding(...)`, which replaces every binding of that hotkey). Its `FULL_BUFFER` target is OBS's own Save Replay hotkey, not one of the plugin's: on OBS 33 the frontend hotkey `OBSBasic.SaveReplayBuffer` (profile config `[Hotkeys] OBSBasic.SaveReplayBuffer`), found at runtime; on OBS 32 the replay buffer output's binding (or the profile config's `[Hotkeys] ReplayBuffer` while there is no output). It writes the live hotkey and the profile config, as OBS Settings does, because OBS saves it only when its own Settings are applied. The OBS frontend already reroutes its callbacks to the Qt main thread, but under libobs's hotkey lock, so they only post the press and the save runs once the lock is released; its destructor unregisters every hotkey.
 - `VideoTrimmer` trims using libavformat stream copy.
-- `UpdateChecker` fetches the latest GitHub release (`releases/latest`, `tag_name`) with libcurl on a worker thread, only when the About page's button is clicked, and compares it with `PLUGIN_VERSION` using `compareVersions(...)` (pure C++, unit-tested in `tests/`). Closing the window aborts the request and joins the thread. It uses OBS's own libcurl because OBS ships Qt Network without a TLS backend.
+- `UpdateChecker` fetches the latest GitHub release (`releases/latest`, `tag_name`) with libcurl on a worker thread, only when the About page's button is clicked, and compares it with `PLUGIN_VERSION` using `compareVersions(...)` (pure C++, unit-tested in `tests/`). Closing the window aborts the request and joins the thread. It also finds the release file for this installation (`Installation::detect()`, `UpdatePackage::find(...)`) and the OBS version the release needs (`buildspec.json` at its tag). `httpGet(...)` uses OBS's own libcurl because OBS ships Qt Network without a TLS backend.
+- `UpdateInstaller` installs that release in place on Windows and macOS when the About page's Update button is clicked: download, GitHub SHA-256 check, unpack with the system's `tar.exe` or `pkgutil`, then `swapFiles(...)` (renames only, with rollback; pure C++, unit-tested), because a loaded DLL can be renamed but not overwritten. It loads at the next OBS start, which also deletes the old files (`removeLeftovers()`). Linux shows a command to copy, and any other installation a download link. Released versions rely on the release file names, the packages' folder layout and `buildspec.json`'s OBS version, so don't change those. Details in `docs/architecture/utilities.md`.
 
 ## Configuration and persistence
 - Buffer length config key: `RecRBTime`.
@@ -113,7 +114,7 @@ User-facing descriptions of the interfaces below live in `site/src/content/pages
 - On Windows and macOS, dependencies (OBS source, prebuilt obs-deps with FFmpeg, Qt6) are auto-downloaded into `.deps/` at configure time, and OBS (libobs + obs-frontend-api) is built from source during configure.
 - On Linux, as in the template, nothing is downloaded: the build uses system packages, OBS Studio from `ppa:obsproject/obs-studio` (its libobs and obs-frontend-api CMake packages), Qt6, FFmpeg and libcurl, which `.github/scripts/utils.zsh/setup_ubuntu` installs with apt. `buildspec.json` has no Linux hashes, and the plugin is built against whatever OBS version the PPA carries. The `.deb` requires that OBS's major.minor version or later, and configure warns when the OBS is not in `buildspec.json`'s `dependencies.obs-studio.linuxSupported` list, because `ClipWriter` mirrors that version's `ffmpeg-mux`.
 - FFmpeg (avformat, avcodec, avutil) comes from the prebuilt obs-deps archive on Windows and macOS, and from Ubuntu's own packages on Linux (FFmpeg 6.1 on 24.04 and 8.0 on 26.04, the build OBS from the PPA links).
-- libcurl (update check) is the macOS SDK's on macOS, obs-deps' on Windows and the system's on Linux, the same library OBS links.
+- libcurl (update check and download) is the macOS SDK's on macOS, obs-deps' on Windows and the system's on Linux, the same library OBS links.
 - CMake modules live in `cmake/common/` (cross-platform), `cmake/windows/` (MSVC-specific), `cmake/macos/` (Xcode/macOS-specific) and `cmake/linux/` (GCC flags, install rules, CPack; copied from the template).
 - Windows DLL embeds VERSIONINFO via `cmake/windows/resources/resource.rc.in`.
 - macOS builds produce a `.plugin` bundle; packaging uses `pkgbuild`/`productbuild` to produce a `.pkg` installer.
@@ -166,7 +167,7 @@ npm run build       # Static output in site/dist/
 
 ## Not present
 - No custom OBS sources, filters, or outputs are registered. The only external API the plugin registers is the optional obs-websocket vendor request above; without obs-websocket it logs a warning and the dock still works. The plugin uses OBS frontend replay buffer APIs to save, and connects directly to the replay buffer output's `saved` signal and `get_last_replay` proc to learn when and where each file was written. In-memory clips also register a packet callback on that output (`obs_output_add_packet_callback`, OBS 31+).
-- No background network access. The only request the plugin makes is the About page's update check, when the user clicks it; `site/src/content/pages/privacy.md` says so.
+- No background network access. The plugin's only requests are the About page's update check and update download, each when the user clicks its button; `site/src/content/pages/privacy.md` says so.
 
 ## Commits and pull requests
 - Don't credit an AI agent in git: no agent `Co-Authored-By` or session-link lines in commit messages, and no "Generated with" line or session link in pull request descriptions. `.claude/settings.json` turns these off for Claude Code (`attribution`), but project cloud threads may not read that file, so follow this rule there too.

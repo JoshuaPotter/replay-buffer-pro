@@ -17,11 +17,32 @@ This document covers shared utilities used across the plugin.
 - Used for save button labels and hotkey descriptions.
 
 ## Update check
-- `UpdateChecker` (`src/utils/update-checker.*`) fetches `https://api.github.com/repos/JoshuaPotter/replay-buffer-pro/releases/latest` with libcurl on a worker thread, reads `tag_name`, and compares it with `PLUGIN_VERSION`. It runs only when `check()` is called (the About page's button) and emits `finished(...)` on the owner's thread.
+- `UpdateChecker` (`src/utils/update-checker.*`) fetches `https://api.github.com/repos/JoshuaPotter/replay-buffer-pro/releases/latest` on a worker thread, reads `tag_name`, and compares it with `PLUGIN_VERSION`. It runs only when `check()` is called (the About page's button) and emits `finished(...)` on the owner's thread.
 - `compareVersions(...)` (`src/utils/version-compare.*`) compares dotted versions part by part, ignoring a leading `v`. It is pure C++ with unit tests in `tests/version-compare-test.cpp`. A build newer than the latest release counts as up to date.
+- When there is an update, `Installation::detect()` (`src/utils/update-package.*`) works out how the plugin was installed from the path OBS loaded it from, and `UpdatePackage::find(...)` picks that installation's file from the release's `assets` by the end of its name. A file without GitHub's `sha256` digest is never used.
+- For in-place updates it also reads the release's OBS version from `buildspec.json` at its tag (`raw.githubusercontent.com`). OBS refuses a plugin built for a later major.minor version, so such a release is reported as needing that OBS and not installed.
 - Destroying the checker (closing the window) aborts a request in flight through curl's progress callback and joins the thread, so the module never unloads with the worker still running.
 - Logged `UPDATE CHECK: current=... latest=... update=yes|no`, or `UPDATE CHECK: failed reason=...`.
-- libcurl is the one OBS itself links: the system library on macOS, the obs-deps build on Windows. OBS ships Qt Network but no Qt TLS backend, so `QNetworkAccessManager` can't make HTTPS requests inside OBS.
+- `httpGet(...)` (`src/utils/http-get.*`) makes the requests, HTTPS only, redirects included. libcurl is the one OBS itself links: the system library on macOS, the obs-deps build on Windows. OBS ships Qt Network but no Qt TLS backend, so `QNetworkAccessManager` can't make HTTPS requests inside OBS.
+
+## Update install
+`UpdateInstaller` (`src/utils/update-installer.*`) installs an update on a worker thread, only when `install(...)` is called:
+1. Downloads the package and compares it with GitHub's SHA-256. This catches a damaged or swapped file. It doesn't protect against someone who controls the GitHub repository.
+2. Unpacks it into a temporary folder in the plugin's config folder, with the system's own `tar.exe` (Windows) or `pkgutil --expand-full` (macOS). Neither needs admin rights.
+3. Puts the new files in place with `swapFiles(...)` (`src/utils/file-swap.*`), which only renames. Windows doesn't let a loaded DLL be overwritten or deleted, but lets it be renamed. On Windows each file is staged beside its target as `.rbp-new` and the current one becomes `.rbp-old`, the DLL last. On macOS the whole bundle is swapped, and the old one moves to `replaced.plugin` in the config folder.
+4. If any rename fails, the ones already made are undone. `swapFiles(...)` is pure C++ with unit tests in `tests/file-swap-test.cpp`.
+
+The new version loads when OBS restarts; the plugin never closes OBS. `pendingVersion()` remembers it until then. `removeLeftovers()` runs when the plugin loads and deletes the old files. Destroying the installer cancels anything before the swap.
+
+| Installation | Found by | Update |
+| --- | --- | --- |
+| Windows plugin folder | `replay-buffer-pro/bin/64bit/replay-buffer-pro.dll` | In place, from the `-windows-x64.zip` |
+| macOS bundle | `replay-buffer-pro.plugin/Contents/MacOS/` | In place, from the `-macos-universal.pkg` |
+| Ubuntu `.deb` | `/usr/lib/` on Ubuntu | A `wget` and `apt install` command to copy |
+| Flatpak | `/.flatpak-info` | A `curl` and `flatpak install` command to copy |
+| Anything else, or a symlinked plugin folder | | A link to the release page |
+
+Released plugins depend on the names of the release files, `dependencies.obs-studio.version` in `buildspec.json`, and the folder layout inside the packages. Changing any of them breaks updating from the versions already out.
 
 ## Status bar messages
 - `StatusReporter::showMessage(text, timeoutMs)` posts transient text to the OBS main window status bar.
