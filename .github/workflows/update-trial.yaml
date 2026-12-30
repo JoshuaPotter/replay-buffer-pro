@@ -1,0 +1,28 @@
+name: Update trial
+on:
+  push:
+    branches: [chore/update-trial]
+permissions:
+  contents: read
+jobs:
+  swap:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($v in '1.12.0','1.13.0') { gh release download $v -p '*windows-x64.zip' -O "$v.zip"; Expand-Archive "$v.zip" $v }
+          curl.exe -fsSLo obs.exe https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe
+          Start-Process .\obs.exe -ArgumentList '/S' -Wait
+          exit 0
+      - name: Swap in running OBS
+        run: python .github/scripts/swap.py
+      - name: Swap as a standard user
+        if: always()
+        run: .github/scripts/standard-user.ps1
