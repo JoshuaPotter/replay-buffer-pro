@@ -72,7 +72,7 @@ endif()
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${AVFORMAT_INCLUDE_DIR})
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ${AVFORMAT_LIBRARY} ${AVCODEC_LIBRARY} ${AVUTIL_LIBRARY})
 
-# libcurl for the About page's update check (OBS links and ships it too)
+# libcurl for the About page's updates (OBS links and ships it too)
 find_package(CURL REQUIRED)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE CURL::libcurl)
 
@@ -93,6 +93,10 @@ target_sources(
     src/utils/duration-parse.hpp
     src/utils/filename-format.cpp
     src/utils/filename-format.hpp
+    src/utils/file-swap.cpp
+    src/utils/file-swap.hpp
+    src/utils/http-get.cpp
+    src/utils/http-get.hpp
     src/utils/video-trimmer.cpp
     src/utils/video-trimmer.hpp
     src/utils/clip-writer.cpp
@@ -103,6 +107,10 @@ target_sources(
     src/utils/status-reporter.hpp
     src/utils/update-checker.cpp
     src/utils/update-checker.hpp
+    src/utils/update-installer.cpp
+    src/utils/update-installer.hpp
+    src/utils/update-package.cpp
+    src/utils/update-package.hpp
     src/utils/version-compare.cpp
     src/utils/version-compare.hpp
     src/utils/logger.hpp
@@ -151,6 +159,10 @@ if(ENABLE_TESTS)
   add_executable(filename-format-test tests/filename-format-test.cpp src/utils/filename-format.cpp)
   target_include_directories(filename-format-test PRIVATE src)
   add_test(NAME filename-format COMMAND filename-format-test)
+
+  add_executable(file-swap-test tests/file-swap-test.cpp src/utils/file-swap.cpp)
+  target_include_directories(file-swap-test PRIVATE src)
+  add_test(NAME file-swap COMMAND file-swap-test)
 
   add_executable(packet-window-test tests/packet-window-test.cpp)
   target_include_directories(packet-window-test PRIVATE src)

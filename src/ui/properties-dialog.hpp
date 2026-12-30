@@ -25,6 +25,7 @@
 #include "config/config.hpp"
 #include "managers/plugin-properties.hpp"
 #include "utils/update-checker.hpp"
+#include "utils/update-installer.hpp"
 
 class QLabel;
 class QLineEdit;
@@ -142,16 +143,24 @@ namespace ReplayBufferPro
     FilenamesPage *filenamesPage;
     InstantReplayPage *instantReplayPage;
     ClipTarget appliedClipTarget; ///< As the page shows it: a source found by name has another UUID stored
-    QPushButton *checkUpdatesButton;
+    QPushButton *updateButton; ///< Checks for updates, then installs the one it found
     QLabel *updateStatusLabel;
+    QWidget *updateCommandRow; ///< Linux: the command that updates the plugin, shown once there is one
+    QLineEdit *updateCommandInput;
     UpdateChecker *updateChecker;
+    UpdateInstaller *updateInstaller;
+    UpdateChecker::Result availableUpdate; ///< What the button installs, while its package is valid
 
     QWidget *createSaveButtonsPage(const std::vector<SaveButton> &buttons,
                                    const std::vector<obs_key_combination_t> &hotkeys, QWidget *parent);
     QWidget *createAboutPage(QWidget *parent);
     void showButtonRows(int count);
+    QWidget *createUpdateCommandRow(QWidget *parent);
     void checkForUpdates();
+    void installUpdate();
     void showUpdateResult(const UpdateChecker::Result &result);
+    void showInstallResult(const QString &error);
+    void showUpdateStatus(const QString &text, const QString &richSuffix = {});
 
     /**
      * @brief Whether the window holds anything that isn't stored yet
