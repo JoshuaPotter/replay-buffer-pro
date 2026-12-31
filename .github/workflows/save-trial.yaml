@@ -8,6 +8,7 @@ env:
   OLD: 949dd01
 jobs:
   windows:
+    if: false # passed in run 52895724361
     runs-on: windows-2022
     timeout-minutes: 50
     defaults:
@@ -76,7 +77,15 @@ jobs:
           gh release download 33.0.3 -R obsproject/obs-studio -p '*acOS-Apple.dmg' -O obs.dmg
           hdiutil attach -quiet -nobrowse -mountpoint /tmp/obsdmg obs.dmg
           cp -R /tmp/obsdmg/OBS.app /Applications/
+          # savetest looks for OBS's libraries in ../Frameworks; the ad-hoc signature lets it load ones signed by OBS
+          ln -s /Applications/OBS.app/Contents/Frameworks ../Frameworks
+          codesign -f -s - savetest-old savetest-new
           otool -L savetest-new
+          set -eo pipefail
+          ./savetest-old fuzz 1 | tail -1
+          ./savetest-new fuzz 1 | tail -1
           brew install -q ffmpeg > /dev/null
           pip3 install -q --break-system-packages websocket-client
       - run: python3 .github/scripts/savetrial.py
+        env:
+          CONFIGS: "mkv:obs mp4:obs fragmented_mp4:obs"
