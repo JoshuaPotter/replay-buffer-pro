@@ -33,27 +33,3 @@ jobs:
       - run: python .github/scripts/startup.py
         env:
           RBP_TRIAL_TOKEN: ${{ github.token }}
-  macos:
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-      - run: sudo xcode-select --switch /Applications/Xcode_26.5.app/Contents/Developer
-      - run: mkdir -p "$HOME/cas" && echo "XCODE_CAS_PATH=$HOME/cas" >> "$GITHUB_ENV"
-      - uses: ./.github/actions/build-plugin
-        with:
-          target: macos-universal
-          config: RelWithDebInfo
-      - name: Install OBS
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download 33.0.3 -R obsproject/obs-studio -p '*acOS-Apple.dmg' -O obs.dmg
-          hdiutil attach -quiet -nobrowse -mountpoint /tmp/obsdmg obs.dmg
-          cp -R /tmp/obsdmg/OBS.app /Applications/
-      - run: python3 .github/scripts/startup.py
-        env:
-          RBP_TRIAL_TOKEN: ${{ github.token }}

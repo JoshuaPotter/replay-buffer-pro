@@ -49,7 +49,11 @@ class Obs:
     def quit(self):
         if WIN:
             import win32gui, win32process # The main window only, so an open dialog stays open
-            win32gui.EnumWindows(lambda h, _: win32gui.IsWindowVisible(h) and win32process.GetWindowThreadProcessId(h)[1] == self.p.pid and win32gui.GetWindowText(h).startswith("OBS ") and win32gui.PostMessage(h, 16, 0, 0), None)
+            found = [] # A callback that returns False would stop the listing
+            win32gui.EnumWindows(lambda h, _: found.append(h), None)
+            for h in found:
+                if win32gui.IsWindowVisible(h) and win32process.GetWindowThreadProcessId(h)[1] == self.p.pid and win32gui.GetWindowText(h).startswith("OBS "):
+                    print("INFO closing", win32gui.GetWindowText(h)); win32gui.PostMessage(h, 16, 0, 0)
         else: subprocess.run(["osascript", "-e", 'tell application "OBS" to quit'], capture_output=True, timeout=20)
         try: code = self.p.wait(25)
         except subprocess.TimeoutExpired: self.p.kill(); self.p.wait(); code = "hang"
@@ -113,7 +117,7 @@ def _():
         import win32gui
         from pywinauto import Application
         o = Obs("show"); check("dialog shows", o.wait(SHOWN)); time.sleep(2)
-        w = Application(backend="uia").connect(handle=win32gui.FindWindow(None, "Replay Buffer Pro Update")).window(title="Replay Buffer Pro Update")
+        d = win32gui.FindWindow(None, "Replay Buffer Pro Update"); w = Application(backend="uia").connect(handle=d).window(handle=d)
         w.child_window(title="Update to 1.14.0", control_type="Button").click_input()
         ok = o.wait("TRIAL dialog says close")
     else:
