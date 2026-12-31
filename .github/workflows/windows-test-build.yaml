@@ -1,0 +1,36 @@
+# Temporary: a Windows zip of the in-app updater, labelled 1.12.0 so it finds 1.13.0. Never merge.
+name: Windows test build
+on:
+  push:
+    branches: [chore/windows-test-build]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: ./.github/actions/build-plugin
+        with:
+          target: x64
+          config: RelWithDebInfo
+      - uses: ./.github/actions/package-plugin
+        with:
+          target: x64
+          config: RelWithDebInfo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-build
+          path: release/*windows-x64*.zip
+      - run: |
+          Get-ChildItem release -Filter *.zip | ForEach-Object { "ZIPFILE $($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
+          $z = Get-ChildItem release -Filter *windows-x64.zip | Select-Object -First 1
+          $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($z.FullName))
+          for ($i = 0; $i -lt $b.Length; $i += 4000) { "ZIPB64 " + $b.Substring($i, [Math]::Min(4000, $b.Length - $i)) }
