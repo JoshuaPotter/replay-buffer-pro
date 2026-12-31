@@ -15,7 +15,7 @@ while time.time()<end:
     try:
         with Obs() as obs:
             if mode!="none": ui.show_dock(obs)
-            obs.add_color("Black",0xFF000000); obs.start_buffer(); time.sleep(5); obs.add_color("White",0xFFFFFFFF)
+            obs.add_color("Black",0xFF000000); obs.add_color("White",0xFFFFFFFF); time.sleep(1); continue
             for _ in range(2):
                 if mode=="none": obs.request("SaveReplayBuffer"); time.sleep(1.5)
                 else: print(obs.verdict_after(lambda: obs.save_clip(durationSeconds=3))[:30])

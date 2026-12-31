@@ -69,8 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         obs: ['33.0.1']
-        mode: [memory, obs, none]
-        copy: [1, 2, 3, 4, 5]
+        mode: [none, obs]
+        copy: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     runs-on: windows-2022
     timeout-minutes: 30
     defaults:

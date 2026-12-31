@@ -82,7 +82,7 @@ class Obs:
             self.log_path = wait_for("OBS's log", lambda: next(iter(set(logs.glob("*.txt")) - earlier), None))
             self.socket = wait_for("obs-websocket", self._connect, timeout=60)
             wait_for("OBS to finish loading", lambda: self.request("GetSceneList", check=False))
-            time.sleep(2)  # The main window settles
+            time.sleep(1)
         except BaseException:
             ui.screenshot("obs-did-not-start")
             self.kill()
@@ -160,8 +160,6 @@ class Obs:
         return next(handle for title, handle in machine.windows(self.process.pid).items() if title.startswith("OBS "))
 
     def quit(self):
-        self.request("StopReplayBuffer", check=False)
-        time.sleep(1)
         window = self.window()
         # OBS waits forever for a connection that is still open when it closes
         self.socket.close()
