@@ -69,7 +69,6 @@ namespace ReplayBufferPro
     status->setWordWrap(true);
     status->setOpenExternalLinks(true);
     updateButton = new QPushButton(this);
-    updateButton->setProperty("class", "button-primary");
     updateButton->setAutoDefault(false);
     connect(updateButton, &QPushButton::clicked, this, &NewVersionSection::updateClicked);
     progress = new QProgressBar(this);
@@ -126,13 +125,6 @@ namespace ReplayBufferPro
     auto *full = new QLabel(link(kChangelogUrl, "UpdatesFullChangelog"), content);
     full->setTextFormat(Qt::RichText);
     full->setOpenExternalLinks(true);
-    changesText = new QLabel(content);
-    changesText->setProperty("class", "text-muted"); // Below the headings, bold phrases included
-    changesText->setTextFormat(Qt::RichText);
-    changesText->setWordWrap(true);
-    changesText->setOpenExternalLinks(true);
-    changesText->setTextInteractionFlags(Qt::TextBrowserInteraction);
-
     auto *top = new QHBoxLayout();
     top->addWidget(heading, 1);
     top->addWidget(full);
@@ -141,7 +133,9 @@ namespace ReplayBufferPro
     layout->setSpacing(8);
     layout->addWidget(createDivider(content));
     layout->addLayout(top);
-    layout->addWidget(changesText);
+    changesList = new QVBoxLayout();
+    changesList->setSpacing(6);
+    layout->addLayout(changesList);
     content->hide();
     return content;
   }
@@ -160,22 +154,33 @@ namespace ReplayBufferPro
 
   void NewVersionSection::setChanges(const std::vector<ChangelogEntry> &entries)
   {
-    QStringList sections;
+    while (QLayoutItem *item = changesList->takeAt(0))
+    {
+      delete item->widget();
+      delete item;
+    }
     for (size_t i = 0; i < entries.size() && i < kMaxEntries; i++)
     {
-      const QString body = QString::fromStdString(entries[i].body);
-      if (entries.size() == 1)
+      if (entries.size() > 1) // A single one is already named above
       {
-        sections << body; // The title already names the version
-        continue;
+        const QString date = displayDate(entries[i].date);
+        const QString heading = QString::fromStdString(entries[i].version) + (date.isEmpty() ? "" : " · " + date);
+        if (i > 0)
+        {
+          changesList->addSpacing(12);
+        }
+        changesList->addWidget(new QLabel(heading, changes));
       }
-      const QString date = displayDate(entries[i].date);
-      sections << QString("**%1**%2").arg(QString::fromStdString(entries[i].version), date.isEmpty() ? "" : " · " + date)
-               << body;
+      auto *body = new QLabel(changes); // Not muted: that gray is hard to read in some OBS themes
+      body->setWordWrap(true);
+      body->setTextFormat(Qt::RichText);
+      body->setOpenExternalLinks(true);
+      body->setTextInteractionFlags(Qt::TextBrowserInteraction);
+      body->ensurePolished(); // For the theme's font
+      body->setText(toRichText(QString::fromStdString(entries[i].body), body->font()));
+      changesList->addWidget(body);
     }
-    changesText->ensurePolished(); // For the theme's font
-    changesText->setText(toRichText(sections.join("\n\n"), changesText->font()));
-    changes->setVisible(!sections.isEmpty());
+    changes->setVisible(!entries.empty());
   }
 
   void NewVersionSection::showAvailable(const UpdateChecker::Result &result)
