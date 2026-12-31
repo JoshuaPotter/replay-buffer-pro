@@ -172,7 +172,8 @@ namespace ReplayBufferPro
         }
         changesList->addWidget(new QLabel(heading, changes));
       }
-      QLabel *body = createMutedLabel({}, changes);
+      auto *body = new QLabel(changes); // Not muted: that gray is hard to read in some OBS themes
+      body->setWordWrap(true);
       body->setTextFormat(Qt::RichText);
       body->setOpenExternalLinks(true);
       body->setTextInteractionFlags(Qt::TextBrowserInteraction);
