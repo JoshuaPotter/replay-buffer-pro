@@ -22,7 +22,7 @@ class QMouseEvent;
 namespace ReplayBufferPro
 {
   /**
-   * @brief Read-only line edit that records the key or mouse button pressed in it
+   * @brief Line edit that records the key or mouse button pressed in it
    *
    * Keys are translated with obs_key_from_virtual_key(...) so the result
    * matches what OBS's Hotkeys page stores for the same press.
@@ -57,6 +57,7 @@ namespace ReplayBufferPro
     void keyPressEvent(QKeyEvent *event) override;
     void keyReleaseEvent(QKeyEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
 
   private:

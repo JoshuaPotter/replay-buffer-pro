@@ -15,7 +15,6 @@
 
 class QAbstractButton;
 class QHBoxLayout;
-class QPushButton;
 class QRadioButton;
 class QVBoxLayout;
 
@@ -46,6 +45,11 @@ namespace ReplayBufferPro
 
     void setThemeClass(const char *themeClass);
 
+    /**
+     * @brief Replaces the text, for a description that says what applies now
+     */
+    void setMessage(const QString &text, const char *themeClass = "text-muted");
+
   protected:
     bool event(QEvent *event) override;
 
@@ -56,7 +60,7 @@ namespace ReplayBufferPro
   /**
    * @brief Wrapping text in the theme's secondary color
    */
-  QLabel *createMutedLabel(const QString &text, QWidget *parent);
+  ThemedLabel *createMutedLabel(const QString &text, QWidget *parent);
 
   /**
    * @brief A setting's name in regular text, tied to its control for screen readers and shortcuts
@@ -69,6 +73,7 @@ namespace ReplayBufferPro
    */
   QHBoxLayout *createSettingRow(const char *nameKey, const char *descriptionKey, QWidget *input, QWidget *parent);
   QHBoxLayout *createSettingRow(const QString &name, const QString &description, QWidget *input, QWidget *parent);
+  QHBoxLayout *createSettingRow(const QString &name, QLabel *description, QWidget *input, QWidget *parent);
 
   /**
    * @brief A radio button that is visible in every OBS theme
@@ -79,51 +84,15 @@ namespace ReplayBufferPro
   QRadioButton *createRadioButton(const char *textKey, QWidget *parent);
 
   /**
-   * @brief A radio button or checkbox with its consequence on the line below
+   * @brief A radio button or checkbox with its consequence on the line below, and optionally its status below that
    */
-  QVBoxLayout *createOption(QAbstractButton *option, const char *descriptionKey, QWidget *parent);
+  QVBoxLayout *createOption(QAbstractButton *option, const char *descriptionKey, QWidget *parent,
+                            QLabel *status = nullptr);
 
   /**
-   * @brief A titled bullet list of what a choice involves
+   * @brief A titled list of what a choice involves
    */
   QWidget *createDetailList(const char *titleKey, std::initializer_list<const char *> itemKeys, QWidget *parent);
 
   QFrame *createDivider(QWidget *parent);
-
-  /**
-   * @brief A box that says what the current settings mean, with an optional button that acts on it
-   *
-   * Pages show one only while it applies, so the text that matters stands alone.
-   */
-  class Notice : public QFrame
-  {
-    Q_OBJECT
-
-  public:
-    enum class Tone
-    {
-      Info,
-      Success,
-      Warning
-    };
-
-    explicit Notice(QWidget *parent = nullptr);
-
-    /**
-     * @brief Replaces the text; an empty one hides the box
-     */
-    void setMessage(Tone tone, const QString &text);
-
-    /**
-     * @brief Adds the button, which emits actionClicked()
-     */
-    void setAction(const char *textKey);
-
-  signals:
-    void actionClicked();
-
-  private:
-    QLabel *label;
-    QPushButton *button;
-  };
 } // namespace ReplayBufferPro

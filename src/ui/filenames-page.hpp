@@ -18,14 +18,14 @@ class QPushButton;
 
 namespace ReplayBufferPro
 {
-  class Notice;
+  class ThemedLabel;
   struct ProgramInfo;
 
   /**
    * @brief Turns custom filenames on and edits their format, with a live preview
    *
    * The preview is built by the code that names clips, from what OBS shows
-   * now. Notices appear only while the format has something to warn about.
+   * now. The line under "Filename format" says when the format needs attention.
    */
   class FilenamesPage : public QWidget
   {
@@ -53,19 +53,17 @@ namespace ReplayBufferPro
 
   private:
     QCheckBox *enabledCheckBox;
-    QLabel *previewLabel;
-    Notice *issueNotice;
+    ThemedLabel *previewLabel;
     QWidget *editor; ///< Everything that only matters while custom filenames are on
+    ThemedLabel *formatNote; ///< What the format does, or what is wrong with it
     QLineEdit *formatInput;
     QPushButton *formatReset;
     QLineEdit *titleInput;
     QPushButton *titleReset;
     QLabel *titleNote;
-    Notice *otherToolsNotice;
 
     QWidget *createEditor(const std::string &filenameTemplate, const std::string &titleFallback);
     void insertToken(const QString &token);
-    void addTrimmedEnding();
     void refresh();
     void refreshIssue(const std::string &format, const std::string &fallback, const ProgramInfo &program);
   };
