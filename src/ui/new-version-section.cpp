@@ -64,7 +64,6 @@ namespace ReplayBufferPro
   NewVersionSection::NewVersionSection(QWidget *parent) : QWidget(parent)
   {
     title = new QLabel(this);
-    title->setProperty("class", "text-title"); // OBS theme class
     title->setWordWrap(true);
     status = new QLabel(this);
     status->setWordWrap(true);
@@ -124,11 +123,11 @@ namespace ReplayBufferPro
   {
     auto *content = new QWidget(this);
     auto *heading = new QLabel(moduleText("UpdatesWhatsNew"), content);
-    heading->setProperty("class", "text-bold");
     auto *full = new QLabel(link(kChangelogUrl, "UpdatesFullChangelog"), content);
     full->setTextFormat(Qt::RichText);
     full->setOpenExternalLinks(true);
     changesText = new QLabel(content);
+    changesText->setProperty("class", "text-muted"); // Below the headings, bold phrases included
     changesText->setTextFormat(Qt::RichText);
     changesText->setWordWrap(true);
     changesText->setOpenExternalLinks(true);
