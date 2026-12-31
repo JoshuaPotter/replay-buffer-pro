@@ -69,8 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         obs: ['33.0.1']
-        mode: [none, obs]
-        copy: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        mode: [alone-dock, plugin-nodock, plugin-dock, plugin-empty]
+        copy: [1, 2, 3, 4, 5]
     runs-on: windows-2022
     timeout-minutes: 30
     defaults:
@@ -112,7 +112,7 @@ jobs:
           # Test 🎬
           $env:NEW_PACKAGE = (Get-Item packages/new/*.zip).FullName
           $env:RELEASED_PACKAGE = (Get-Item packages/released/*.zip).FullName
-          python -u tests/obs/hunt.py ${{ matrix.mode }} 9
+          python -u tests/obs/hunt.py ${{ matrix.mode }} 18
 
       - name: Upload Screenshots and Logs 📡
         if: always()
