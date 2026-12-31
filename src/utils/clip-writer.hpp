@@ -108,7 +108,7 @@ public:
      * @param packets The clip's packets
      */
     static ClipWriteResult write(const std::string &path, const ClipStreams &streams,
-                                 const std::vector<encoder_packet> &packets);
+                                 const std::vector<const encoder_packet *> &packets);
 
     /**
      * @brief Builds the path OBS would give a replay saved now
