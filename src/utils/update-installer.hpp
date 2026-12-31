@@ -38,7 +38,7 @@ namespace ReplayBufferPro
     ~UpdateInstaller() override;
 
     /**
-     * @brief Starts installing; ignored while running or once an update waits for a restart
+     * @brief Starts installing; ignored while running. Finishes at once if an update already waits for a restart
      */
     void install(const QString &version, const UpdatePackage &package, const Installation &installation);
 

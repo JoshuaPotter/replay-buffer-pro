@@ -28,6 +28,7 @@
 // Local includes
 #include "utils/obs-utils.hpp"
 #include "plugin/plugin.hpp"
+#include "plugin/startup-update-check.hpp"
 #include "plugin/websocket-command.hpp"
 #include "managers/clip-loader.hpp"
 #include "config/config.hpp"
@@ -48,6 +49,7 @@ namespace ReplayBufferPro
 		settingsManager = new SettingsManager();
 		pluginProperties = new PluginProperties();
 		pluginProperties->load();
+		startupUpdateCheck = new StartupUpdateCheck(*pluginProperties, this);
 		replayManager->setInMemoryClips(pluginProperties->getInMemoryClips());
 		replayManager->setFilenameTemplate(
 			pluginProperties->getCustomFilenames() ? pluginProperties->getFilenameTemplate() : std::string(),
@@ -112,6 +114,7 @@ namespace ReplayBufferPro
 	Plugin::~Plugin()
 	{
 		unregisterSaveClipCommand();
+		startupUpdateCheck->stop(); // It uses pluginProperties, deleted below
 		// Stop the settings monitor timer first
 		if (settingsMonitorTimer) {
 			settingsMonitorTimer->stop();
@@ -154,8 +157,12 @@ namespace ReplayBufferPro
 
 		switch (event)
 		{
+		case OBS_FRONTEND_EVENT_FINISHED_LOADING:
+			plugin->startupUpdateCheck->start();
+			break;
 		case OBS_FRONTEND_EVENT_EXIT:
 			unregisterSaveClipCommand();
+			plugin->startupUpdateCheck->stop();
 			// Disconnect from the replay buffer output while the frontend API is
 			// still usable; OBS tears its callbacks down right after this event.
 			if (plugin->replayManager) {
@@ -269,6 +276,7 @@ namespace ReplayBufferPro
 		pluginProperties->setFilenameTemplate(dialog.filenameTemplate());
 		pluginProperties->setTitleFallback(dialog.titleFallback());
 		pluginProperties->setClipTarget(dialog.clipTarget());
+		pluginProperties->setCheckUpdatesAtStartup(dialog.checkUpdatesAtStartup());
 		replayManager->setInMemoryClips(dialog.inMemoryClips());
 		replayManager->setFilenameTemplate(dialog.customFilenames() ? dialog.filenameTemplate() : std::string(),
 			dialog.titleFallback());

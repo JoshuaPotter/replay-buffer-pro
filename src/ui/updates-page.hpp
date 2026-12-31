@@ -12,8 +12,8 @@
 
 // Local includes
 #include "utils/update-checker.hpp"
-#include "utils/update-installer.hpp"
 
+class QCheckBox;
 class QPushButton;
 
 namespace ReplayBufferPro
@@ -22,26 +22,29 @@ namespace ReplayBufferPro
   class NewVersionSection;
 
   /**
-   * @brief Checks for updates and installs them, only when asked
+   * @brief Checks for updates and installs them when asked, and holds the
+   *        option to check each time OBS starts
    */
   class UpdatesPage : public QWidget
   {
     Q_OBJECT
 
   public:
-    explicit UpdatesPage(QWidget *parent = nullptr);
+    explicit UpdatesPage(bool checkAtStartup, QWidget *parent = nullptr);
+
+    bool checkAtStartup() const;
+
+  signals:
+    void changed();
 
   private:
+    QCheckBox *startupInput;
     QPushButton *checkButton;
     ThemedLabel *checkStatus;      ///< Up to date, or why the check failed
     NewVersionSection *newVersion; ///< The new version, once there is one
     UpdateChecker *checker;
-    UpdateInstaller *installer;
-    UpdateChecker::Result available; ///< What the Update button installs
 
     void check();
     void showCheckResult(const UpdateChecker::Result &result);
-    void install();
-    void showInstallResult(const QString &error);
   };
 } // namespace ReplayBufferPro

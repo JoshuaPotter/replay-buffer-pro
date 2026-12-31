@@ -9,7 +9,15 @@ datePublished: "2026-10-22"
 
 ## What the plugin collects {#plugin}
 
-Nothing. The Replay Buffer Pro plugin runs inside OBS Studio on your computer. It sends no analytics, telemetry or crash reports. It uses the network only when you click a button on the **Updates** page of its properties window. **Check for updates** asks GitHub for the latest release and, if it is newer, what changed and which OBS version it needs. **Update** downloads that release from GitHub. GitHub receives your IP address and the plugin version, as with any request to it. Nothing is checked or downloaded in the background.
+Nothing. The Replay Buffer Pro plugin runs inside OBS Studio on your computer. It sends no analytics, telemetry or crash reports.
+
+The plugin uses the network only for updates, and only to reach GitHub:
+
+- **Check for updates**, a button on the **Updates** page of its properties window, asks GitHub for the latest release and, if it is newer, what changed and which OBS version it needs.
+- **Check for updates when OBS starts**, a checkbox on the same page, makes that same request once each time OBS starts. It is off unless you turn it on. Version 1.14.0 doesn't have it and never checks on its own.
+- **Update** downloads the new release. Nothing is downloaded or installed until you click it.
+
+GitHub receives your IP address and the plugin version, as with any request to it. With the checkbox off, the plugin goes online only when you click **Check for updates** or **Update**.
 
 ## What this website measures {#website}
 

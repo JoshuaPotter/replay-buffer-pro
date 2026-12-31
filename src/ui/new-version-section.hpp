@@ -13,7 +13,9 @@
 
 // Local includes
 #include "utils/update-checker.hpp"
+#include "utils/update-installer.hpp"
 
+class QFrame;
 class QLabel;
 class QLineEdit;
 class QProgressBar;
@@ -25,7 +27,8 @@ namespace ReplayBufferPro
   class ThemedLabel;
 
   /**
-   * @brief A new version: what changed, and the way this installation gets it
+   * @brief A new version: what changed, and the way this installation gets it.
+   *        Shared by the Updates page and the dialog shown after OBS starts
    *
    * That is an Update button, a command to copy (Linux) or a download link.
    */
@@ -37,18 +40,23 @@ namespace ReplayBufferPro
     explicit NewVersionSection(QWidget *parent = nullptr);
 
     void showAvailable(const UpdateChecker::Result &result);
-    void showProgress(int percent);
-    void showFailed(const QString &error);
     /**
      * @brief The new version is in place and OBS has to restart
      */
     void showInstalled(const QString &version);
+    /**
+     * @brief Drops the line above the section, for a window where nothing comes before it
+     */
+    void hideTopDivider();
 
   signals:
-    void updateClicked();
+    void installStarted();
+    void installFinished(bool installed);
 
   private:
-    QString version;
+    UpdateChecker::Result available; ///< What the Update button installs
+    UpdateInstaller *installer;
+    QFrame *topDivider;
     QLabel *title;
     ThemedLabel *status; ///< One line on what happens next
     QPushButton *updateButton;
@@ -63,5 +71,8 @@ namespace ReplayBufferPro
     QWidget *createChanges();
     void setStatus(const QString &text, const char *themeClass = "text-muted", const QString &link = {});
     void setChanges(const std::vector<ChangelogEntry> &entries);
+    void install();
+    void showProgress(int percent);
+    void showInstallResult(const QString &error);
   };
 } // namespace ReplayBufferPro

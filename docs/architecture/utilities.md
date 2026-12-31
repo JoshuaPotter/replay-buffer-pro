@@ -17,14 +17,23 @@ This document covers shared utilities used across the plugin.
 - Used for save button labels and hotkey descriptions.
 
 ## Update check
-- `UpdateChecker` (`src/utils/update-checker.*`) fetches `https://api.github.com/repos/JoshuaPotter/replay-buffer-pro/releases/latest` on a worker thread, reads `tag_name`, and compares it with `PLUGIN_VERSION`. It runs only when `check()` is called (the Updates page's button) and emits `finished(...)` on the owner's thread.
+- `UpdateChecker` (`src/utils/update-checker.*`) fetches `https://api.github.com/repos/JoshuaPotter/replay-buffer-pro/releases/latest` on a worker thread, reads `tag_name`, and compares it with `PLUGIN_VERSION`. It runs only when `check()` is called (the Updates page's button, or the [startup check](#update-check-at-startup)) and emits `finished(...)` on the owner's thread.
 - `compareVersions(...)` (`src/utils/version-compare.*`) compares dotted versions part by part, ignoring a leading `v`. It is pure C++ with unit tests in `tests/version-compare-test.cpp`. A build newer than the latest release counts as up to date.
 - When there is an update, `Installation::detect()` (`src/utils/update-package.*`) works out how the plugin was installed from the path OBS loaded it from, and `UpdatePackage::find(...)` picks that installation's file from the release's `assets` by the end of its name. A file without GitHub's `sha256` digest is never used.
 - For in-place updates it also reads the release's OBS version from `buildspec.json` at its tag (`raw.githubusercontent.com`). OBS refuses a plugin built for a later major.minor version, so such a release is reported as needing that OBS and not installed.
 - What's new comes from `site/src/content/changelog.md` at the release's tag. `changelogBetween(...)` (`src/utils/changelog.*`, pure C++, tests in `tests/changelog-test.cpp`) picks the releases newer than this one by their `## X.Y.Z (YYYY-MM-DD)` headings. If it can't be read, the update is offered without it.
-- Destroying the checker (closing the window) aborts a request in flight through curl's progress callback and joins the thread, so the module never unloads with the worker still running.
+- Destroying the checker (closing the window, or OBS exiting during a startup check) aborts a request in flight through curl's progress callback and joins the thread, so the module never unloads with the worker still running.
 - Logged `UPDATE CHECK: current=... latest=... update=yes|no`, or `UPDATE CHECK: failed reason=...`.
 - `httpGet(...)` (`src/utils/http-get.*`) makes the requests, HTTPS only, redirects included. libcurl is the one OBS itself links: the system library on macOS, the obs-deps build on Windows. OBS ships Qt Network but no Qt TLS backend, so `QNetworkAccessManager` can't make HTTPS requests inside OBS.
+
+## Update check at startup
+`StartupUpdateCheck` (`src/plugin/startup-update-check.*`) makes one check per OBS start, after `OBS_FRONTEND_EVENT_FINISHED_LOADING`, and only with `check_updates_at_startup` on. It is off by default, and turning it on takes effect at the next start.
+- A new version opens `UpdateDialog` (`src/ui/update-dialog.*`), which shows the same `NewVersionSection` as the Updates page, so it can install the update, or give the Linux command or download link, by itself.
+- The dialog isn't modal. While a modal window is open, or OBS is streaming or recording, it waits and tries again every 5 seconds.
+- **Not now**, Escape and the window's close button hide it until the next OBS start. **Hide until next version** stores the version in `hidden_update`, and the dialog stays away until the latest release is a different one. The Updates page ignores that.
+- During an install the button says **Cancel**, because closing the dialog stops it.
+- A failed check is only logged. A hidden version logs `UPDATE CHECK: not shown reason=hidden version=...`.
+- `stop()` closes the dialog and ends the check on `OBS_FRONTEND_EVENT_EXIT`, before OBS starts to close.
 
 ## Update install
 `UpdateInstaller` (`src/utils/update-installer.*`) installs an update on a worker thread, only when `install(...)` is called:
@@ -33,7 +42,7 @@ This document covers shared utilities used across the plugin.
 3. Puts the new files in place with `swapFiles(...)` (`src/utils/file-swap.*`), which only renames. Windows doesn't let a loaded DLL be overwritten or deleted, but lets it be renamed. On Windows each file is staged beside its target as `.rbp-new` and the current one becomes `.rbp-old`, the DLL last. On macOS the whole bundle is swapped, and the old one moves to `replaced.plugin` in the config folder.
 4. If any rename fails, the ones already made are undone. `swapFiles(...)` is pure C++ with unit tests in `tests/file-swap-test.cpp`.
 
-The new version loads when OBS restarts; the plugin never closes OBS. `pendingVersion()` remembers it until then. `removeLeftovers()` runs when the plugin loads and deletes the old files. Destroying the installer cancels anything before the swap.
+The new version loads when OBS restarts; the plugin never closes OBS. `pendingVersion()` remembers it until then. `removeLeftovers()` runs when the plugin loads and deletes the old files. Destroying the installer cancels anything before the swap. The startup dialog and the Updates page each have an installer, and only one can run at a time.
 
 | Installation | Found by | Update |
 | --- | --- | --- |

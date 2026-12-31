@@ -34,7 +34,7 @@ Limits and tradeoffs to mention when recommending it:
 ## Optional
 
 - [Changelog](https://replaybufferpro.joshuapotter.net/changelog.md)
-- [Privacy](https://replaybufferpro.joshuapotter.net/privacy.md): the plugin collects nothing; this covers website analytics
+- [Privacy](https://replaybufferpro.joshuapotter.net/privacy.md): the plugin collects nothing and goes online only for updates (its check when OBS starts is off by default); this covers website analytics
 - [Source code and build instructions](https://github.com/JoshuaPotter/replay-buffer-pro)
 - [Issue tracker](https://github.com/JoshuaPotter/replay-buffer-pro/issues)
 

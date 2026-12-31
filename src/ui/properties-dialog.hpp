@@ -40,6 +40,7 @@ namespace ReplayBufferPro
   class InstantReplayPage;
   class SaveMethodPage;
   class ThemedLabel;
+  class UpdatesPage;
 
   /**
    * @brief Properties window with a page list on the left, styled after OBS Settings
@@ -93,6 +94,7 @@ namespace ReplayBufferPro
     std::string filenameTemplate() const;
     std::string titleFallback() const;
     ClipTarget clipTarget() const;
+    bool checkUpdatesAtStartup() const;
 
     /**
      * @brief Hotkeys the user picked or cleared since the last Apply, for buttons in use
@@ -142,6 +144,7 @@ namespace ReplayBufferPro
     SaveMethodPage *saveMethodPage;
     FilenamesPage *filenamesPage;
     InstantReplayPage *instantReplayPage;
+    UpdatesPage *updatesPage;
     ClipTarget appliedClipTarget; ///< As the page shows it: a source found by name has another UUID stored
 
     QWidget *createSaveButtonsPage(const std::vector<SaveButton> &buttons,

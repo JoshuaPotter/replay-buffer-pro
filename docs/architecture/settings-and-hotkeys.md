@@ -29,7 +29,7 @@ This document describes how replay buffer length settings are stored, how save b
 
 ## Plugin properties
 ### Responsibilities
-- `PluginProperties` loads and saves everything the properties window edits, globally (module config path): the save buttons (1 to 12, each a duration and an optional label), the in-memory clips toggle, custom filenames, and the window's size.
+- `PluginProperties` loads and saves everything the properties window edits, globally (module config path): the save buttons (1 to 12, each a duration and an optional label), the in-memory clips toggle, custom filenames, the startup update check, and the window's size.
 - Normalize values to stay within valid bounds.
 
 ### Persistence
@@ -39,6 +39,7 @@ This document describes how replay buffer length settings are stored, how save b
 - Schema version 2 stores a version, a `save_buttons` array of `{seconds, label}` (its length is the button count), and the `in_memory_clips` boolean ("Straight from memory (experimental)" on the Save Method page; off, meaning "Through OBS", when missing). Version 1 files (six buttons, no labels) load unchanged.
 - `clip_source_uuid` and `clip_source_name` name the media source finished clips load into (`ClipTarget`); both are absent while the option is off.
 - `custom_filenames` (the "Custom filenames" checkbox on the Filenames page; off when missing), `filename_template` and `title_fallback` (what `%TITLE` becomes when there is no window title) hold the custom clip names. The format is kept while the toggle is off; `Plugin` then gives `ReplayBufferManager` an empty format, which means the `_trimmed` names. A missing or empty format loads as `Config::DEFAULT_FILENAME_TEMPLATE`, and a missing or empty fallback as `Config::DEFAULT_TITLE_FALLBACK`.
+- `check_updates_at_startup` (the "Check for updates when OBS starts" checkbox on the Updates page; off when missing) and `hidden_update`, the version the startup dialog stays hidden for (absent until the user hides one).
 - Invalid or missing data falls back to default durations.
 
 ## Hotkeys

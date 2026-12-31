@@ -41,6 +41,7 @@ namespace ReplayBufferPro
     constexpr const char *kMacBackupName = "replaced.plugin";
 
     std::mutex pendingMutex;
+    std::mutex installMutex; // Held while files are downloaded and swapped
     QString pending; ///< Written by the worker, so closing the window at that moment doesn't lose it
 
     std::filesystem::path toPath(const QString &path) { return std::filesystem::path(path.toStdU16String()); }
@@ -174,7 +175,7 @@ namespace ReplayBufferPro
   void UpdateInstaller::install(const QString &version, const UpdatePackage &package,
                                 const Installation &installation)
   {
-    if (running || !pendingVersion().isEmpty() || !package.isValid() || !installation.updatesInPlace())
+    if (running || !package.isValid() || !installation.updatesInPlace())
     {
       return;
     }
@@ -186,8 +187,15 @@ namespace ReplayBufferPro
     running = true;
     cancelled = false;
     worker = std::thread([this, version, package, installation]() {
-      const QString error = run(package, installation);
-      if (error.isEmpty())
+      // The startup dialog and the Updates page can both be open
+      std::unique_lock<std::mutex> lone(installMutex, std::try_to_lock);
+      const bool inPlace = lone.owns_lock() && !pendingVersion().isEmpty();
+      const QString error = inPlace ? QString() : lone.owns_lock() ? run(package, installation) : "already updating";
+      if (inPlace)
+      {
+        Logger::info("UPDATE: already installed, loads when OBS restarts");
+      }
+      else if (error.isEmpty())
       {
         Logger::info("UPDATE: installed version=%s, loads when OBS restarts", version.toUtf8().constData());
         std::lock_guard<std::mutex> lock(pendingMutex);

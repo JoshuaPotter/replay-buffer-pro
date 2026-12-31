@@ -90,7 +90,9 @@ namespace ReplayBufferPro
     addPage("PropertiesPageInstantReplay", [&](QWidget *parent) {
       return instantReplayPage = new InstantReplayPage(properties.getClipTarget(), parent);
     });
-    addPage("PropertiesPageUpdates", [&](QWidget *parent) { return new UpdatesPage(parent); });
+    addPage("PropertiesPageUpdates", [&](QWidget *parent) {
+      return updatesPage = new UpdatesPage(properties.getCheckUpdatesAtStartup(), parent);
+    });
     addPage("PropertiesPageAbout", [&](QWidget *parent) { return new AboutPage(parent); });
     appliedClipTarget = instantReplayPage->clipTarget();
 
@@ -113,6 +115,7 @@ namespace ReplayBufferPro
     connect(saveMethodPage, &SaveMethodPage::changed, this, &PropertiesDialog::updateApplyButton);
     connect(filenamesPage, &FilenamesPage::changed, this, &PropertiesDialog::updateApplyButton);
     connect(instantReplayPage, &InstantReplayPage::changed, this, &PropertiesDialog::updateApplyButton);
+    connect(updatesPage, &UpdatesPage::changed, this, &PropertiesDialog::updateApplyButton);
     connect(buttonCountInput, QOverload<int>::of(&QSpinBox::valueChanged), this, &PropertiesDialog::updateApplyButton);
     for (const ButtonRow &row : buttonRows)
     {
@@ -326,6 +329,7 @@ namespace ReplayBufferPro
   std::string PropertiesDialog::filenameTemplate() const { return filenamesPage->filenameTemplate(); }
   std::string PropertiesDialog::titleFallback() const { return filenamesPage->titleFallback(); }
   ClipTarget PropertiesDialog::clipTarget() const { return instantReplayPage->clipTarget(); }
+  bool PropertiesDialog::checkUpdatesAtStartup() const { return updatesPage->checkAtStartup(); }
 
   std::vector<size_t> PropertiesDialog::changedHotkeys() const
   {
@@ -357,7 +361,8 @@ namespace ReplayBufferPro
     return !sameButtons || !changedHotkeys().empty() || inMemoryClips() != properties.getInMemoryClips() ||
            customFilenames() != properties.getCustomFilenames() ||
            filenameTemplate() != properties.getFilenameTemplate() ||
-           titleFallback() != properties.getTitleFallback() || clipTarget().uuid != appliedClipTarget.uuid;
+           titleFallback() != properties.getTitleFallback() || clipTarget().uuid != appliedClipTarget.uuid ||
+           checkUpdatesAtStartup() != properties.getCheckUpdatesAtStartup();
   }
 
   void PropertiesDialog::updateApplyButton()

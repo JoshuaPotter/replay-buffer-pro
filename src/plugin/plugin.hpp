@@ -37,6 +37,8 @@
 
 namespace ReplayBufferPro
 {
+  class StartupUpdateCheck;
+
   /**
    * @brief Main plugin class providing enhanced replay buffer controls
    *
@@ -126,6 +128,7 @@ namespace ReplayBufferPro
     PluginProperties *pluginProperties; ///< Properties window values (properties.json)
     ReplayBufferManager *replayManager; ///< Replay buffer manager
     HotkeyManager *hotkeyManager;       ///< Hotkey manager
+    StartupUpdateCheck *startupUpdateCheck; ///< Opt-in update check once OBS has loaded
     QTimer *settingsMonitorTimer;       ///< Timer for monitoring OBS settings changes
     int lastKnownBufferLength;          ///< Last known buffer length from OBS settings
 
