@@ -24,7 +24,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download 1.13.0 -p '*windows-x64.zip' -O n.zip; Expand-Archive n.zip 1.13.0
+          gh release download 1.14.0 -p '*windows-x64.zip' -O n.zip; Expand-Archive n.zip 1.14.0
           curl.exe -fsSLo obs.exe https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe
           Start-Process .\obs.exe -ArgumentList '/S' -Wait
           pip install -q pywinauto pillow

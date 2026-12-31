@@ -1,4 +1,4 @@
-"""Updates a 1.12.0-labelled build of the branch to the released 1.13.0, inside real OBS, on Windows or macOS."""
+"""Updates a 1.12.0-labelled build of the branch to the released 1.14.0, inside real OBS, on Windows or macOS."""
 import base64, glob, io, os, shutil, stat, subprocess, sys, time, traceback
 sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
 WIN = os.name == "nt"
@@ -118,7 +118,7 @@ def _():
         d = [h for h in windows() if win32gui.GetWindowText(h) == title][0]
         find("Updates", "ListItem").click_input(); time.sleep(.5)
         find("Check for updates", "Button").click_input(); o.wait("update=yes"); time.sleep(2); print("STATUS", status()); shot("available")
-        find("Update to 1.13.0", "Button").click_input(); ok = o.wait("UPDATE: installed"); time.sleep(1); print("STATUS", status()); shot("installed")
+        find("Update to 1.14.0", "Button").click_input(); ok = o.wait("UPDATE: installed"); time.sleep(1); print("STATUS", status()); shot("installed")
         check("clicking Update installs it", ok and any("Restart OBS" in s for s in status()))
         find("Cancel", "Button").click_input(); time.sleep(1)
         ui(main).set_focus(); find("Tools", "MenuItem").click_input(); time.sleep(.7); find(title, "MenuItem").click_input(); time.sleep(1.5)
@@ -127,15 +127,15 @@ def _():
         check("reopened window still says to restart", any("Restart OBS" in s for s in status()) and not find("Check for updates", "Button").is_enabled())
         find("Cancel", "Button").click_input(); time.sleep(1)
     else:
-        o = Obs("ok"); check("update installs", o.wait("TRIAL done") and 'error="" pending=1.13.0' in o.text())
+        o = Obs("ok"); check("update installs", o.wait("TRIAL done") and 'error="" pending=1.14.0' in o.text())
     check("OBS keeps running", o.p.poll() is None); time.sleep(2)
     print("TREE", tree(), os.listdir(PLUGINS), os.listdir(CFG))
     check("new library in place", data(BIN) != built)
-    if WIN: check("identical to the released file", data(BIN) == data("1.13.0/replay-buffer-pro/bin/64bit/replay-buffer-pro.dll"))
+    if WIN: check("identical to the released file", data(BIN) == data("1.14.0/replay-buffer-pro/bin/64bit/replay-buffer-pro.dll"))
     else:
         print(subprocess.run(["codesign", "-dv", "--verbose=2", PLUG], capture_output=True, text=True).stderr)
         print(subprocess.run(["xattr", "-lr", PLUG], capture_output=True, text=True).stdout[:500])
-        v = subprocess.run(["defaults", "read", PLUG + "/Contents/Info", "CFBundleShortVersionString"], capture_output=True, text=True).stdout.strip(); check("bundle says 1.13.0", v == "1.13.0", v)
+        v = subprocess.run(["defaults", "read", PLUG + "/Contents/Info", "CFBundleShortVersionString"], capture_output=True, text=True).stdout.strip(); check("bundle says 1.14.0", v == "1.14.0", v)
     check("exits cleanly after the swap", o.quit() == 0)
 
 @step("control: exit with the window left open, no update")
@@ -153,13 +153,13 @@ def _():
 
 @step("restart")
 def _():
-    o = Obs(); check("the released 1.13.0 loads in OBS", o.loaded and data(BIN) != built); o.quit()
+    o = Obs(); check("the released 1.14.0 loads in OBS", o.loaded and data(BIN) != built); o.quit()
 
 @step("leftovers")
 def _():
     left = [f for f in tree() if ".rbp-" in f] + [f for f in os.listdir(CFG) if f in ("replaced.plugin",) or f.startswith("update-")]
     print("INFO left behind", left); check("the old version was kept until a restart", bool(left))
-    # 1.13.0 has no updater to clean up after itself, so put the branch's build back without clearing the folder
+    # 1.14.0 has no updater to clean up after itself, so put the branch's build back without clearing the folder
     if WIN: shutil.copyfile(os.path.join(BUILT, "bin/64bit/replay-buffer-pro.dll"), BIN)
     else: install()
     os.makedirs(CFG + "/update-abandoned", exist_ok=True)
