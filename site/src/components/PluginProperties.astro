@@ -6,13 +6,14 @@ import ExternalLink from './ui/ExternalLink.astro';
 import ChevronDown from '../icons/chevron-down.svg';
 import Close from '../icons/close.svg';
 import { saveButtonSlots, DEFAULT_BUTTON_COUNT, MAX_BUFFER_LENGTH, MAX_LABEL_LENGTH, MEDIA_SOURCES, messages } from '../data/demo';
-import { ISSUES_URL, VERSION } from '../data/site';
+import { ISSUES_URL, REPO_URL, VERSION } from '../data/site';
 
 const pages = [
   { id: 'buttons', name: 'Save Buttons' },
   { id: 'method', name: 'Save Method' },
   { id: 'filenames', name: 'Filenames' },
   { id: 'replay', name: 'Instant Replay' },
+  { id: 'updates', name: 'Updates' },
   { id: 'about', name: 'About' },
 ];
 
@@ -183,20 +184,49 @@ const tokens = [
       </div>
     </div>
 
-    <div class="page" role="tabpanel" id="demo-page-about" aria-labelledby="demo-tab-about" hidden>
-      <p class="about-title">Replay Buffer Pro</p>
-      <p>Version {VERSION}</p>
-      <div class="update">
-        <button type="button" class="push" data-check>Check for updates</button>
-        <span role="status" data-update-status></span>
+    <div class="page" role="tabpanel" id="demo-page-updates" aria-labelledby="demo-tab-updates" hidden>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Version {VERSION}</p>
+          <p class="note" id="demo-check-note">Nothing is checked or downloaded until you click.</p>
+        </div>
+        <button type="button" class="push" aria-describedby="demo-check-note" data-check>{messages.check}</button>
       </div>
-      <ul class="links">
-        <li><a href="usage/">Usage guide</a></li>
-        <li><a href="changelog/">Changelog</a></li>
-        <li><a href="./">Website</a></li>
-        <li><ExternalLink href={ISSUES_URL}>Report an issue</ExternalLink></li>
-      </ul>
-      <p class="note">When reporting a problem, attach your OBS log (Help → Log Files → Upload Current Log File) and quote the TRIM VERDICT line for the save.</p>
+      <div role="status"><div class="notice is-good" data-update-notice hidden><span data-notice-text></span></div></div>
+    </div>
+
+    <div class="page about" role="tabpanel" id="demo-page-about" aria-labelledby="demo-tab-about" hidden>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Replay Buffer Pro</p>
+          <p class="note">Version {VERSION}</p>
+        </div>
+        <a class="push" href="./">Website</a>
+      </div>
+      <hr>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Need help?</p>
+          <p class="note">Setup, hotkeys, output files and custom filenames.</p>
+        </div>
+        <a class="push" href="usage/">Usage guide</a>
+      </div>
+      <hr>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Found a problem?</p>
+          <p class="note">Attach your OBS log (Help → Log Files → Upload Current Log File) and quote the TRIM VERDICT line for the save.</p>
+        </div>
+        <ExternalLink class="push" href={ISSUES_URL}>Report an issue</ExternalLink>
+      </div>
+      <hr>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Enjoying Replay Buffer Pro?</p>
+          <p class="note">A star helps other people find it.</p>
+        </div>
+        <ExternalLink class="push" href={REPO_URL}>Star on GitHub</ExternalLink>
+      </div>
     </div>
   </div>
 
@@ -332,7 +362,7 @@ const tokens = [
   hr + .details { margin-top: 0; }
   .details ul, .details ol { display: grid; gap: .375rem; margin: .375rem 0 0; padding-left: 1.125rem; }
   /* OBS's text-large, about 15% over the rest */
-  .preview, .about-title { font-size: .9375rem; }
+  .preview { font-size: .9375rem; }
   .preview { overflow-wrap: anywhere; }
   .editor { margin-top: .875rem; }
   .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
@@ -436,16 +466,22 @@ const tokens = [
   .field-duration { position: relative; }
   .full-input { display: flex; gap: .5rem; flex-shrink: 0; }
   .full-input input[type='text'] { width: 12.5rem; }
-  .update { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0 1rem; }
   .push[aria-disabled='true'] { color: var(--obs-text-disabled); cursor: default; }
-  .links { margin: 0 0 1rem; padding: 0; list-style: none; }
-  .links :global(a) {
-    display: inline-block;
-    min-height: 1.5rem;
-    color: var(--obs-link);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+  .setting-row > .push { flex-shrink: 0; }
+  .about :global(a.push) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 8rem;
+    min-height: 1.75rem;
+    padding: 0 .875rem;
+    border: 1px solid var(--obs-line);
+    border-radius: var(--obs-radius);
+    background: var(--obs-key);
+    color: var(--obs-text);
   }
+  .about :global(a.push:hover) { background: var(--obs-key-hover); }
   .sr-only {
     position: absolute;
     width: 1px;

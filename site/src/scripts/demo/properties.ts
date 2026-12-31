@@ -52,7 +52,7 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all<HTMLElement>('[role="tabpanel"]');
   const checkButton = one<HTMLButtonElement>('[data-check]');
-  const updateStatus = one<HTMLElement>('[data-update-status]');
+  const updateNotice = one<HTMLElement>('[data-update-notice]');
   const hero = dialog.closest<HTMLElement>('.hero') ?? document.body;
 
   let draftHotkeys: (Combo | null)[] = [];
@@ -161,7 +161,8 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
     refresh();
     clearTimeout(checkTimer);
     checkButton.removeAttribute('aria-disabled');
-    updateStatus.textContent = '';
+    checkButton.textContent = messages.check;
+    showNotice(updateNotice, '');
     selectTab(0);
     pages.forEach((page) => (page.scrollTop = 0));
   }
@@ -294,10 +295,12 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   checkButton.addEventListener('click', () => {
     if (checkButton.hasAttribute('aria-disabled')) return;
     checkButton.setAttribute('aria-disabled', 'true');
-    updateStatus.textContent = messages.checking;
+    checkButton.textContent = messages.checking;
+    showNotice(updateNotice, '');
     checkTimer = window.setTimeout(() => {
       checkButton.removeAttribute('aria-disabled');
-      updateStatus.textContent = messages.upToDate;
+      checkButton.textContent = messages.check;
+      showNotice(updateNotice, messages.upToDate);
     }, CHECK_MS);
   });
 

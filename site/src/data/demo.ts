@@ -54,6 +54,7 @@ export const messages = {
   wrongCase: (token: string) => `Tokens are case-sensitive. Write ${token} in capitals.`,
   defaultTitle: 'What %TITLE says when there is no window title, such as with a display capture.',
   defaultTitleUnused: 'Not used, because the format has no %TITLE.',
+  check: 'Check for updates',
   checking: 'Checking…',
   upToDate: 'You have the latest version.',
 };
