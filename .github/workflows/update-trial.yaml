@@ -31,6 +31,8 @@ jobs:
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
           exit 0
       - run: python .github/scripts/update.py
+        env:
+          RBP_TRIAL_TOKEN: ${{ github.token }}
   macos:
     runs-on: macos-26
     timeout-minutes: 40
@@ -53,3 +55,5 @@ jobs:
           hdiutil attach -quiet -nobrowse -mountpoint /tmp/obsdmg obs.dmg
           cp -R /tmp/obsdmg/OBS.app /Applications/
       - run: python3 .github/scripts/update.py
+        env:
+          RBP_TRIAL_TOKEN: ${{ github.token }}
