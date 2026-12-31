@@ -197,9 +197,9 @@ namespace ReplayBufferPro
     // Sized to its digits so it doesn't stretch across the page on Windows and Linux
     buttonCountInput->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
+    buttonCountNote = createMutedLabel(moduleText("PropertiesButtonCountNote"), page);
     QHBoxLayout *countLayout =
-      createSettingRow("PropertiesButtonCount", "PropertiesButtonCountNote", buttonCountInput, page);
-    removedButtonsNote = createMutedLabel(moduleText("PropertiesRemovedButtonsNote"), page);
+      createSettingRow(moduleText("PropertiesButtonCount"), buttonCountNote, buttonCountInput, page);
 
     auto *grid = new QGridLayout();
     grid->setColumnStretch(2, 1);
@@ -279,7 +279,6 @@ namespace ReplayBufferPro
 
     auto *layout = new QVBoxLayout(page);
     layout->addLayout(countLayout);
-    layout->addWidget(removedButtonsNote);
     layout->addSpacing(4);
     layout->addWidget(createDivider(page));
     layout->addSpacing(4);
@@ -305,7 +304,9 @@ namespace ReplayBufferPro
       hotkeyInputs[i]->setVisible(visible);
       row.clear->setVisible(visible);
     }
-    removedButtonsNote->setVisible(count < static_cast<int>(properties.getButtons().size()));
+    const bool removed = count < static_cast<int>(properties.getButtons().size());
+    buttonCountNote->setText(moduleText(removed ? "PropertiesRemovedButtonsNote" : "PropertiesButtonCountNote"));
+    buttonCountInput->setAccessibleDescription(buttonCountNote->text());
   }
 
   std::vector<SaveButton> PropertiesDialog::buttons() const

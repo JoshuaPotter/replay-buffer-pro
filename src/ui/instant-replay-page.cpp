@@ -24,14 +24,13 @@ namespace ReplayBufferPro
     targetInput->setFixedWidth(220);
     fillTargets(clipTarget);
 
-    missingNotice = new Notice(this);
+    targetNote = createMutedLabel(moduleText("ClipTargetNote"), this);
     setupSteps = createSetupSteps();
     details = createDetailList("ClipTargetGoodToKnow",
                                {"ClipTargetReplaces", "ClipTargetOverwrites", "ClipTargetFullBuffer"}, this);
 
     auto *layout = new QVBoxLayout(this);
-    layout->addLayout(createSettingRow("ClipTarget", "ClipTargetNote", targetInput, this));
-    layout->addWidget(missingNotice);
+    layout->addLayout(createSettingRow(moduleText("ClipTarget"), targetNote, targetInput, this));
     layout->addSpacing(4);
     layout->addWidget(createDivider(this));
     layout->addSpacing(4);
@@ -119,8 +118,14 @@ namespace ReplayBufferPro
     targetInput->setEnabled(current != State::NoSources);
     setupSteps->setVisible(!chosen);
     details->setVisible(chosen);
-    missingNotice->setMessage(Notice::Tone::Warning, current == State::Missing
-                                                       ? moduleText("ClipTargetMissing").arg(targetInput->currentText())
-                                                       : QString());
+    if (current == State::Missing)
+    {
+      targetNote->setMessage(moduleText("ClipTargetMissing").arg(targetInput->currentText()), "text-warning");
+    }
+    else
+    {
+      targetNote->setMessage(moduleText("ClipTargetNote"));
+    }
+    targetInput->setAccessibleDescription(targetNote->text());
   }
 } // namespace ReplayBufferPro

@@ -6,13 +6,14 @@ import ExternalLink from './ui/ExternalLink.astro';
 import ChevronDown from '../icons/chevron-down.svg';
 import Close from '../icons/close.svg';
 import { saveButtonSlots, DEFAULT_BUTTON_COUNT, MAX_BUFFER_LENGTH, MAX_LABEL_LENGTH, MEDIA_SOURCES, messages } from '../data/demo';
-import { ISSUES_URL, VERSION } from '../data/site';
+import { ISSUES_URL, REPO_URL, VERSION } from '../data/site';
 
 const pages = [
   { id: 'buttons', name: 'Save Buttons' },
   { id: 'method', name: 'Save Method' },
   { id: 'filenames', name: 'Filenames' },
   { id: 'replay', name: 'Instant Replay' },
+  { id: 'updates', name: 'Updates' },
   { id: 'about', name: 'About' },
 ];
 
@@ -43,11 +44,10 @@ const tokens = [
       <div class="setting-row">
         <div class="setting-text">
           <label for="demo-count">Number of buttons</label>
-          <p class="note" id="demo-count-note">1 to 12, shown 3 per row in the dock.</p>
+          <p class="note" id="demo-count-note" role="status" data-count-note>{messages.buttonCount}</p>
         </div>
         <SpinBox id="demo-count" value={DEFAULT_BUTTON_COUNT} min={1} max={saveButtonSlots.length} stepName="number of buttons" data-count aria-describedby="demo-count-note" />
       </div>
-      <p class="note" role="status"><span data-removed-note hidden>Removed buttons keep their hotkeys if you add them back.</span></p>
       <hr>
 
       <div class="grid">
@@ -98,10 +98,11 @@ const tokens = [
         <div class="option">
           <label><input type="radio" name="demo-method" aria-describedby="demo-memory-note" data-memory>Straight from memory (experimental)</label>
           <p class="note" id="demo-memory-note">Writes only your clip, which saves a lot of disk writing with a long buffer.</p>
+          <p class="note is-good" role="status" data-memory-status></p>
         </div>
       </div>
-      <div role="status"><div class="notice is-good" data-memory-notice hidden><span data-notice-text></span></div></div>
       <div class="details" data-memory-details hidden>
+        <hr>
         <p>Good to know</p>
         <ul class="note">
           <li>If a clip fails to save, there is no full-length file to fall back on.</li>
@@ -117,15 +118,17 @@ const tokens = [
         <p class="note" id="demo-custom-note">Name clips your own way instead of adding _trimmed to OBS's name.</p>
       </div>
       <hr>
-      <p class="note">A clip saved now would be named</p>
-      <p class="preview" data-preview></p>
+      <p>A clip saved now would be named</p>
+      <p class="note preview" data-preview></p>
       <div class="editor" data-editor hidden>
+        <hr>
         <div class="field-head">
           <label for="demo-template">Filename format</label>
           <a href="custom-filenames/#tokens">All tokens</a>
+          <p class="note" id="demo-template-note" role="status" data-template-note>{messages.filenameFormat}</p>
         </div>
         <div class="format-row">
-          <input type="text" id="demo-template" autocomplete="off" spellcheck="false" data-template>
+          <input type="text" id="demo-template" aria-describedby="demo-template-note" autocomplete="off" spellcheck="false" data-template>
           <button type="button" class="push" aria-label="Reset filename format" data-template-reset>Reset</button>
         </div>
         <div class="tokens" role="group" aria-label="Insert a token">
@@ -134,18 +137,14 @@ const tokens = [
             <button type="button" class="push" title={`${text}\n${tip}`} data-token={text}>{name}</button>
           ))}
         </div>
-        <div role="status"><div class="notice is-warning" data-case-notice hidden><span data-notice-text></span></div></div>
-        <div class="field-head stacked">
+        <hr>
+        <div class="field-head">
           <label for="demo-fallback">Default title</label>
           <p class="note" id="demo-fallback-note" data-fallback-note>{messages.defaultTitle}</p>
         </div>
         <div class="format-row">
           <input type="text" id="demo-fallback" aria-describedby="demo-fallback-note" autocomplete="off" spellcheck="false" data-fallback>
           <button type="button" class="push" aria-label="Reset default title" data-fallback-reset>Reset</button>
-        </div>
-        <div class="notice" data-trimmed-notice>
-          <span>Tools that look for _trimmed files won't find these clips. If yours accepts any name before it, add it to the format.</span>
-          <button type="button" class="push" data-add-trimmed>Add _trimmed</button>
         </div>
       </div>
     </div>
@@ -183,20 +182,48 @@ const tokens = [
       </div>
     </div>
 
-    <div class="page" role="tabpanel" id="demo-page-about" aria-labelledby="demo-tab-about" hidden>
-      <p class="about-title">Replay Buffer Pro</p>
-      <p>Version {VERSION}</p>
-      <div class="update">
-        <button type="button" class="push" data-check>Check for updates</button>
-        <span role="status" data-update-status></span>
+    <div class="page" role="tabpanel" id="demo-page-updates" aria-labelledby="demo-tab-updates" hidden>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Version {VERSION}</p>
+          <p class="note" id="demo-check-note" role="status" data-check-note>{messages.checkNote}</p>
+        </div>
+        <button type="button" class="push" aria-describedby="demo-check-note" data-check>{messages.check}</button>
       </div>
-      <ul class="links">
-        <li><a href="usage/">Usage guide</a></li>
-        <li><a href="changelog/">Changelog</a></li>
-        <li><a href="./">Website</a></li>
-        <li><ExternalLink href={ISSUES_URL}>Report an issue</ExternalLink></li>
-      </ul>
-      <p class="note">When reporting a problem, attach your OBS log (Help → Log Files → Upload Current Log File) and quote the TRIM VERDICT line for the save.</p>
+    </div>
+
+    <div class="page about" role="tabpanel" id="demo-page-about" aria-labelledby="demo-tab-about" hidden>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Replay Buffer Pro</p>
+          <p class="note">Version {VERSION}</p>
+        </div>
+        <a class="push" href="./">Website</a>
+      </div>
+      <hr>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Need help?</p>
+          <p class="note">Setup, hotkeys, output files and custom filenames.</p>
+        </div>
+        <a class="push" href="usage/">Usage guide</a>
+      </div>
+      <hr>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Found a problem?</p>
+          <p class="note">Attach your OBS log (Help → Log Files → Upload Current Log File) and quote the TRIM VERDICT line for the save.</p>
+        </div>
+        <ExternalLink class="push" href={ISSUES_URL}>Report an issue</ExternalLink>
+      </div>
+      <hr>
+      <div class="setting-row">
+        <div class="setting-text">
+          <p>Enjoying Replay Buffer Pro?</p>
+          <p class="note">A star helps other people find it.</p>
+        </div>
+        <ExternalLink class="push" href={REPO_URL}>Star on GitHub</ExternalLink>
+      </div>
     </div>
   </div>
 
@@ -312,32 +339,14 @@ const tokens = [
   .option { display: grid; gap: .125rem; }
   .option label { display: flex; align-items: center; gap: .5rem; width: fit-content; min-height: 1.5rem; cursor: pointer; }
   .option .note { padding-left: 1.375rem; } /* under the option's text */
-  .notice {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    margin-top: .875rem;
-    padding: .625rem .75rem;
-    border: 1px solid var(--obs-line);
-    border-radius: var(--obs-radius);
-    background: var(--obs-field);
-    text-wrap: pretty;
-  }
-  .notice[hidden] { display: none; }
-  .notice .push { flex-shrink: 0; }
-  .notice.is-good { color: var(--obs-good); }
-  .notice.is-warning { color: var(--amber); }
-  .details { margin-top: .875rem; }
-  hr + .details { margin-top: 0; }
-  .details ul, .details ol { display: grid; gap: .375rem; margin: .375rem 0 0; padding-left: 1.125rem; }
-  /* OBS's text-large, about 15% over the rest */
-  .preview, .about-title { font-size: .9375rem; }
-  .preview { overflow-wrap: anywhere; }
-  .editor { margin-top: .875rem; }
-  .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; }
-  .field-head.stacked { display: grid; gap: .125rem; margin-top: .875rem; }
-  .field-head a { display: inline-block; min-height: 1.5rem; color: var(--obs-link); text-decoration: underline; text-underline-offset: 2px; }
+  .note.is-good { color: var(--obs-good); }
+  .note.is-warning { color: var(--amber); }
+  .details ul, .details ol { display: grid; gap: .375rem; margin: .375rem 0 0; padding: 0; list-style: none; }
+  .details ol { padding-left: 1.125rem; list-style: decimal; }
+  .preview { margin-top: .125rem; overflow-wrap: anywhere; }
+  .field-head { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .125rem 1rem; margin-bottom: .375rem; }
+  .field-head .note { grid-column: 1 / -1; }
+  .field-head a { color: var(--obs-link); text-decoration: underline; text-underline-offset: 2px; }
   .format-row { display: flex; gap: .5rem; }
   .format-row input { flex: 1; }
   .tokens { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; margin-top: .5rem; }
@@ -436,16 +445,22 @@ const tokens = [
   .field-duration { position: relative; }
   .full-input { display: flex; gap: .5rem; flex-shrink: 0; }
   .full-input input[type='text'] { width: 12.5rem; }
-  .update { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0 1rem; }
   .push[aria-disabled='true'] { color: var(--obs-text-disabled); cursor: default; }
-  .links { margin: 0 0 1rem; padding: 0; list-style: none; }
-  .links :global(a) {
-    display: inline-block;
-    min-height: 1.5rem;
-    color: var(--obs-link);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+  .setting-row > .push { flex-shrink: 0; }
+  .about :global(a.push) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 8rem;
+    min-height: 1.75rem;
+    padding: 0 .875rem;
+    border: 1px solid var(--obs-line);
+    border-radius: var(--obs-radius);
+    background: var(--obs-key);
+    color: var(--obs-text);
   }
+  .about :global(a.push:hover) { background: var(--obs-key-hover); }
   .sr-only {
     position: absolute;
     width: 1px;

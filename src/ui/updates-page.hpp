@@ -18,7 +18,7 @@ class QPushButton;
 
 namespace ReplayBufferPro
 {
-  class Notice;
+  class ThemedLabel;
   class NewVersionSection;
 
   /**
@@ -33,7 +33,7 @@ namespace ReplayBufferPro
 
   private:
     QPushButton *checkButton;
-    Notice *checkNotice;           ///< Up to date, or why the check failed
+    ThemedLabel *checkStatus;      ///< Up to date, or why the check failed
     NewVersionSection *newVersion; ///< The new version, once there is one
     UpdateChecker *checker;
     UpdateInstaller *installer;

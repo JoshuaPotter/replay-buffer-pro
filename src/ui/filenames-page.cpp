@@ -60,15 +60,12 @@ namespace ReplayBufferPro
     enabledCheckBox = new QCheckBox(moduleText("CustomFilenames"), this);
     enabledCheckBox->setChecked(customFilenames);
 
-    previewLabel = new QLabel(this);
-    previewLabel->setTextFormat(Qt::PlainText); // A window title can look like markup
-    previewLabel->setWordWrap(true);
+    previewLabel = createMutedLabel({}, this);
     previewLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    previewLabel->setProperty("class", "text-large"); // OBS theme class
 
     auto *preview = new QVBoxLayout();
     preview->setSpacing(2);
-    preview->addWidget(createMutedLabel(moduleText("FilenamePreview"), this));
+    preview->addWidget(new QLabel(moduleText("FilenamePreview"), this));
     preview->addWidget(previewLabel);
 
     editor = createEditor(filenameTemplate, titleFallback);
@@ -89,7 +86,6 @@ namespace ReplayBufferPro
     connect(enabledCheckBox, &QCheckBox::toggled, this, onEdit);
     connect(formatInput, &QLineEdit::textChanged, this, onEdit);
     connect(titleInput, &QLineEdit::textChanged, this, onEdit);
-    connect(otherToolsNotice, &Notice::actionClicked, this, &FilenamesPage::addTrimmedEnding);
     refresh();
   }
 
@@ -106,6 +102,11 @@ namespace ReplayBufferPro
     auto *formatHeader = new QHBoxLayout();
     formatHeader->addWidget(createSettingName("FilenameFormat", formatInput, content), 1);
     formatHeader->addWidget(allTokens);
+    formatNote = createMutedLabel({}, content);
+    auto *formatText = new QVBoxLayout();
+    formatText->setSpacing(2);
+    formatText->addLayout(formatHeader);
+    formatText->addWidget(formatNote);
 
     struct Token
     {
@@ -140,8 +141,6 @@ namespace ReplayBufferPro
     }
     tokenRow->addStretch();
 
-    issueNotice = new Notice(content);
-
     titleInput = new QLineEdit(QString::fromStdString(titleFallback), content);
     titleReset = new QPushButton(moduleText("PropertiesReset"), content);
     titleNote = createMutedLabel(QString(), content);
@@ -150,20 +149,18 @@ namespace ReplayBufferPro
     titleText->addWidget(createSettingName("TitleFallback", titleInput, content));
     titleText->addWidget(titleNote);
 
-    otherToolsNotice = new Notice(content);
-    otherToolsNotice->setAction("FilenameAddTrimmed");
-
     auto *layout = new QVBoxLayout(content);
-    layout->setContentsMargins(0, 8, 0, 0);
-    layout->addLayout(formatHeader);
+    layout->setContentsMargins(0, 4, 0, 0);
+    layout->addWidget(createDivider(content));
+    layout->addSpacing(4);
+    layout->addLayout(formatText);
     layout->addLayout(createFormatRow(formatInput, formatReset, Config::DEFAULT_FILENAME_TEMPLATE));
     layout->addLayout(tokenRow);
-    layout->addWidget(issueNotice); // Below the field, so it doesn't move while the user types
-    layout->addSpacing(8);
+    layout->addSpacing(4);
+    layout->addWidget(createDivider(content));
+    layout->addSpacing(4);
     layout->addLayout(titleText);
     layout->addLayout(createFormatRow(titleInput, titleReset, Config::DEFAULT_TITLE_FALLBACK));
-    layout->addSpacing(8);
-    layout->addWidget(otherToolsNotice);
     return content;
   }
 
@@ -186,11 +183,6 @@ namespace ReplayBufferPro
   {
     formatInput->insert(token); // At the cursor, or over the selection
     formatInput->setFocus();
-  }
-
-  void FilenamesPage::addTrimmedEnding()
-  {
-    formatInput->setText(QString::fromStdString(filenameTemplate()).trimmed() + Config::TRIM_OUTPUT_SUFFIX);
   }
 
   void FilenamesPage::refresh()
@@ -218,10 +210,6 @@ namespace ReplayBufferPro
     titleNote->setText(moduleText(!titleUsed    ? "TitleFallbackUnused"
                                   : isWindows() ? "TitleFallbackNoteWindows"
                                                 : "TitleFallbackNoteOther"));
-
-    const bool endsTrimmed = QString::fromStdString(format).trimmed().endsWith(Config::TRIM_OUTPUT_SUFFIX);
-    otherToolsNotice->setMessage(Notice::Tone::Info,
-                                 endsTrimmed ? QString() : moduleText("FilenameOtherTools"));
   }
 
   void FilenamesPage::refreshIssue(const std::string &format, const std::string &fallback,
@@ -234,21 +222,22 @@ namespace ReplayBufferPro
     switch (issue.kind)
     {
     case FilenameIssue::Kind::None:
-      issueNotice->setMessage(Notice::Tone::Info, QString());
+      formatNote->setMessage(moduleText("FilenameFormatNote"));
       break;
     case FilenameIssue::Kind::WrongCase:
-      issueNotice->setMessage(Notice::Tone::Warning, moduleText("FilenameWrongCase").arg(token));
+      formatNote->setMessage(moduleText("FilenameWrongCase").arg(token), "text-warning");
       break;
     case FilenameIssue::Kind::Unknown:
       if (token == "%EXECUTABLE" && !isWindows())
       {
-        issueNotice->setMessage(Notice::Tone::Warning, moduleText("FilenameWindowsOnly").arg(token));
+        formatNote->setMessage(moduleText("FilenameWindowsOnly").arg(token), "text-warning");
       }
       else
       {
-        issueNotice->setMessage(Notice::Tone::Info, moduleText("FilenameNothingCaptured").arg(token));
+        formatNote->setMessage(moduleText("FilenameNothingCaptured").arg(token));
       }
       break;
     }
+    formatInput->setAccessibleDescription(formatNote->text());
   }
 } // namespace ReplayBufferPro

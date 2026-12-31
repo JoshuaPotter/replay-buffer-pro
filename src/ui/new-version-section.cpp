@@ -28,33 +28,92 @@ namespace ReplayBufferPro
     constexpr const char *kLatestReleaseUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest";
     constexpr const char *kChangelogUrl = "https://replaybufferpro.joshuapotter.net/changelog/";
     constexpr int kListIndent = 16;
+    constexpr int kChangeSpacing = 10;
+    constexpr int kVersionWidth = 112;
     constexpr size_t kMaxEntries = 5; // The full changelog is a link away
 
     QString displayDate(const std::string &isoDate)
     {
       const QDate date = QDate::fromString(QString::fromStdString(isoDate), Qt::ISODate);
-      return date.isValid() ? QLocale().toString(date, "d MMMM yyyy") : QString();
+      return date.isValid() ? QLocale().toString(date, "d MMM yyyy") : QString();
     }
 
     /**
-     * @brief Renders the changelog's Markdown with lists close to the edge, which a label can't do itself
+     * @brief Length of the bold name that opens a changelog bullet ("**Name.** What it does"), or 0
      */
-    QString toRichText(const QString &markdown, const QFont &font)
+    int nameLength(const QTextBlock &block)
+    {
+      int length = 0;
+      int end = 0; // Of the last bold part
+      for (auto it = block.begin(); !it.atEnd(); ++it)
+      {
+        const QTextCharFormat format = it.fragment().charFormat();
+        const bool bold = format.fontWeight() >= QFont::Bold;
+        if (!bold && !format.fontFixedPitch()) // Code inside a name isn't bold
+        {
+          break;
+        }
+        length += it.fragment().length();
+        end = bold ? length : end;
+      }
+      return block.text().left(end).endsWith('.') && end < block.length() - 1 ? end : 0;
+    }
+
+    /**
+     * @brief Puts a change's name on its own line in the heading color, over what it does
+     */
+    void splitName(const QTextBlock &block, int length, const QColor &nameColor)
+    {
+      QTextCursor cursor(block);
+      cursor.setPosition(block.position() + length - 1);
+      cursor.setPosition(block.position() + length + 1, QTextCursor::KeepAnchor); // The period and the space after it
+      cursor.insertText(QString(QChar::LineSeparator));
+
+      cursor.setPosition(block.position());
+      cursor.setPosition(block.position() + length - 1, QTextCursor::KeepAnchor);
+      QTextCharFormat name;
+      name.setForeground(nameColor);
+      name.setFontWeight(QFont::Normal);
+      cursor.mergeCharFormat(name);
+    }
+
+    /**
+     * @brief Renders a changelog entry's Markdown: named changes like the settings rows, other bullets as a list
+     */
+    QString toRichText(const QString &markdown, const QFont &font, const QColor &nameColor)
     {
       QTextDocument document;
       document.setDefaultFont(font);
       document.setMarkdown(markdown);
+      if (document.begin().next().textList())
+      {
+        QTextCursor summary(document.begin()); // Says the same as the changes below it
+        summary.movePosition(QTextCursor::NextBlock, QTextCursor::KeepAnchor);
+        summary.removeSelectedText();
+      }
       for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
       {
-        if (QTextList *list = block.textList())
+        QTextList *list = block.textList();
+        if (!list)
         {
-          QTextListFormat listFormat = list->format();
-          listFormat.setIndent(0);
-          list->setFormat(listFormat);
-          QTextBlockFormat blockFormat = block.blockFormat();
-          blockFormat.setLeftMargin(kListIndent);
-          QTextCursor(block).setBlockFormat(blockFormat);
+          continue;
         }
+        QTextListFormat listFormat = list->format();
+        listFormat.setIndent(0);
+        list->setFormat(listFormat);
+        QTextBlockFormat blockFormat;
+        blockFormat.setTopMargin(block == document.begin() ? 0 : kChangeSpacing);
+        if (const int length = nameLength(block))
+        {
+          list->remove(block);
+          splitName(block, length, nameColor);
+        }
+        else
+        {
+          blockFormat.setObjectIndex(block.blockFormat().objectIndex()); // Stays in the list
+          blockFormat.setLeftMargin(kListIndent);
+        }
+        QTextCursor(block).setBlockFormat(blockFormat);
       }
       return document.toHtml();
     }
@@ -132,7 +191,7 @@ namespace ReplayBufferPro
     layout->addWidget(createDivider(content));
     layout->addLayout(top);
     changesList = new QVBoxLayout();
-    changesList->setSpacing(6);
+    changesList->setSpacing(12);
     layout->addLayout(changesList);
     content->hide();
     return content;
@@ -152,26 +211,33 @@ namespace ReplayBufferPro
       delete item->widget();
       delete item;
     }
+    const QColor headingColor = window()->palette().color(QPalette::WindowText);
     for (size_t i = 0; i < entries.size() && i < kMaxEntries; i++)
     {
-      if (entries.size() > 1) // A single one is already named above
+      auto *entry = new QWidget(changes);
+      auto *columns = new QHBoxLayout(entry);
+      columns->setContentsMargins(0, 0, 0, 0);
+      columns->setSpacing(0);
+      if (i > 0)
       {
-        const QString date = displayDate(entries[i].date);
-        const QString heading = QString::fromStdString(entries[i].version) + (date.isEmpty() ? "" : " · " + date);
-        if (i > 0)
-        {
-          changesList->addSpacing(12);
-        }
-        changesList->addWidget(new QLabel(heading, changes));
+        changesList->addWidget(createDivider(changes));
       }
-      auto *body = new QLabel(changes); // Not muted: that gray is hard to read in some OBS themes
-      body->setWordWrap(true);
+      auto *version = new QLabel(QString::fromStdString(entries[i].version), entry);
+      version->setFixedWidth(kVersionWidth);
+      auto *side = new QVBoxLayout();
+      side->setSpacing(2);
+      side->addWidget(version);
+      side->addWidget(createMutedLabel(displayDate(entries[i].date), entry));
+      side->addStretch();
+      columns->addLayout(side);
+      QLabel *body = createMutedLabel({}, entry);
       body->setTextFormat(Qt::RichText);
       body->setOpenExternalLinks(true);
       body->setTextInteractionFlags(Qt::TextBrowserInteraction);
       body->ensurePolished(); // For the theme's font
-      body->setText(toRichText(QString::fromStdString(entries[i].body), body->font()));
-      changesList->addWidget(body);
+      body->setText(toRichText(QString::fromStdString(entries[i].body), body->font(), headingColor));
+      columns->addWidget(body, 1, Qt::AlignTop);
+      changesList->addWidget(entry);
     }
     changes->setVisible(!entries.empty());
   }

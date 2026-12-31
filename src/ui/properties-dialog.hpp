@@ -39,6 +39,7 @@ namespace ReplayBufferPro
   class HotkeyEdit;
   class InstantReplayPage;
   class SaveMethodPage;
+  class ThemedLabel;
 
   /**
    * @brief Properties window with a page list on the left, styled after OBS Settings
@@ -135,7 +136,7 @@ namespace ReplayBufferPro
     QStackedWidget *pages;
     QPushButton *applyButton;
     QSpinBox *buttonCountInput;
-    QLabel *removedButtonsNote; ///< Shown once the user removes buttons
+    ThemedLabel *buttonCountNote; ///< Says removed buttons keep their hotkeys once there are any
     std::vector<ButtonRow> buttonRows;
     std::vector<HotkeyEdit *> hotkeyInputs; ///< One per slot, then Save Replay Buffer
     SaveMethodPage *saveMethodPage;

@@ -46,7 +46,10 @@ namespace ReplayBufferPro
 
   HotkeyEdit::HotkeyEdit(QWidget *parent) : QLineEdit(parent)
   {
-    setReadOnly(true);
+    // Not read-only, which OBS themes draw differently from other fields. Without
+    // a menu, drops or a middle-click paste, only a captured key can change the text.
+    setContextMenuPolicy(Qt::NoContextMenu);
+    setAcceptDrops(false);
     setAttribute(Qt::WA_InputMethodEnabled, false);
     setAttribute(Qt::WA_MacShowFocusRect, true);
     setPlaceholderText(obs_module_text("PropertiesHotkeyPlaceholder"));
@@ -132,6 +135,14 @@ namespace ReplayBufferPro
 
     newKey.modifiers = translateModifiers(event->modifiers());
     handleNewKey(newKey);
+  }
+
+  void HotkeyEdit::mouseReleaseEvent(QMouseEvent *event)
+  {
+    if (event->button() != Qt::MiddleButton) // Which pastes on Linux
+    {
+      QLineEdit::mouseReleaseEvent(event);
+    }
   }
 
   QVariant HotkeyEdit::inputMethodQuery(Qt::InputMethodQuery query) const

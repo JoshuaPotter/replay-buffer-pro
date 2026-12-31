@@ -50,10 +50,15 @@ export const DEMO_PROGRAM = {
 };
 
 export const messages = {
+  buttonCount: '1 to 12, shown 3 per row in the dock.',
+  removedButtons: 'Removed buttons keep their hotkeys if you add them back.',
+  filenameFormat: 'Tokens are filled in when you save a clip.',
+  checkNote: 'Nothing is checked or downloaded until you click.',
   memorySupported: 'Works with your current recording settings.',
   wrongCase: (token: string) => `Tokens are case-sensitive. Write ${token} in capitals.`,
   defaultTitle: 'What %TITLE says when there is no window title, such as with a display capture.',
   defaultTitleUnused: 'Not used, because the format has no %TITLE.',
+  check: 'Check for updates',
   checking: 'Checking…',
   upToDate: 'You have the latest version.',
 };

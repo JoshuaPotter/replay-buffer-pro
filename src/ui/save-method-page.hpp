@@ -12,12 +12,12 @@ class QRadioButton;
 
 namespace ReplayBufferPro
 {
-  class Notice;
+  class ThemedLabel;
 
   /**
    * @brief Chooses between saving through OBS and straight from memory
    *
-   * Its notice says what choosing memory means for the current recording
+   * A line under it says what choosing memory means for the current recording
    * settings, and is hidden while clips save through OBS.
    */
   class SaveMethodPage : public QWidget
@@ -35,7 +35,7 @@ namespace ReplayBufferPro
   private:
     QRadioButton *throughObsOption;
     QRadioButton *fromMemoryOption;
-    Notice *supportNotice;
+    ThemedLabel *supportStatus;
     QWidget *memoryDetails;
 
     void refresh();
