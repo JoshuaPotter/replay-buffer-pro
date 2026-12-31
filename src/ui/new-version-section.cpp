@@ -28,6 +28,7 @@ namespace ReplayBufferPro
     constexpr const char *kLatestReleaseUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest";
     constexpr const char *kChangelogUrl = "https://replaybufferpro.joshuapotter.net/changelog/";
     constexpr int kListIndent = 16;
+    constexpr int kChangeSpacing = 10;
     constexpr size_t kMaxEntries = 5; // The full changelog is a link away
 
     QString displayDate(const std::string &isoDate)
@@ -37,24 +38,75 @@ namespace ReplayBufferPro
     }
 
     /**
-     * @brief Renders the changelog's Markdown with lists close to the edge, which a label can't do itself
+     * @brief Length of the bold name that opens a changelog bullet ("**Name.** What it does"), or 0
      */
-    QString toRichText(const QString &markdown, const QFont &font)
+    int nameLength(const QTextBlock &block)
+    {
+      int length = 0;
+      int end = 0; // Of the last bold part
+      for (auto it = block.begin(); !it.atEnd(); ++it)
+      {
+        const QTextCharFormat format = it.fragment().charFormat();
+        const bool bold = format.fontWeight() >= QFont::Bold;
+        if (!bold && !format.fontFixedPitch()) // Code inside a name isn't bold
+        {
+          break;
+        }
+        length += it.fragment().length();
+        end = bold ? length : end;
+      }
+      return block.text().left(end).endsWith('.') && end < block.length() - 1 ? end : 0;
+    }
+
+    /**
+     * @brief Puts a change's name on its own line in the heading color, over what it does
+     */
+    void splitName(const QTextBlock &block, int length, const QColor &nameColor)
+    {
+      QTextCursor cursor(block);
+      cursor.setPosition(block.position() + length - 1);
+      cursor.setPosition(block.position() + length + 1, QTextCursor::KeepAnchor); // The period and the space after it
+      cursor.insertText(QString(QChar::LineSeparator));
+
+      cursor.setPosition(block.position());
+      cursor.setPosition(block.position() + length - 1, QTextCursor::KeepAnchor);
+      QTextCharFormat name;
+      name.setForeground(nameColor);
+      name.setFontWeight(QFont::Normal);
+      cursor.mergeCharFormat(name);
+    }
+
+    /**
+     * @brief Renders a changelog entry's Markdown: named changes like the settings rows, other bullets as a list
+     */
+    QString toRichText(const QString &markdown, const QFont &font, const QColor &nameColor)
     {
       QTextDocument document;
       document.setDefaultFont(font);
       document.setMarkdown(markdown);
       for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
       {
-        if (QTextList *list = block.textList())
+        QTextList *list = block.textList();
+        if (!list)
         {
-          QTextListFormat listFormat = list->format();
-          listFormat.setIndent(0);
-          list->setFormat(listFormat);
-          QTextBlockFormat blockFormat = block.blockFormat();
-          blockFormat.setLeftMargin(kListIndent);
-          QTextCursor(block).setBlockFormat(blockFormat);
+          continue;
         }
+        QTextListFormat listFormat = list->format();
+        listFormat.setIndent(0);
+        list->setFormat(listFormat);
+        QTextBlockFormat blockFormat = block.blockFormat();
+        if (const int length = nameLength(block))
+        {
+          list->remove(block);
+          splitName(block, length, nameColor);
+          blockFormat = QTextBlockFormat();
+          blockFormat.setTopMargin(kChangeSpacing);
+        }
+        else
+        {
+          blockFormat.setLeftMargin(kListIndent);
+        }
+        QTextCursor(block).setBlockFormat(blockFormat);
       }
       return document.toHtml();
     }
@@ -152,24 +204,28 @@ namespace ReplayBufferPro
       delete item->widget();
       delete item;
     }
+    const QColor headingColor = window()->palette().color(QPalette::WindowText);
     for (size_t i = 0; i < entries.size() && i < kMaxEntries; i++)
     {
       if (entries.size() > 1) // A single one is already named above
       {
         const QString date = displayDate(entries[i].date);
-        const QString heading = QString::fromStdString(entries[i].version) + (date.isEmpty() ? "" : " · " + date);
+        const QString version = QString::fromStdString(entries[i].version).toHtmlEscaped();
+        QLabel *heading = createMutedLabel(
+          QString("<b style=\"color: %1\">%2</b>&nbsp;&nbsp;%3").arg(headingColor.name(), version, date), changes);
+        heading->setTextFormat(Qt::RichText);
         if (i > 0)
         {
-          changesList->addSpacing(12);
+          changesList->addSpacing(16);
         }
-        changesList->addWidget(new QLabel(heading, changes));
+        changesList->addWidget(heading);
       }
       QLabel *body = createMutedLabel({}, changes);
       body->setTextFormat(Qt::RichText);
       body->setOpenExternalLinks(true);
       body->setTextInteractionFlags(Qt::TextBrowserInteraction);
       body->ensurePolished(); // For the theme's font
-      body->setText(toRichText(QString::fromStdString(entries[i].body), body->font()));
+      body->setText(toRichText(QString::fromStdString(entries[i].body), body->font(), headingColor));
       changesList->addWidget(body);
     }
     changes->setVisible(!entries.empty());
