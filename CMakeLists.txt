@@ -83,6 +83,8 @@ target_sources(
     src/main.cpp
     src/plugin/plugin.cpp
     src/plugin/plugin.hpp
+    src/plugin/startup-update-check.cpp
+    src/plugin/startup-update-check.hpp
     src/plugin/websocket-command.cpp
     src/plugin/websocket-command.hpp
     src/utils/obs-utils.cpp
@@ -126,6 +128,8 @@ target_sources(
     src/ui/new-version-section.hpp
     src/ui/updates-page.cpp
     src/ui/updates-page.hpp
+    src/ui/update-dialog.cpp
+    src/ui/update-dialog.hpp
     src/ui/setting-widgets.cpp
     src/ui/setting-widgets.hpp
     src/ui/save-method-page.cpp

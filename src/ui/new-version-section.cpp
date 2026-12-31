@@ -127,13 +127,17 @@ namespace ReplayBufferPro
     status->setOpenExternalLinks(true);
     updateButton = new QPushButton(this);
     updateButton->setAutoDefault(false);
-    connect(updateButton, &QPushButton::clicked, this, &NewVersionSection::updateClicked);
+    connect(updateButton, &QPushButton::clicked, this, &NewVersionSection::install);
     progress = new QProgressBar(this);
     progress->setTextVisible(false);
     progress->setFixedHeight(6);
     progress->hide();
     commandRow = createCommandRow();
     changes = createChanges();
+    topDivider = createDivider(this);
+    installer = new UpdateInstaller(this);
+    connect(installer, &UpdateInstaller::progressChanged, this, &NewVersionSection::showProgress);
+    connect(installer, &UpdateInstaller::finished, this, &NewVersionSection::showInstallResult);
 
     auto *text = new QVBoxLayout();
     text->setSpacing(4);
@@ -147,7 +151,7 @@ namespace ReplayBufferPro
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
-    layout->addWidget(createDivider(this));
+    layout->addWidget(topDivider);
     layout->addLayout(header);
     layout->addWidget(progress);
     layout->addWidget(commandRow);
@@ -244,8 +248,8 @@ namespace ReplayBufferPro
 
   void NewVersionSection::showAvailable(const UpdateChecker::Result &result)
   {
-    version = result.latestVersion;
-    title->setText(moduleText("UpdatesAvailable").arg(version));
+    available = result;
+    title->setText(moduleText("UpdatesAvailable").arg(result.latestVersion));
     progress->hide();
     updateButton->hide();
     commandRow->hide();
@@ -270,27 +274,43 @@ namespace ReplayBufferPro
     else
     {
       setStatus(moduleText("UpdatesRestart"));
-      updateButton->setText(moduleText("UpdatesUpdateTo").arg(version));
+      updateButton->setText(moduleText("UpdatesUpdateTo").arg(result.latestVersion));
       updateButton->setEnabled(true);
       updateButton->show();
     }
     show();
   }
 
+  void NewVersionSection::install()
+  {
+    emit installStarted();
+    showProgress(0);
+    installer->install(available.latestVersion, available.package, available.installation);
+  }
+
   void NewVersionSection::showProgress(int percent)
   {
+    updateButton->clearFocus(); // Or Qt hands focus to the changelog's link and scrolls to it
     updateButton->setEnabled(false);
     progress->setValue(percent);
     progress->show();
     setStatus(percent < 100 ? moduleText("UpdatesDownloading").arg(percent) : moduleText("UpdatesInstalling"));
   }
 
-  void NewVersionSection::showFailed(const QString &error)
+  void NewVersionSection::showInstallResult(const QString &error)
   {
-    updateButton->setEnabled(true); // To try again
-    progress->hide();
-    setStatus(moduleText("UpdatesInstallFailed").arg(error, PLUGIN_VERSION), "text-warning",
-              link(kLatestReleaseUrl, "UpdatesDownload"));
+    if (error.isEmpty())
+    {
+      showInstalled(available.latestVersion);
+    }
+    else
+    {
+      updateButton->setEnabled(true); // To try again
+      progress->hide();
+      setStatus(moduleText("UpdatesInstallFailed").arg(error, PLUGIN_VERSION), "text-warning",
+                link(kLatestReleaseUrl, "UpdatesDownload"));
+    }
+    emit installFinished(error.isEmpty());
   }
 
   void NewVersionSection::showInstalled(const QString &installed)
@@ -301,5 +321,10 @@ namespace ReplayBufferPro
     commandRow->hide();
     setStatus(moduleText("UpdatesRestartNow"), "text-success");
     show();
+  }
+
+  void NewVersionSection::hideTopDivider()
+  {
+    topDivider->hide();
   }
 } // namespace ReplayBufferPro

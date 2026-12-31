@@ -49,6 +49,7 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   const applyButton = one<HTMLButtonElement>('[data-apply]');
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all<HTMLElement>('[role="tabpanel"]');
+  const startupCheck = one('[data-startup-check]');
   const checkButton = one<HTMLButtonElement>('[data-check]');
   const checkNote = one<HTMLElement>('[data-check-note]');
   const hero = dialog.closest<HTMLElement>('.hero') ?? document.body;
@@ -81,6 +82,7 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
       filenameTemplate: template.value.trim() ? template.value : DEFAULT_FILENAME_TEMPLATE,
       titleFallback: fallback.value.trim() ? fallback.value : DEFAULT_TITLE_FALLBACK,
       clipSource: source.value,
+      checkUpdatesAtStartup: startupCheck.checked,
     };
   }
 
@@ -156,6 +158,7 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
     // Tokens go in at the cursor, which starts at the beginning
     for (const input of [template, fallback]) input.setSelectionRange(0, 0);
     source.value = settings.clipSource;
+    startupCheck.checked = settings.checkUpdatesAtStartup;
     showRows();
     refresh();
     clearTimeout(checkTimer);

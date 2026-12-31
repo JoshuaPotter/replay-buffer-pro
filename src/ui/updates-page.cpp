@@ -6,15 +6,17 @@
 #include "ui/updates-page.hpp"
 #include "ui/setting-widgets.hpp"
 #include "ui/new-version-section.hpp"
+#include "utils/update-installer.hpp"
 
 // Qt includes
+#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QVBoxLayout>
 
 namespace ReplayBufferPro
 {
-  UpdatesPage::UpdatesPage(QWidget *parent) : QWidget(parent)
+  UpdatesPage::UpdatesPage(bool checkAtStartup, QWidget *parent) : QWidget(parent)
   {
     checkButton = new QPushButton(moduleText("UpdatesCheck"), this);
     checkButton->setAutoDefault(false);
@@ -22,22 +24,27 @@ namespace ReplayBufferPro
     auto *header = createSettingRow(moduleText("PropertiesAboutVersion").arg(PLUGIN_VERSION),
                                     checkStatus, checkButton, this);
     checkButton->setAccessibleName(checkButton->text()); // Not the version, which names the row
+    startupInput = new QCheckBox(moduleText("UpdatesAtStartup"), this);
+    startupInput->setChecked(checkAtStartup);
+    connect(startupInput, &QCheckBox::toggled, this, &UpdatesPage::changed);
     newVersion = new NewVersionSection(this);
     newVersion->hide();
 
     auto *layout = new QVBoxLayout(this);
     layout->setSpacing(12);
     layout->addLayout(header);
+    layout->addWidget(createDivider(this));
+    layout->addLayout(createOption(startupInput, "UpdatesAtStartupNote", this));
     layout->addWidget(newVersion);
     layout->addStretch();
 
     checker = new UpdateChecker(this);
-    installer = new UpdateInstaller(this);
     connect(checkButton, &QPushButton::clicked, this, &UpdatesPage::check);
     connect(checker, &UpdateChecker::finished, this, &UpdatesPage::showCheckResult);
-    connect(newVersion, &NewVersionSection::updateClicked, this, &UpdatesPage::install);
-    connect(installer, &UpdateInstaller::progressChanged, newVersion, &NewVersionSection::showProgress);
-    connect(installer, &UpdateInstaller::finished, this, &UpdatesPage::showInstallResult);
+    connect(newVersion, &NewVersionSection::installStarted, checkButton, [this]() { checkButton->setEnabled(false); });
+    // Checking stays off until OBS restarts once an update is in place
+    connect(newVersion, &NewVersionSection::installFinished, checkButton,
+            [this](bool installed) { checkButton->setEnabled(!installed); });
 
     const QString pending = UpdateInstaller::pendingVersion();
     if (!pending.isEmpty())
@@ -66,7 +73,6 @@ namespace ReplayBufferPro
       checkStatus->setMessage(moduleText("UpdatesUpToDate"), "text-success");
       break;
     case UpdateChecker::Result::Status::UpdateAvailable:
-      available = result;
       newVersion->showAvailable(result);
       break;
     case UpdateChecker::Result::Status::Failed:
@@ -75,21 +81,5 @@ namespace ReplayBufferPro
     }
   }
 
-  void UpdatesPage::install()
-  {
-    checkButton->setEnabled(false);
-    newVersion->showProgress(0);
-    installer->install(available.latestVersion, available.package, available.installation);
-  }
-
-  void UpdatesPage::showInstallResult(const QString &error)
-  {
-    if (error.isEmpty())
-    {
-      newVersion->showInstalled(available.latestVersion); // Checking stays off until OBS restarts
-      return;
-    }
-    checkButton->setEnabled(true);
-    newVersion->showFailed(error);
-  }
+  bool UpdatesPage::checkAtStartup() const { return startupInput->isChecked(); }
 } // namespace ReplayBufferPro

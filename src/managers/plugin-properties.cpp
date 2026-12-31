@@ -33,6 +33,8 @@ namespace ReplayBufferPro
     constexpr const char *kTitleFallbackKey = "title_fallback";
     constexpr const char *kClipTargetUuidKey = "clip_source_uuid";
     constexpr const char *kClipTargetNameKey = "clip_source_name";
+    constexpr const char *kCheckUpdatesAtStartupKey = "check_updates_at_startup";
+    constexpr const char *kHiddenUpdateKey = "hidden_update";
     constexpr const char *kWindowWidthKey = "properties_window_width";
     constexpr const char *kWindowHeightKey = "properties_window_height";
     // 2 added labels and a variable button count; version 1 files (six
@@ -94,6 +96,10 @@ namespace ReplayBufferPro
   void PluginProperties::setTitleFallback(const std::string &value) { titleFallback = value; }
   const ClipTarget &PluginProperties::getClipTarget() const { return clipTarget; }
   void PluginProperties::setClipTarget(const ClipTarget &value) { clipTarget = value; }
+  bool PluginProperties::getCheckUpdatesAtStartup() const { return checkUpdatesAtStartup; }
+  void PluginProperties::setCheckUpdatesAtStartup(bool enabled) { checkUpdatesAtStartup = enabled; }
+  const std::string &PluginProperties::getHiddenUpdate() const { return hiddenUpdate; }
+  void PluginProperties::setHiddenUpdate(const std::string &version) { hiddenUpdate = version; }
 
   int PluginProperties::getWindowWidth() const
   {
@@ -119,6 +125,8 @@ namespace ReplayBufferPro
     filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
     titleFallback = Config::DEFAULT_TITLE_FALLBACK;
     clipTarget = {};
+    checkUpdatesAtStartup = false;
+    hiddenUpdate.clear();
     windowWidth = 0;
     windowHeight = 0;
 
@@ -157,6 +165,8 @@ namespace ReplayBufferPro
     const char *fallback = obs_data_get_string(data, kTitleFallbackKey);
     if (fallback && *fallback) titleFallback = fallback;
     clipTarget = {obs_data_get_string(data, kClipTargetUuidKey), obs_data_get_string(data, kClipTargetNameKey)};
+    checkUpdatesAtStartup = obs_data_get_bool(data, kCheckUpdatesAtStartupKey);
+    hiddenUpdate = obs_data_get_string(data, kHiddenUpdateKey);
     setWindowSize(static_cast<int>(obs_data_get_int(data, kWindowWidthKey)),
                   static_cast<int>(obs_data_get_int(data, kWindowHeightKey)));
 
@@ -204,6 +214,11 @@ namespace ReplayBufferPro
     {
       obs_data_set_string(data.get(), kClipTargetUuidKey, clipTarget.uuid.c_str());
       obs_data_set_string(data.get(), kClipTargetNameKey, clipTarget.name.c_str());
+    }
+    obs_data_set_bool(data.get(), kCheckUpdatesAtStartupKey, checkUpdatesAtStartup);
+    if (!hiddenUpdate.empty())
+    {
+      obs_data_set_string(data.get(), kHiddenUpdateKey, hiddenUpdate.c_str());
     }
     if (windowWidth > 0 && windowHeight > 0)
     {

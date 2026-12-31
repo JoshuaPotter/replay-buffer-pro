@@ -219,7 +219,7 @@ How you update depends on the version you have now. If the plugin's properties w
 
 ### From 1.14.0 or newer {#update-in-obs}
 
-The plugin updates itself on Windows and macOS. On Linux it gives you a command to run. It never checks for updates on its own.
+The plugin updates itself on Windows and macOS. On Linux it gives you a command to run.
 
 1. Click the gear button at the bottom of the dock and open the **Updates** page.
 2. Click **Check for updates**.
@@ -230,6 +230,20 @@ If an update can't be installed, the current version stays in place and the page
 
 - **A plugin installed another way**, such as inside OBS's own program folder, gets a download link.
 - **A release that needs a newer OBS** isn't installed. The page says which OBS version it needs.
+
+### Check when OBS starts {#update-check-at-startup}
+
+The plugin checks for updates only when you click, unless you turn on the startup check. It needs 1.15.0 or newer and is off by default.
+
+1. On the **Updates** page, turn on **Check for updates when OBS starts**.
+2. Click **OK**.
+
+The plugin then asks GitHub for the latest version once each time OBS starts. When there is a new one, a dialog shows what changed, with the same **Update** button. It never installs anything by itself, and it waits until you are done streaming or recording.
+
+- **Not now** hides the dialog until the next time OBS starts.
+- **Hide until next version** hides it until a newer version is out. You can still get the hidden one from the **Updates** page.
+
+The [privacy page](https://replaybufferpro.joshuapotter.net/privacy/#plugin) lists what GitHub receives.
 
 ### From 1.13.0 or older {#update-by-hand}
 

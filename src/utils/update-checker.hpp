@@ -28,7 +28,8 @@ namespace ReplayBufferPro
    * @brief Fetches the latest GitHub release on a worker thread and compares
    *        it with PLUGIN_VERSION
    *
-   * Runs only when check() is called; nothing is fetched in the background.
+   * Runs only when check() is called: by the Updates page's button, or by
+   * StartupUpdateCheck when the user has turned that on.
    * finished() is emitted on the thread that owns the checker. Destroying the
    * checker aborts a request in flight and waits for the worker to stop.
    */

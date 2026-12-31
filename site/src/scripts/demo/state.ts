@@ -26,6 +26,7 @@ export interface Settings {
   titleFallback: string;
   /** The media source finished clips load into, or empty for none */
   clipSource: string;
+  checkUpdatesAtStartup: boolean;
 }
 
 export function defaultSettings(): Settings {
@@ -37,6 +38,7 @@ export function defaultSettings(): Settings {
     filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
     titleFallback: DEFAULT_TITLE_FALLBACK,
     clipSource: '',
+    checkUpdatesAtStartup: false,
   };
 }
 

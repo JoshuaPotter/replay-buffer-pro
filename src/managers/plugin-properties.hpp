@@ -69,6 +69,18 @@ namespace ReplayBufferPro
     void setClipTarget(const ClipTarget &value);
 
     /**
+     * @brief Whether to ask GitHub for a new version each time OBS starts; off unless the user turns it on
+     */
+    bool getCheckUpdatesAtStartup() const;
+    void setCheckUpdatesAtStartup(bool enabled);
+
+    /**
+     * @brief Version the user hid the startup dialog for; empty if none
+     */
+    const std::string &getHiddenUpdate() const;
+    void setHiddenUpdate(const std::string &version);
+
+    /**
      * @brief Size the user last gave the Properties window (0 when never resized)
      */
     int getWindowWidth() const;
@@ -91,6 +103,8 @@ namespace ReplayBufferPro
     std::string filenameTemplate = Config::DEFAULT_FILENAME_TEMPLATE;
     std::string titleFallback = Config::DEFAULT_TITLE_FALLBACK;
     ClipTarget clipTarget;
+    bool checkUpdatesAtStartup = false;
+    std::string hiddenUpdate;
     int windowWidth = 0;
     int windowHeight = 0;
 

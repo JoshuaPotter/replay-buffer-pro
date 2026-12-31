@@ -32,7 +32,8 @@ When the dock widget is constructed:
 8. The obs-websocket vendor request `replay-buffer-pro`/`SaveClip` is registered (`registerSaveClipCommand`). This needs obs-websocket to be loaded, which is why it happens in `obs_module_post_load()`. If obs-websocket is missing, a warning is logged and the dock works without it.
 
 ## OBS frontend events handled
-- `OBS_FRONTEND_EVENT_EXIT`: unregister `SaveClip` (releasing any WebSocket request waiting on the main thread), stop settings timer and save hotkeys.
+- `OBS_FRONTEND_EVENT_FINISHED_LOADING`: check for an update, if the user turned that on.
+- `OBS_FRONTEND_EVENT_EXIT`: unregister `SaveClip` (releasing any WebSocket request waiting on the main thread), end the startup update check and close its dialog, stop settings timer and save hotkeys.
 - `OBS_FRONTEND_EVENT_REPLAY_BUFFER_STARTING`: stop settings timer and disable buffer length controls.
 - `OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED`: re-enable controls and reload settings.
 - `OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED`: initiate trimming for segment saves.
