@@ -18,6 +18,7 @@ class QLabel;
 class QLineEdit;
 class QProgressBar;
 class QPushButton;
+class QVBoxLayout;
 
 namespace ReplayBufferPro
 {
@@ -54,7 +55,7 @@ namespace ReplayBufferPro
     QLineEdit *commandInput;
     QPushButton *copyButton;
     QWidget *changes; ///< What's new; hidden when the changelog couldn't be read
-    QLabel *changesText;
+    QVBoxLayout *changesList;
 
     QWidget *createCommandRow();
     QWidget *createChanges();
