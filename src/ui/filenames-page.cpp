@@ -151,7 +151,7 @@ namespace ReplayBufferPro
     titleText->addWidget(titleNote);
 
     otherToolsNotice = new Notice(content);
-    otherToolsNotice->setAction(moduleText("FilenameAddTrimmed"));
+    otherToolsNotice->setAction("FilenameAddTrimmed");
 
     auto *layout = new QVBoxLayout(content);
     layout->setContentsMargins(0, 8, 0, 0);

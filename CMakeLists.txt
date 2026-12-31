@@ -95,6 +95,8 @@ target_sources(
     src/utils/filename-format.hpp
     src/utils/file-swap.cpp
     src/utils/file-swap.hpp
+    src/utils/changelog.cpp
+    src/utils/changelog.hpp
     src/utils/http-get.cpp
     src/utils/http-get.hpp
     src/utils/video-trimmer.cpp
@@ -120,6 +122,8 @@ target_sources(
     src/ui/hotkey-edit.hpp
     src/ui/about-page.cpp
     src/ui/about-page.hpp
+    src/ui/update-card.cpp
+    src/ui/update-card.hpp
     src/ui/updates-page.cpp
     src/ui/updates-page.hpp
     src/ui/setting-widgets.cpp
@@ -156,6 +160,10 @@ set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_nam
 # Unit tests for code with no OBS or Qt dependency
 if(ENABLE_TESTS)
   enable_testing()
+  add_executable(changelog-test tests/changelog-test.cpp src/utils/changelog.cpp src/utils/version-compare.cpp)
+  target_include_directories(changelog-test PRIVATE src)
+  add_test(NAME changelog COMMAND changelog-test)
+
   add_executable(duration-parse-test tests/duration-parse-test.cpp src/utils/duration-parse.cpp)
   target_include_directories(duration-parse-test PRIVATE src)
   add_test(NAME duration-parse COMMAND duration-parse-test)

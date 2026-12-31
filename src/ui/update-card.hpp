@@ -1,0 +1,64 @@
+/**
+ * @file update-card.hpp
+ * @brief The Updates page's box for a new version
+ * @author Joshua Potter
+ * @copyright GPL v2 or later
+ */
+
+#pragma once
+
+// Qt includes
+#include <QFrame>
+#include <QString>
+
+// Local includes
+#include "utils/update-checker.hpp"
+
+class QLabel;
+class QLineEdit;
+class QProgressBar;
+class QPushButton;
+
+namespace ReplayBufferPro
+{
+  /**
+   * @brief A new version: what changed, and the way this installation gets it
+   *
+   * That is an Update button, a command to copy (Linux) or a download link.
+   */
+  class UpdateCard : public QFrame
+  {
+    Q_OBJECT
+
+  public:
+    explicit UpdateCard(QWidget *parent = nullptr);
+
+    void showAvailable(const UpdateChecker::Result &result);
+    void showProgress(int percent);
+    void showFailed(const QString &error);
+    /**
+     * @brief The new version is in place and OBS has to restart
+     */
+    void showInstalled(const QString &version);
+
+  signals:
+    void updateClicked();
+
+  private:
+    QString version;
+    QLabel *title;
+    QLabel *status; ///< One line on what happens next
+    QPushButton *updateButton;
+    QProgressBar *progress;
+    QWidget *commandRow;
+    QLineEdit *commandInput;
+    QPushButton *copyButton;
+    QWidget *changes; ///< What's new; hidden when the changelog couldn't be read
+    QLabel *changesText;
+
+    QWidget *createCommandRow();
+    QWidget *createChanges();
+    void setStatus(const QString &text, const char *themeClass = "text-muted", const QString &link = {});
+    void setChanges(const std::vector<ChangelogEntry> &entries);
+  };
+} // namespace ReplayBufferPro

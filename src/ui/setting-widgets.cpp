@@ -136,7 +136,7 @@ namespace ReplayBufferPro
 
     label = new QLabel(this);
     label->setWordWrap(true);
-    label->setOpenExternalLinks(true);
+    label->setTextFormat(Qt::PlainText); // Source names are the user's text
 
     button = new QPushButton(this);
     button->setAutoDefault(false);
@@ -150,7 +150,7 @@ namespace ReplayBufferPro
     layout->addWidget(button, 0, Qt::AlignVCenter);
   }
 
-  void Notice::setMessage(Tone tone, const QString &text, const QString &link)
+  void Notice::setMessage(Tone tone, const QString &text)
   {
     const char *themeClass = tone == Tone::Warning ? "text-warning" : tone == Tone::Success ? "text-success" : "";
     if (label->property("class").toString() != themeClass)
@@ -159,15 +159,13 @@ namespace ReplayBufferPro
       label->style()->unpolish(label); // The theme matches the class only when a widget is polished
       label->style()->polish(label);
     }
-    // Plain unless there is a link, because source names are the user's text
-    label->setTextFormat(link.isEmpty() ? Qt::PlainText : Qt::RichText);
-    label->setText(link.isEmpty() ? text : text.toHtmlEscaped() + " " + link);
+    label->setText(text);
     setVisible(!text.isEmpty());
   }
 
-  void Notice::setAction(const QString &text)
+  void Notice::setAction(const char *textKey)
   {
-    button->setText(text);
-    button->setVisible(!text.isEmpty());
+    button->setText(moduleText(textKey));
+    button->show();
   }
 } // namespace ReplayBufferPro

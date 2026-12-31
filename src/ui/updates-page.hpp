@@ -14,19 +14,15 @@
 #include "utils/update-checker.hpp"
 #include "utils/update-installer.hpp"
 
-class QLineEdit;
 class QPushButton;
 
 namespace ReplayBufferPro
 {
   class Notice;
+  class UpdateCard;
 
   /**
    * @brief Checks for updates and installs them, only when asked
-   *
-   * One button checks. What it finds appears in a notice below, with an Update
-   * button of its own when this installation can be updated in place, or the
-   * command to run on Linux.
    */
   class UpdatesPage : public QWidget
   {
@@ -37,18 +33,15 @@ namespace ReplayBufferPro
 
   private:
     QPushButton *checkButton;
-    Notice *updateNotice;       ///< The result of a check or an install
-    QWidget *commandRow;        ///< Linux: the command that installs the update
-    QLineEdit *commandInput;
+    Notice *checkNotice; ///< Up to date, or why the check failed
+    UpdateCard *card;    ///< The new version, once there is one
     UpdateChecker *checker;
     UpdateInstaller *installer;
     UpdateChecker::Result available; ///< What the Update button installs
 
-    QWidget *createCommandRow();
     void check();
     void showCheckResult(const UpdateChecker::Result &result);
     void install();
     void showInstallResult(const QString &error);
-    void showRestartNotice(const QString &version);
   };
 } // namespace ReplayBufferPro

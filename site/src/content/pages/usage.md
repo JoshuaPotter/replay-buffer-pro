@@ -219,7 +219,7 @@ The plugin can update itself on Windows and macOS. It never checks for updates o
 
 1. Click the gear button at the bottom of the dock and open the **Updates** page.
 2. Click **Check for updates**.
-3. If there is a new version, click its **Update** button.
+3. If there is a new version, read what changed and click its **Update** button.
 4. Restart OBS when it suits you. You keep the current version until then.
 
 Your buttons, hotkeys and other settings are kept. If an update can't be installed, the current version stays in place and the page links to the download.

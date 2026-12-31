@@ -21,6 +21,7 @@ This document covers shared utilities used across the plugin.
 - `compareVersions(...)` (`src/utils/version-compare.*`) compares dotted versions part by part, ignoring a leading `v`. It is pure C++ with unit tests in `tests/version-compare-test.cpp`. A build newer than the latest release counts as up to date.
 - When there is an update, `Installation::detect()` (`src/utils/update-package.*`) works out how the plugin was installed from the path OBS loaded it from, and `UpdatePackage::find(...)` picks that installation's file from the release's `assets` by the end of its name. A file without GitHub's `sha256` digest is never used.
 - For in-place updates it also reads the release's OBS version from `buildspec.json` at its tag (`raw.githubusercontent.com`). OBS refuses a plugin built for a later major.minor version, so such a release is reported as needing that OBS and not installed.
+- What's new comes from `site/src/content/changelog.md` at the release's tag. `changelogBetween(...)` (`src/utils/changelog.*`, pure C++, tests in `tests/changelog-test.cpp`) picks the releases newer than this one by their `## X.Y.Z (YYYY-MM-DD)` headings. If it can't be read, the update is offered without it.
 - Destroying the checker (closing the window) aborts a request in flight through curl's progress callback and joins the thread, so the module never unloads with the worker still running.
 - Logged `UPDATE CHECK: current=... latest=... update=yes|no`, or `UPDATE CHECK: failed reason=...`.
 - `httpGet(...)` (`src/utils/http-get.*`) makes the requests, HTTPS only, redirects included. libcurl is the one OBS itself links: the system library on macOS, the obs-deps build on Windows. OBS ships Qt Network but no Qt TLS backend, so `QNetworkAccessManager` can't make HTTPS requests inside OBS.
@@ -42,7 +43,7 @@ The new version loads when OBS restarts; the plugin never closes OBS. `pendingVe
 | Flatpak | `/.flatpak-info` | A `curl` and `flatpak install` command to copy |
 | Anything else, or a symlinked plugin folder | | A link to the release page |
 
-Released plugins depend on the names of the release files, `dependencies.obs-studio.version` in `buildspec.json`, and the folder layout inside the packages. Changing any of them breaks updating from the versions already out.
+Released plugins depend on the names of the release files, `dependencies.obs-studio.version` in `buildspec.json`, and the folder layout inside the packages. Changing any of them breaks updating from the versions already out. Moving the changelog or changing its headings only drops What's new.
 
 ## Status bar messages
 - `StatusReporter::showMessage(text, timeoutMs)` posts transient text to the OBS main window status bar.
