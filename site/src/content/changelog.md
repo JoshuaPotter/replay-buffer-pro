@@ -2,6 +2,17 @@
 
 What changed in each release of Replay Buffer Pro. Full release notes and downloads: https://github.com/JoshuaPotter/replay-buffer-pro/releases
 
+## 1.14.0 (2026-12-30)
+
+Update the plugin from its settings on Windows and macOS.
+
+- **Update without leaving OBS.** The new Updates page downloads and installs a new release when you click Update, and it loads the next time OBS starts. On Linux it gives you the command to run. It never checks on its own. 1.13.0 and older can't update themselves, so install 1.14.0 by hand this once.
+- **See what changed first.** The Updates page lists the changes in each release since yours.
+- **Faster saves.** Clips are ready slightly sooner after you save, most noticeably in MKV.
+- **Cleaner settings.** Messages are plain text under each setting instead of boxes, and gray text is easier to read in every OBS theme.
+- **Simpler About page.** It now has links to the usage guide, issue reports and GitHub.
+- **`Add _trimmed` button removed.** To keep that ending on custom filenames, type `_trimmed` at the end of the format.
+
 ## 1.13.0 (2026-12-26)
 
 Load each clip into a media source for instant replays, and an overhauled settings panel.
