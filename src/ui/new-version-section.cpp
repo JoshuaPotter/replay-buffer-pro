@@ -15,7 +15,6 @@
 #include <QLocale>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QStyle>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -65,8 +64,7 @@ namespace ReplayBufferPro
   {
     title = new QLabel(this);
     title->setWordWrap(true);
-    status = new QLabel(this);
-    status->setWordWrap(true);
+    status = new ThemedLabel({}, "text-muted", this);
     status->setOpenExternalLinks(true);
     updateButton = new QPushButton(this);
     updateButton->setAutoDefault(false);
@@ -142,12 +140,7 @@ namespace ReplayBufferPro
 
   void NewVersionSection::setStatus(const QString &text, const char *themeClass, const QString &link)
   {
-    if (status->property("class").toString() != themeClass)
-    {
-      status->setProperty("class", themeClass);
-      status->style()->unpolish(status); // The theme matches the class only when a widget is polished
-      status->style()->polish(status);
-    }
+    status->setThemeClass(themeClass);
     status->setTextFormat(link.isEmpty() ? Qt::PlainText : Qt::RichText);
     status->setText(link.isEmpty() ? text : text.toHtmlEscaped() + " " + link);
   }

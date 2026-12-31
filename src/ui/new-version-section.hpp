@@ -22,6 +22,8 @@ class QVBoxLayout;
 
 namespace ReplayBufferPro
 {
+  class ThemedLabel;
+
   /**
    * @brief A new version: what changed, and the way this installation gets it
    *
@@ -48,7 +50,7 @@ namespace ReplayBufferPro
   private:
     QString version;
     QLabel *title;
-    QLabel *status; ///< One line on what happens next
+    ThemedLabel *status; ///< One line on what happens next
     QPushButton *updateButton;
     QProgressBar *progress;
     QWidget *commandRow;
