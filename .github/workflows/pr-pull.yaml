@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - develop
-    # Skips pull requests that only change the website, docs or agent config.
+    # Skips pull requests that only change the website, docs, agent config or OBS tests.
     paths-ignore:
       - site/**
       - .github/workflows/pages.yaml
@@ -16,6 +16,8 @@ on:
       - .claude/**
       - skills-lock.json
       - tools/linux-desktop/**
+      - tests/obs/**
+      - .github/workflows/obs-test.yaml
 permissions:
   contents: read
 jobs:

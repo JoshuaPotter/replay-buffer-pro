@@ -29,7 +29,7 @@ If the user asked for only one piece, such as release notes or a changelog entry
 
 - **Each gate approves only the steps up to the next gate.** Before gate 1 you may create and push the release branch and open the PR. Those steps are easy to undo and don't touch `main`, `develop` or the website. Pushing to `main` or `develop`, tagging and publishing need the user's yes at the matching gate. If something unexpected happens between gates, stop and report.
 - **Leave the user's checkout alone.** They may be on another branch with uncommitted work. Do the release edits in a temporary worktree: run `mktemp -d` once, then `git worktree add` under that directory. Shell variables don't carry over between commands, so write the literal path wherever the steps below say `$tmp`. Remove the worktree at the end.
-- **Waits take minutes.** PR CI takes about 5 minutes, and the tag build takes 3 to 4. Run `gh … --watch` commands in the background, or with a 10-minute timeout, and continue when they finish. Don't poll in a loop.
+- **Waits take minutes.** PR CI takes about 12 minutes, most of it the OBS tests, and the tag build takes 3 to 4. Run `gh … --watch` commands in the background, or with a 20-minute timeout, and continue when they finish. Don't poll in a loop.
 - Run scripts from the repo root. They need `git`, `gh` (signed in, with push rights) and `jq`.
 
 ## 1. Gather context
@@ -89,7 +89,7 @@ gh pr create --base main --head release/X.Y.Z --title "Release X.Y.Z" --body-fil
 gh pr checks <pr> --watch --fail-fast
 ```
 
-If it says no checks are reported, wait a few seconds and run it again. Expect Build Project (macOS, Ubuntu 24.04 and 26.04, Flatpak OBS and Windows), plus Site Check because the changelog changed. If a check fails, stop and don't merge. Show the user the failing job (`gh run view <run-id> --log-failed | tail -80`). Fixes belong on `develop` through a normal PR, so let the user choose how to continue.
+If it says no checks are reported, wait a few seconds and run it again. Expect Build Project (macOS, Ubuntu 24.04 and 26.04, Flatpak OBS and Windows), OBS Test (the Windows package in two OBS versions and the Ubuntu 24.04 and 26.04 packages, `tests/obs/README.md`), plus Site Check because the changelog changed. The OBS tests can't cover games or hardware encoders, so say at gate 1 if the release changes how those are recorded. If a check fails, stop and don't merge. Show the user the failing job (`gh run view <run-id> --log-failed | tail -80`). Fixes belong on `develop` through a normal PR, so let the user choose how to continue.
 
 ## 6. Gate 1: move main and tag
 
