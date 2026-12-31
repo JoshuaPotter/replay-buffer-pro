@@ -188,11 +188,12 @@ The source `.tar.xz` holds the whole checkout minus `.git/`, `.github/`, `build_
 - **Push to main/develop**: Triggers build for Windows, macOS, Ubuntu 24.04 and 26.04 and the Flatpak bundle, uploads artifacts.
 - **Semver tag push** (e.g. `1.4.0`, `1.5.0-beta1`): Triggers build + creates a draft GitHub release with the Windows zip, macOS `.pkg`, Ubuntu 24.04 and 26.04 `.deb`s and their `-dbgsym.ddeb`s, the `.flatpak` bundle, and the source `.tar.xz` attached with checksums. The `flatpak-build` job runs `tools/flatpak/build-bundle.sh` in Flathub's build image (`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-<version>`, privileged for bubblewrap) on the source `.tar.xz` the 26.04 Ubuntu job uploaded, so the bundle is built from the same tarball the release carries.
 - **Pull requests**: Triggers the same builds to validate the PR.
+- **OBS tests**: a pull request from a `release/` branch into `main`, or **Run workflow** on any branch, builds the Windows and Ubuntu release packages and uses them in real OBS: settings, saving clips and updating. See `tests/obs/README.md`.
 - **Website**: a push to `main` that touches `site/**` or `buildspec.json` builds `site/` with Astro and deploys GitHub Pages. Pull requests touching the same paths run a build-only Site Check. The site is a separate Node project (Node version in `site/.nvmrc`); it reads the plugin version from `buildspec.json` and page dates from git history at build time, so the deploy checks out full history. The site is served from `https://replaybufferpro.joshuapotter.net/`, set as the custom domain in the repository's Pages settings (an Actions deploy ignores a `CNAME` file) and as `site` in `site/astro.config.mjs`. GitHub redirects the old `joshuapotter.github.io/replay-buffer-pro/` addresses there, which released plugin versions still link to.
 
-Changes that only touch the website, docs or agent config skip the plugin build. `push.yaml` and
+Changes that only touch the website, docs, agent config or OBS tests skip the plugin build. `push.yaml` and
 `pr-pull.yaml` list `site/**`, `.github/workflows/pages.yaml`, `.github/workflows/site-check.yaml`,
-`'**.md'`, `docs/**`, `.agents/**`, `.claude/**`, `skills-lock.json` and `tools/linux-desktop/**` under `paths-ignore`, so a branch push or pull request builds
+`'**.md'`, `docs/**`, `.agents/**`, `.claude/**`, `skills-lock.json`, `tools/linux-desktop/**`, `tests/obs/**` and `.github/workflows/obs-test.yaml` under `paths-ignore`, so a branch push or pull request builds
 only when at least one changed file falls outside them; a change that mixes these with plugin files
 builds as usual. Tag pushes always build, because GitHub does not
 evaluate path filters for tags. A workflow skipped by a path filter leaves its checks `Pending`, so
@@ -213,6 +214,7 @@ Workflow files:
 - `.github/workflows/push.yaml` — push and tag triggers
 - `.github/workflows/pr-pull.yaml` — PR triggers
 - `.github/workflows/build-project.yaml` — reusable build workflow (Windows, macOS and Ubuntu jobs)
+- `.github/workflows/obs-test.yaml` — tests the Windows and Ubuntu packages in real OBS (`tests/obs/`)
 - `.github/workflows/pages.yaml` — builds `site/` and deploys GitHub Pages from `main`
 - `.github/workflows/site-check.yaml` — builds and type-checks `site/` on pull requests
 - `.github/actions/build-plugin/action.yaml` — composite build action (Windows, macOS and Ubuntu)

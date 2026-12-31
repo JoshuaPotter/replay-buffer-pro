@@ -1,0 +1,6 @@
+av==19.1.0
+cryptography==51.0.1
+pillow==13.0.0
+pytest==9.2.0
+pywinauto==0.6.9; sys_platform == "win32"
+websocket-client==1.9.2

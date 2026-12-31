@@ -7,7 +7,7 @@ on:
       - develop
     tags:
       - '*'
-    # Skips branch pushes that only change the website, docs or agent config.
+    # Skips branch pushes that only change the website, docs, agent config or OBS tests.
     # GitHub never applies path filters to tag pushes, so every tag still
     # builds and releases.
     paths-ignore:
@@ -20,6 +20,8 @@ on:
       - .claude/**
       - skills-lock.json
       - tools/linux-desktop/**
+      - tests/obs/**
+      - .github/workflows/obs-test.yaml
 permissions:
   contents: write
 jobs:
