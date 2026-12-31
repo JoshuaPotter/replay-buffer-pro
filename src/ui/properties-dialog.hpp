@@ -61,6 +61,7 @@ namespace ReplayBufferPro
       SaveMethod,
       Filenames,
       InstantReplay,
+      Updates,
       About
     };
 

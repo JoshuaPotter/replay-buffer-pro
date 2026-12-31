@@ -17,7 +17,7 @@ This document covers shared utilities used across the plugin.
 - Used for save button labels and hotkey descriptions.
 
 ## Update check
-- `UpdateChecker` (`src/utils/update-checker.*`) fetches `https://api.github.com/repos/JoshuaPotter/replay-buffer-pro/releases/latest` on a worker thread, reads `tag_name`, and compares it with `PLUGIN_VERSION`. It runs only when `check()` is called (the About page's button) and emits `finished(...)` on the owner's thread.
+- `UpdateChecker` (`src/utils/update-checker.*`) fetches `https://api.github.com/repos/JoshuaPotter/replay-buffer-pro/releases/latest` on a worker thread, reads `tag_name`, and compares it with `PLUGIN_VERSION`. It runs only when `check()` is called (the Updates page's button) and emits `finished(...)` on the owner's thread.
 - `compareVersions(...)` (`src/utils/version-compare.*`) compares dotted versions part by part, ignoring a leading `v`. It is pure C++ with unit tests in `tests/version-compare-test.cpp`. A build newer than the latest release counts as up to date.
 - When there is an update, `Installation::detect()` (`src/utils/update-package.*`) works out how the plugin was installed from the path OBS loaded it from, and `UpdatePackage::find(...)` picks that installation's file from the release's `assets` by the end of its name. A file without GitHub's `sha256` digest is never used.
 - For in-place updates it also reads the release's OBS version from `buildspec.json` at its tag (`raw.githubusercontent.com`). OBS refuses a plugin built for a later major.minor version, so such a release is reported as needing that OBS and not installed.

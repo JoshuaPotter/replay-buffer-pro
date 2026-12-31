@@ -40,11 +40,13 @@ namespace ReplayBufferPro
    * @brief A setting's name in regular text, tied to its control for screen readers and shortcuts
    */
   QLabel *createSettingName(const char *nameKey, QWidget *input, QWidget *parent);
+  QLabel *createSettingName(const QString &name, QWidget *input, QWidget *parent);
 
   /**
    * @brief A setting with its name and one-line description on the left and its control on the right
    */
   QHBoxLayout *createSettingRow(const char *nameKey, const char *descriptionKey, QWidget *input, QWidget *parent);
+  QHBoxLayout *createSettingRow(const QString &name, const QString &description, QWidget *input, QWidget *parent);
 
   /**
    * @brief A radio button that is visible in every OBS theme

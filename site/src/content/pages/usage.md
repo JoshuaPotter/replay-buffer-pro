@@ -217,7 +217,7 @@ Wait for the message in OBS's status bar, such as **Replay Buffer Pro: saved las
 
 The plugin can update itself on Windows and macOS. It never checks for updates on its own.
 
-1. Click the gear button at the bottom of the dock and open the **About** page.
+1. Click the gear button at the bottom of the dock and open the **Updates** page.
 2. Click **Check for updates**.
 3. If there is a new version, click its **Update** button.
 4. Restart OBS when it suits you. You keep the current version until then.
