@@ -111,7 +111,7 @@ def _():
         def shot(name):
             time.sleep(.5); b = io.BytesIO(); ImageGrab.grab(win32gui.GetWindowRect(d)).convert("RGB").save(b, "PNG"); t = base64.b64encode(b.getvalue()).decode()
             for i in range(0, len(t), 4000): print("B64", name, t[i:i+4000])
-        def status(): return [e.window_text() for e in ui(d).descendants(control_type="Text") if "ersion" in e.window_text() or "latest" in e.window_text()]
+        def status(): return [e.window_text() for e in ui(d).descendants(control_type="Text") if any(k in e.window_text() for k in ("ersion", "latest", "Restart"))]
         title = "Replay Buffer Pro Properties"
         main = [h for h in windows() if win32gui.GetWindowText(h).startswith("OBS ")][0]
         ui(main).set_focus(); find("Tools", "MenuItem").click_input(); time.sleep(.7); find(title, "MenuItem").click_input(); time.sleep(1.5)
