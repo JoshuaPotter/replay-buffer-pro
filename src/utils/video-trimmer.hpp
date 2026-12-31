@@ -76,16 +76,18 @@ public:
                                    double endOffsetSeconds);
 
     /**
-     * @brief Get duration of video file in seconds
+     * @brief Get duration of a video file in seconds
      *
-     * Used both internally and by callers verifying that a freshly written
-     * trim is the length it should be.
+     * Without probing, this only reads what the file's header states, which
+     * skips decoding the first frames. Not every file states its whole length
+     * there: a transport stream reports nothing, and a fragmented MP4 can
+     * report too little.
      *
      * @param inputPath Path to the video file
-     * @param inputCtx Optional already-open format context (may be nullptr)
-     * @return Duration in seconds, or -1.0 if error
+     * @param probe Whether to probe the streams as well
+     * @return Duration in seconds, 0 if unknown, or -1.0 if error
      */
-    static double getVideoDuration(const std::string& inputPath, AVFormatContext* inputCtx = nullptr);
+    static double getDuration(const std::string& inputPath, bool probe);
 
 private:
     /**

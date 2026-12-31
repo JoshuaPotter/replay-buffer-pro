@@ -302,7 +302,7 @@ bool ClipWriter::describeStreams(obs_output_t *output, ClipStreams *streams, std
 //=============================================================================
 
 ClipWriteResult ClipWriter::write(const std::string &path, const ClipStreams &streams,
-                                  const std::vector<encoder_packet> &packets) {
+                                  const std::vector<const encoder_packet *> &packets) {
     ClipWriteResult result;
 
     // Rebase like replay_buffer_save(), with one difference. OBS rebases each
@@ -329,7 +329,8 @@ ClipWriteResult ClipWriter::write(const std::string &path, const ClipStreams &st
     std::vector<Ordered> ordered;
     ordered.reserve(packets.size());
 
-    for (const encoder_packet &packet : packets) {
+    for (const encoder_packet *item : packets) {
+        const encoder_packet &packet = *item;
         Ordered entry{&packet, packet.dts_usec, packet.pts, packet.dts};
 
         if (packet.type == OBS_ENCODER_VIDEO) {

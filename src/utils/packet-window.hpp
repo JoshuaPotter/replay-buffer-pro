@@ -12,70 +12,32 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 
 namespace ReplayBufferPro
 {
   /**
-   * @brief The fields of a buffered packet that decide where a clip starts
-   */
-  struct PacketTiming
-  {
-    int64_t dtsUsec = 0; ///< Decode time on the stream clock, in microseconds
-    bool video = false;
-    bool keyframe = false;
-  };
-
-  /**
-   * @brief Finds the first packet of a clip that ends at packet end - 1
+   * @brief Finds the group of pictures a clip starts on
    *
-   * The clip starts on the newest video keyframe at or before its last video
-   * packet minus the duration, so it is never shorter than asked when the
-   * buffer holds enough. When the buffer holds less, it starts on the oldest
-   * video keyframe instead.
+   * That is the newest one starting at or before the clip's last video packet
+   * minus the duration, so a clip is never shorter than asked when the buffer
+   * holds enough. When the buffer holds less, it is the oldest one.
    *
-   * @param end One past the clip's last packet
+   * @param last Index of the group that holds the clip's last video packet
+   * @param lastVideoDtsUsec Decode time of that packet, in microseconds
    * @param durationUsec Requested clip length in microseconds
-   * @param at Accessor returning the PacketTiming of packet i, for i < end
-   * @return Index of the first packet, or nullopt with no video keyframe before end
+   * @param startDtsUsec Accessor returning the decode time of group i's keyframe, for i <= last
+   * @return Index of the group to start on
    */
-  template <typename At>
-  std::optional<size_t> findWindowStart(size_t end, int64_t durationUsec, At at)
+  template <typename StartDts>
+  size_t findStartGroup(size_t last, int64_t lastVideoDtsUsec, int64_t durationUsec, StartDts startDtsUsec)
   {
-    std::optional<int64_t> lastVideoDts;
-    for (size_t i = end; i > 0; i--)
+    const int64_t target = lastVideoDtsUsec - durationUsec;
+    size_t group = last;
+    while (group > 0 && startDtsUsec(group) > target)
     {
-      const PacketTiming packet = at(i - 1);
-      if (packet.video)
-      {
-        lastVideoDts = packet.dtsUsec;
-        break;
-      }
+      group--;
     }
-
-    if (!lastVideoDts)
-    {
-      return std::nullopt;
-    }
-
-    const int64_t target = *lastVideoDts - durationUsec;
-    std::optional<size_t> oldestKeyframe;
-    for (size_t i = end; i > 0; i--)
-    {
-      const PacketTiming packet = at(i - 1);
-      if (!packet.video || !packet.keyframe)
-      {
-        continue;
-      }
-
-      oldestKeyframe = i - 1;
-      if (packet.dtsUsec <= target)
-      {
-        return i - 1;
-      }
-    }
-
-    return oldestKeyframe;
+    return group;
   }
 
   /**
@@ -87,9 +49,9 @@ namespace ReplayBufferPro
    * span more than the time limit, but never while the buffer holds two
    * keyframes or fewer.
    *
-   * Buffer provides empty(), keyframes(), bytes(), frontDtsUsec(),
-   * frontIsKeyframe() and popFront(), which removes the front packet and
-   * returns whether it was a video keyframe.
+   * Buffer always starts on a video keyframe and provides empty(), keyframes(),
+   * bytes(), frontDtsUsec() and popGroup(), which removes the front keyframe
+   * and every packet before the next one.
    *
    * @param incomingDtsUsec dts_usec of the packet about to be stored
    * @param incomingBytes Its size
@@ -100,17 +62,6 @@ namespace ReplayBufferPro
   void purgeBuffer(Buffer &buffer, int64_t incomingDtsUsec, int64_t incomingBytes,
                    int64_t maxTimeUsec, int64_t maxBytes)
   {
-    // purge(): drop the front packet and, if it was a keyframe, the rest of its GOP
-    auto purgeGop = [&buffer]() {
-      if (buffer.popFront())
-      {
-        while (!buffer.empty() && !buffer.frontIsKeyframe())
-        {
-          buffer.popFront();
-        }
-      }
-    };
-
     if (maxBytes > 0)
     {
       if (buffer.empty() || buffer.keyframes() <= 2)
@@ -120,7 +71,7 @@ namespace ReplayBufferPro
 
       while (!buffer.empty() && buffer.bytes() + incomingBytes > maxBytes)
       {
-        purgeGop();
+        buffer.popGroup();
       }
     }
 
@@ -131,7 +82,7 @@ namespace ReplayBufferPro
 
     while (!buffer.empty() && incomingDtsUsec - buffer.frontDtsUsec() > maxTimeUsec)
     {
-      purgeGop();
+      buffer.popGroup();
     }
   }
 
