@@ -14,6 +14,13 @@
 // STL includes
 #include <atomic>
 #include <thread>
+#include <vector>
+
+// Local includes
+#include "utils/changelog.hpp"
+#include "utils/update-package.hpp"
+
+class QJsonObject;
 
 namespace ReplayBufferPro
 {
@@ -42,6 +49,12 @@ namespace ReplayBufferPro
       Status status = Status::Failed;
       QString latestVersion; ///< Release tag without its leading "v"
       QString error;         ///< Short reason when status is Failed
+
+      // Set when status is UpdateAvailable
+      Installation installation;
+      UpdatePackage package; ///< This installation's file; invalid if the user has to download it themselves
+      QString requiredObs;   ///< Set when the release needs a later OBS than this one
+      std::vector<ChangelogEntry> changes; ///< Every release since this version; empty if they couldn't be read
     };
 
     explicit UpdateChecker(QObject *parent = nullptr);
@@ -61,6 +74,11 @@ namespace ReplayBufferPro
     bool running = false;
 
     Result fetchLatest();
+
+    /**
+     * @brief Fills in how this installation can get the release
+     */
+    void findPackage(Result &result, const QJsonObject &release, const QString &tag);
   };
 
 } // namespace ReplayBufferPro

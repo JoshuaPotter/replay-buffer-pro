@@ -1,5 +1,5 @@
 /** The properties window: a draft of the settings, applied on Apply or OK. */
-import { DEFAULT_FILENAME_TEMPLATE, DEFAULT_TITLE_FALLBACK, messages, saveButtonSlots, TRIMMED_SUFFIX } from '../../data/demo';
+import { DEFAULT_FILENAME_TEMPLATE, DEFAULT_TITLE_FALLBACK, messages, saveButtonSlots } from '../../data/demo';
 import { clipStem, usesTitle, wrongCaseToken } from './filename';
 import { comboFromKey, comboFromMouse, formatCombo, isReservedKey, sameCombo, type Combo } from './hotkeys';
 import { clampDuration, clampInt, formatDurationLabel, FULL_BUFFER, type Settings } from './state';
@@ -28,10 +28,10 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   const durations = all('[data-duration]');
   const labels = all('[data-label]');
   const hotkeyFields = all('[data-hotkey]');
-  const removedNote = one<HTMLElement>('[data-removed-note]');
+  const countNote = one<HTMLElement>('[data-count-note]');
   const throughObs = one('[data-through-obs]');
   const memory = one('[data-memory]');
-  const memoryNotice = one<HTMLElement>('[data-memory-notice]');
+  const memoryStatus = one<HTMLElement>('[data-memory-status]');
   const memoryDetails = one<HTMLElement>('[data-memory-details]');
   const custom = one('[data-custom]');
   const template = one('[data-template]');
@@ -41,9 +41,7 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   const fallbackNote = one<HTMLElement>('[data-fallback-note]');
   const preview = one<HTMLElement>('[data-preview]');
   const editor = one<HTMLElement>('[data-editor]');
-  const caseNotice = one<HTMLElement>('[data-case-notice]');
-  const trimmedNotice = one<HTMLElement>('[data-trimmed-notice]');
-  const addTrimmed = one<HTMLButtonElement>('[data-add-trimmed]');
+  const templateNote = one<HTMLElement>('[data-template-note]');
   const source = one<HTMLSelectElement>('[data-source]');
   const sourceSetup = one<HTMLElement>('[data-source-setup]');
   const sourceDetails = one<HTMLElement>('[data-source-details]');
@@ -52,7 +50,7 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all<HTMLElement>('[role="tabpanel"]');
   const checkButton = one<HTMLButtonElement>('[data-check]');
-  const updateStatus = one<HTMLElement>('[data-update-status]');
+  const checkNote = one<HTMLElement>('[data-check-note]');
   const hero = dialog.closest<HTMLElement>('.hero') ?? document.body;
 
   let draftHotkeys: (Combo | null)[] = [];
@@ -61,7 +59,7 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   const rowCount = () => clampInt(count.value, 1, saveButtonSlots.length, current().buttons.length);
   const showRows = () => {
     rows.forEach((row, i) => (row.hidden = i >= rowCount()));
-    removedNote.hidden = rowCount() >= current().buttons.length;
+    showNote(countNote, rowCount() < current().buttons.length ? messages.removedButtons : messages.buttonCount);
   };
   const updatePlaceholder = (i: number) => {
     labels[i].placeholder = formatDurationLabel(clampDuration(durations[i].value, saveButtonSlots[i].seconds));
@@ -95,17 +93,18 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
       || Object.entries(rest).some(([key, value]) => value !== stored[key as keyof typeof rest]);
   }
 
-  function showNotice(notice: HTMLElement, text: string) {
-    const label = notice.querySelector('[data-notice-text]')!;
-    if (label.textContent !== text) label.textContent = text;
-    notice.hidden = !text;
+  /** Sets the line under a setting, which says what it does or its current state */
+  function showNote(note: HTMLElement, text: string, tone = '') {
+    if (note.textContent !== text) note.textContent = text;
+    note.classList.toggle('is-good', tone === 'good');
+    note.classList.toggle('is-warning', tone === 'warning');
   }
 
   /** Brings what each page shows, and Apply, in line with its fields */
   function refresh() {
     const next = draft();
     const { inMemoryClips, customFilenames, filenameTemplate: format, titleFallback, clipSource } = next;
-    showNotice(memoryNotice, inMemoryClips ? messages.memorySupported : '');
+    showNote(memoryStatus, inMemoryClips ? messages.memorySupported : '', 'good');
     memoryDetails.hidden = !inMemoryClips;
 
     preview.textContent = clipStem({
@@ -115,13 +114,13 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
     });
     editor.hidden = !customFilenames;
     const wrongCase = wrongCaseToken(format, titleFallback);
-    showNotice(caseNotice, wrongCase ? messages.wrongCase(wrongCase) : '');
+    if (wrongCase) showNote(templateNote, messages.wrongCase(wrongCase), 'warning');
+    else showNote(templateNote, messages.filenameFormat);
     templateReset.disabled = format === DEFAULT_FILENAME_TEMPLATE;
     const titled = usesTitle(format);
     fallback.disabled = !titled;
     fallbackReset.disabled = !titled || titleFallback === DEFAULT_TITLE_FALLBACK;
     fallbackNote.textContent = titled ? messages.defaultTitle : messages.defaultTitleUnused;
-    trimmedNotice.hidden = format.trim().endsWith(TRIMMED_SUFFIX);
 
     sourceSetup.hidden = !!clipSource;
     sourceDetails.hidden = !clipSource;
@@ -161,7 +160,8 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
     refresh();
     clearTimeout(checkTimer);
     checkButton.removeAttribute('aria-disabled');
-    updateStatus.textContent = '';
+    checkButton.textContent = messages.check;
+    showNote(checkNote, messages.checkNote);
     selectTab(0);
     pages.forEach((page) => (page.scrollTop = 0));
   }
@@ -250,11 +250,6 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
       refresh();
     }),
   );
-  addTrimmed.addEventListener('click', () => {
-    template.value = draft().filenameTemplate.trim() + TRIMMED_SUFFIX;
-    template.focus();
-    refresh();
-  });
 
   hotkeyFields.forEach((field, i) => {
     const record = (combo: Combo | null) => {
@@ -294,10 +289,12 @@ export function createPropertiesWindow({ dialog, dock, opener, current, apply }:
   checkButton.addEventListener('click', () => {
     if (checkButton.hasAttribute('aria-disabled')) return;
     checkButton.setAttribute('aria-disabled', 'true');
-    updateStatus.textContent = messages.checking;
+    checkButton.textContent = messages.checking;
+    showNote(checkNote, messages.checkNote);
     checkTimer = window.setTimeout(() => {
       checkButton.removeAttribute('aria-disabled');
-      updateStatus.textContent = messages.upToDate;
+      checkButton.textContent = messages.check;
+      showNote(checkNote, messages.upToDate, 'good');
     }, CHECK_MS);
   });
 

@@ -72,7 +72,7 @@ endif()
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${AVFORMAT_INCLUDE_DIR})
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ${AVFORMAT_LIBRARY} ${AVCODEC_LIBRARY} ${AVUTIL_LIBRARY})
 
-# libcurl for the About page's update check (OBS links and ships it too)
+# libcurl for the Updates page (OBS links and ships it too)
 find_package(CURL REQUIRED)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE CURL::libcurl)
 
@@ -93,6 +93,12 @@ target_sources(
     src/utils/duration-parse.hpp
     src/utils/filename-format.cpp
     src/utils/filename-format.hpp
+    src/utils/file-swap.cpp
+    src/utils/file-swap.hpp
+    src/utils/changelog.cpp
+    src/utils/changelog.hpp
+    src/utils/http-get.cpp
+    src/utils/http-get.hpp
     src/utils/video-trimmer.cpp
     src/utils/video-trimmer.hpp
     src/utils/clip-writer.cpp
@@ -103,6 +109,10 @@ target_sources(
     src/utils/status-reporter.hpp
     src/utils/update-checker.cpp
     src/utils/update-checker.hpp
+    src/utils/update-installer.cpp
+    src/utils/update-installer.hpp
+    src/utils/update-package.cpp
+    src/utils/update-package.hpp
     src/utils/version-compare.cpp
     src/utils/version-compare.hpp
     src/utils/logger.hpp
@@ -110,6 +120,12 @@ target_sources(
     src/ui/ui-components.hpp
     src/ui/hotkey-edit.cpp
     src/ui/hotkey-edit.hpp
+    src/ui/about-page.cpp
+    src/ui/about-page.hpp
+    src/ui/new-version-section.cpp
+    src/ui/new-version-section.hpp
+    src/ui/updates-page.cpp
+    src/ui/updates-page.hpp
     src/ui/setting-widgets.cpp
     src/ui/setting-widgets.hpp
     src/ui/save-method-page.cpp
@@ -144,6 +160,10 @@ set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_nam
 # Unit tests for code with no OBS or Qt dependency
 if(ENABLE_TESTS)
   enable_testing()
+  add_executable(changelog-test tests/changelog-test.cpp src/utils/changelog.cpp src/utils/version-compare.cpp)
+  target_include_directories(changelog-test PRIVATE src)
+  add_test(NAME changelog COMMAND changelog-test)
+
   add_executable(duration-parse-test tests/duration-parse-test.cpp src/utils/duration-parse.cpp)
   target_include_directories(duration-parse-test PRIVATE src)
   add_test(NAME duration-parse COMMAND duration-parse-test)
@@ -151,6 +171,10 @@ if(ENABLE_TESTS)
   add_executable(filename-format-test tests/filename-format-test.cpp src/utils/filename-format.cpp)
   target_include_directories(filename-format-test PRIVATE src)
   add_test(NAME filename-format COMMAND filename-format-test)
+
+  add_executable(file-swap-test tests/file-swap-test.cpp src/utils/file-swap.cpp)
+  target_include_directories(file-swap-test PRIVATE src)
+  add_test(NAME file-swap COMMAND file-swap-test)
 
   add_executable(packet-window-test tests/packet-window-test.cpp)
   target_include_directories(packet-window-test PRIVATE src)

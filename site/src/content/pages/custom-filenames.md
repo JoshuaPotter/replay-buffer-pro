@@ -107,5 +107,5 @@ If your format gives exactly the name OBS gave the replay, prefix included, the 
 
 `_trimmed` is *not added* while custom filenames are on, so a tool that waits for `_trimmed` files stops finding your clips.
 
-- **If the tool accepts any file ending in `_trimmed`,** end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names become `_trimmed_2`, `_trimmed_3` and so on. The **Add _trimmed** button on the **Filenames** page adds the ending for you.
+- **If the tool accepts any file ending in `_trimmed`,** end your format with it, for example `%TITLE %CCYY-%MM-%DD %hh-%mm-%ss_trimmed`. Repeated names become `_trimmed_2`, `_trimmed_3` and so on.
 - **If the tool looks for OBS's name plus `_trimmed`,** leave the option off. Smart Replay Mover works this way. [Smart Replay Mover issue #44](https://github.com/SlonickLab/Smart-Replay-Mover/issues/44) tracks support for custom names.

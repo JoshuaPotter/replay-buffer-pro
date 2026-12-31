@@ -24,7 +24,6 @@
 // Local includes
 #include "config/config.hpp"
 #include "managers/plugin-properties.hpp"
-#include "utils/update-checker.hpp"
 
 class QLabel;
 class QLineEdit;
@@ -40,6 +39,7 @@ namespace ReplayBufferPro
   class HotkeyEdit;
   class InstantReplayPage;
   class SaveMethodPage;
+  class ThemedLabel;
 
   /**
    * @brief Properties window with a page list on the left, styled after OBS Settings
@@ -62,6 +62,7 @@ namespace ReplayBufferPro
       SaveMethod,
       Filenames,
       InstantReplay,
+      Updates,
       About
     };
 
@@ -135,23 +136,17 @@ namespace ReplayBufferPro
     QStackedWidget *pages;
     QPushButton *applyButton;
     QSpinBox *buttonCountInput;
-    QLabel *removedButtonsNote; ///< Shown once the user removes buttons
+    ThemedLabel *buttonCountNote; ///< Says removed buttons keep their hotkeys once there are any
     std::vector<ButtonRow> buttonRows;
     std::vector<HotkeyEdit *> hotkeyInputs; ///< One per slot, then Save Replay Buffer
     SaveMethodPage *saveMethodPage;
     FilenamesPage *filenamesPage;
     InstantReplayPage *instantReplayPage;
     ClipTarget appliedClipTarget; ///< As the page shows it: a source found by name has another UUID stored
-    QPushButton *checkUpdatesButton;
-    QLabel *updateStatusLabel;
-    UpdateChecker *updateChecker;
 
     QWidget *createSaveButtonsPage(const std::vector<SaveButton> &buttons,
                                    const std::vector<obs_key_combination_t> &hotkeys, QWidget *parent);
-    QWidget *createAboutPage(QWidget *parent);
     void showButtonRows(int count);
-    void checkForUpdates();
-    void showUpdateResult(const UpdateChecker::Result &result);
 
     /**
      * @brief Whether the window holds anything that isn't stored yet
