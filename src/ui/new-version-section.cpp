@@ -223,7 +223,6 @@ namespace ReplayBufferPro
         changesList->addWidget(createDivider(changes));
       }
       auto *version = new QLabel(QString::fromStdString(entries[i].version), entry);
-      version->setProperty("class", "text-bold"); // OBS theme class
       version->setFixedWidth(kVersionWidth);
       auto *side = new QVBoxLayout();
       side->setSpacing(2);
