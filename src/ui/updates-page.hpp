@@ -19,7 +19,7 @@ class QPushButton;
 namespace ReplayBufferPro
 {
   class Notice;
-  class UpdateCard;
+  class NewVersionSection;
 
   /**
    * @brief Checks for updates and installs them, only when asked
@@ -33,8 +33,8 @@ namespace ReplayBufferPro
 
   private:
     QPushButton *checkButton;
-    Notice *checkNotice; ///< Up to date, or why the check failed
-    UpdateCard *card;    ///< The new version, once there is one
+    Notice *checkNotice;           ///< Up to date, or why the check failed
+    NewVersionSection *newVersion; ///< The new version, once there is one
     UpdateChecker *checker;
     UpdateInstaller *installer;
     UpdateChecker::Result available; ///< What the Update button installs

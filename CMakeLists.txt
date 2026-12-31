@@ -122,8 +122,8 @@ target_sources(
     src/ui/hotkey-edit.hpp
     src/ui/about-page.cpp
     src/ui/about-page.hpp
-    src/ui/update-card.cpp
-    src/ui/update-card.hpp
+    src/ui/new-version-section.cpp
+    src/ui/new-version-section.hpp
     src/ui/updates-page.cpp
     src/ui/updates-page.hpp
     src/ui/setting-widgets.cpp

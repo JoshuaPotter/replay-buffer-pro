@@ -1,6 +1,6 @@
 /**
- * @file update-card.hpp
- * @brief The Updates page's box for a new version
+ * @file new-version-section.hpp
+ * @brief The Updates page's section for a new version
  * @author Joshua Potter
  * @copyright GPL v2 or later
  */
@@ -8,8 +8,8 @@
 #pragma once
 
 // Qt includes
-#include <QFrame>
 #include <QString>
+#include <QWidget>
 
 // Local includes
 #include "utils/update-checker.hpp"
@@ -26,12 +26,12 @@ namespace ReplayBufferPro
    *
    * That is an Update button, a command to copy (Linux) or a download link.
    */
-  class UpdateCard : public QFrame
+  class NewVersionSection : public QWidget
   {
     Q_OBJECT
 
   public:
-    explicit UpdateCard(QWidget *parent = nullptr);
+    explicit NewVersionSection(QWidget *parent = nullptr);
 
     void showAvailable(const UpdateChecker::Result &result);
     void showProgress(int percent);
