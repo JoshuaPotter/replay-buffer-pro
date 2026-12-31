@@ -118,6 +118,8 @@ target_sources(
     src/ui/ui-components.hpp
     src/ui/hotkey-edit.cpp
     src/ui/hotkey-edit.hpp
+    src/ui/about-page.cpp
+    src/ui/about-page.hpp
     src/ui/setting-widgets.cpp
     src/ui/setting-widgets.hpp
     src/ui/save-method-page.cpp

@@ -4,6 +4,7 @@
  */
 
 #include "ui/properties-dialog.hpp"
+#include "ui/about-page.hpp"
 #include "ui/filenames-page.hpp"
 #include "ui/hotkey-edit.hpp"
 #include "ui/instant-replay-page.hpp"
@@ -11,7 +12,6 @@
 #include "ui/setting-widgets.hpp"
 #include "config/config.hpp"
 #include "utils/duration-format.hpp"
-#include "utils/update-checker.hpp"
 
 // OBS includes
 #include <obs-module.h>
@@ -20,8 +20,6 @@
 #include <util/dstr.h>
 
 // Qt includes
-#include <QClipboard>
-#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGridLayout>
@@ -35,7 +33,6 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QStackedWidget>
-#include <QUrl>
 #include <QVBoxLayout>
 
 // STL includes
@@ -45,12 +42,6 @@ namespace ReplayBufferPro
 {
   namespace
   {
-    constexpr const char *kWebsiteUrl = "https://replaybufferpro.joshuapotter.net/";
-    constexpr const char *kUsageUrl = "https://replaybufferpro.joshuapotter.net/usage/";
-    constexpr const char *kChangelogUrl = "https://replaybufferpro.joshuapotter.net/changelog/";
-    constexpr const char *kRepoUrl = "https://github.com/JoshuaPotter/replay-buffer-pro";
-    constexpr const char *kIssuesUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/issues";
-    constexpr const char *kLatestReleaseUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest";
     constexpr int kMaxLabelLength = 40;
     constexpr int kMinimumWidth = 800;
     constexpr int kMinimumHeight = 360;
@@ -98,7 +89,7 @@ namespace ReplayBufferPro
     addPage("PropertiesPageInstantReplay", [&](QWidget *parent) {
       return instantReplayPage = new InstantReplayPage(properties.getClipTarget(), parent);
     });
-    addPage("PropertiesPageAbout", [&](QWidget *parent) { return createAboutPage(parent); });
+    addPage("PropertiesPageAbout", [&](QWidget *parent) { return new AboutPage(parent); });
     appliedClipTarget = instantReplayPage->clipTarget();
 
     connect(pageList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
@@ -313,167 +304,6 @@ namespace ReplayBufferPro
       row.clear->setVisible(visible);
     }
     removedButtonsNote->setVisible(count < static_cast<int>(properties.getButtons().size()));
-  }
-
-  QWidget *PropertiesDialog::createAboutPage(QWidget *parent)
-  {
-    auto *page = new QWidget(parent);
-
-    auto *title = new QLabel(obs_module_text("ReplayBufferPro"), page);
-    title->setProperty("class", "text-large"); // OBS theme class
-
-    auto *version = new QLabel(QString::fromUtf8(obs_module_text("PropertiesAboutVersion")).arg(PLUGIN_VERSION), page);
-
-    updateButton = new QPushButton(moduleText("PropertiesAboutCheckUpdates"), page);
-    updateStatusLabel = new QLabel(page);
-    updateStatusLabel->setTextFormat(Qt::RichText);
-    updateStatusLabel->setWordWrap(true); // curl's error text can be long
-    updateStatusLabel->setOpenExternalLinks(true);
-    updateCommandRow = createUpdateCommandRow(page);
-    updateChecker = new UpdateChecker(this);
-    updateInstaller = new UpdateInstaller(this);
-    connect(updateButton, &QPushButton::clicked, this, [this]() {
-      availableUpdate.package.isValid() ? installUpdate() : checkForUpdates();
-    });
-    connect(updateChecker, &UpdateChecker::finished, this, &PropertiesDialog::showUpdateResult);
-    connect(updateInstaller, &UpdateInstaller::finished, this, &PropertiesDialog::showInstallResult);
-    connect(updateInstaller, &UpdateInstaller::progressChanged, this, [this](int percent) {
-      showUpdateStatus(percent < 100 ? moduleText("PropertiesAboutDownloading").arg(percent)
-                                     : moduleText("PropertiesAboutInstalling"));
-    });
-    if (!UpdateInstaller::pendingVersion().isEmpty())
-    {
-      updateButton->setEnabled(false);
-      showUpdateStatus(moduleText("PropertiesAboutUpdated").arg(UpdateInstaller::pendingVersion()));
-    }
-
-    auto *starButton = new QPushButton(obs_module_text("PropertiesAboutStar"), page);
-    connect(starButton, &QPushButton::clicked, this, []() { QDesktopServices::openUrl(QUrl(kRepoUrl)); });
-
-    auto *actions = new QGridLayout();
-    actions->setHorizontalSpacing(14);
-    actions->setColumnStretch(1, 1);
-    actions->addWidget(updateButton, 0, 0);
-    actions->addWidget(updateStatusLabel, 0, 1);
-    actions->addWidget(updateCommandRow, 1, 0, 1, 2);
-    actions->addWidget(starButton, 2, 0);
-    actions->addWidget(createMutedLabel(moduleText("PropertiesAboutStarNote"), page), 2, 1);
-
-    QStringList links = {
-      link(kUsageUrl, "PropertiesAboutUsage"),
-      link(kChangelogUrl, "PropertiesAboutChangelog"),
-      link(kWebsiteUrl, "PropertiesAboutWebsite"),
-      link(kIssuesUrl, "PropertiesAboutIssues"),
-    };
-    auto *linkLabel = new QLabel(links.join("<br>"), page);
-    linkLabel->setTextFormat(Qt::RichText);
-    linkLabel->setOpenExternalLinks(true);
-
-    auto *layout = new QVBoxLayout(page);
-    layout->addWidget(title);
-    layout->addWidget(version);
-    layout->addSpacing(4);
-    layout->addLayout(actions);
-    layout->addSpacing(8);
-    layout->addWidget(linkLabel);
-    layout->addSpacing(8);
-    layout->addWidget(createMutedLabel(moduleText("PropertiesAboutLogTip"), page));
-    layout->addStretch();
-    return page;
-  }
-
-  QWidget *PropertiesDialog::createUpdateCommandRow(QWidget *parent)
-  {
-    auto *row = new QWidget(parent);
-    updateCommandInput = new QLineEdit(row);
-    updateCommandInput->setReadOnly(true);
-    updateCommandInput->setAccessibleName(moduleText("PropertiesAboutCommand"));
-    auto *copyButton = new QPushButton(moduleText("PropertiesAboutCopy"), row);
-    connect(copyButton, &QPushButton::clicked, this, [this, copyButton]() {
-      QGuiApplication::clipboard()->setText(updateCommandInput->text());
-      copyButton->setText(moduleText("PropertiesAboutCopied"));
-    });
-
-    auto *layout = new QHBoxLayout(row);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(updateCommandInput, 1);
-    layout->addWidget(copyButton);
-    row->hide();
-    return row;
-  }
-
-  void PropertiesDialog::showUpdateStatus(const QString &text, const QString &richSuffix)
-  {
-    updateStatusLabel->setText(text.toHtmlEscaped() + (richSuffix.isEmpty() ? "" : " " + richSuffix));
-  }
-
-  void PropertiesDialog::checkForUpdates()
-  {
-    updateButton->setEnabled(false);
-    showUpdateStatus(moduleText("PropertiesAboutChecking"));
-    updateChecker->check();
-  }
-
-  void PropertiesDialog::showUpdateResult(const UpdateChecker::Result &result)
-  {
-    updateButton->setEnabled(true);
-    updateCommandRow->hide();
-    switch (result.status)
-    {
-    case UpdateChecker::Result::Status::UpToDate:
-      showUpdateStatus(moduleText("PropertiesAboutUpToDate"));
-      break;
-    case UpdateChecker::Result::Status::UpdateAvailable:
-      if (!result.requiredObs.isEmpty())
-      {
-        showUpdateStatus(moduleText("PropertiesAboutNeedsObs").arg(result.latestVersion, result.requiredObs));
-      }
-      else if (!result.package.isValid())
-      {
-        showUpdateStatus(moduleText("PropertiesAboutUpdateAvailable").arg(result.latestVersion),
-                         link(kLatestReleaseUrl, "PropertiesAboutDownloadUpdate"));
-      }
-      else if (!result.installation.updatesInPlace())
-      {
-        showUpdateStatus(moduleText("PropertiesAboutRunCommand").arg(result.latestVersion),
-                         link(kLatestReleaseUrl, "PropertiesAboutWhatsNew"));
-        updateCommandInput->setText(result.package.command(result.installation.kind));
-        updateCommandInput->setCursorPosition(0);
-        updateCommandRow->show();
-      }
-      else
-      {
-        availableUpdate = result;
-        updateButton->setText(moduleText("PropertiesAboutUpdateNow").arg(result.latestVersion));
-        showUpdateStatus(moduleText("PropertiesAboutUpdateAvailable").arg(result.latestVersion),
-                         link(kLatestReleaseUrl, "PropertiesAboutWhatsNew"));
-      }
-      break;
-    case UpdateChecker::Result::Status::Failed:
-      showUpdateStatus(moduleText("PropertiesAboutCheckFailed").arg(result.error));
-      break;
-    }
-  }
-
-  void PropertiesDialog::installUpdate()
-  {
-    updateButton->setEnabled(false);
-    showUpdateStatus(moduleText("PropertiesAboutDownloading").arg(0));
-    updateInstaller->install(availableUpdate.latestVersion, availableUpdate.package, availableUpdate.installation);
-  }
-
-  void PropertiesDialog::showInstallResult(const QString &error)
-  {
-    if (error.isEmpty())
-    {
-      showUpdateStatus(moduleText("PropertiesAboutUpdated").arg(availableUpdate.latestVersion));
-      return; // The button stays off until OBS restarts
-    }
-    availableUpdate = {};
-    updateButton->setText(moduleText("PropertiesAboutCheckUpdates"));
-    updateButton->setEnabled(true);
-    showUpdateStatus(moduleText("PropertiesAboutUpdateFailed").arg(error, PLUGIN_VERSION),
-                     link(kLatestReleaseUrl, "PropertiesAboutDownloadUpdate"));
   }
 
   std::vector<SaveButton> PropertiesDialog::buttons() const

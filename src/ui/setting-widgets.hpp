@@ -87,13 +87,15 @@ namespace ReplayBufferPro
 
     /**
      * @brief Replaces the text; an empty one hides the box
+     * @param text Shown as it is, never as markup
+     * @param link Added after the text, from link()
      */
-    void setMessage(Tone tone, const QString &text);
+    void setMessage(Tone tone, const QString &text, const QString &link = {});
 
     /**
-     * @brief Adds the button, which emits actionClicked()
+     * @brief Shows the button, which emits actionClicked(); empty text hides it
      */
-    void setAction(const char *textKey);
+    void setAction(const QString &text);
 
   signals:
     void actionClicked();

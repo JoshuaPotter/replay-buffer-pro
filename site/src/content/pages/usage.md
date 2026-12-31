@@ -213,6 +213,22 @@ Wait for the message in OBS's status bar, such as **Replay Buffer Pro: saved las
 - **Waiting to be trimmed.** The clip stays on disk at full length.
 - **Waiting to be [written from memory](https://replaybufferpro.joshuapotter.net/usage/#in-memory-clips).** The clip is lost.
 
+## Update the plugin {#update}
+
+The plugin can update itself on Windows and macOS. It never checks for updates on its own.
+
+1. Click the gear button at the bottom of the dock and open the **About** page.
+2. Click **Check for updates**.
+3. If there is a new version, click its **Update** button.
+4. Restart OBS when it suits you. You keep the current version until then.
+
+Your buttons, hotkeys and other settings are kept. If an update can't be installed, the current version stays in place and the page links to the download.
+
+- **Linux** shows a command to copy instead. Paste it into a terminal, then restart OBS.
+- **A plugin installed another way**, such as inside OBS's own program folder, gets a download link.
+- **A release that needs a newer OBS** isn't installed. The page says which OBS version it needs.
+- **Version 1.13.0 and older** can't update themselves. [Install the new release by hand](https://replaybufferpro.joshuapotter.net/#install) once.
+
 ## Get help {#help}
 
 See [troubleshooting](https://replaybufferpro.joshuapotter.net/troubleshooting/) for missing docks, disabled buttons, untrimmed clips and what each log message means.
