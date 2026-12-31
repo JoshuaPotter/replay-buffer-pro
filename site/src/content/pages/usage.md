@@ -215,19 +215,35 @@ Wait for the message in OBS's status bar, such as **Replay Buffer Pro: saved las
 
 ## Update the plugin {#update}
 
-The plugin can update itself on Windows and macOS. It never checks for updates on its own.
+How you update depends on the version you have now. If the plugin's properties window has an **Updates** page, you have 1.14.0 or newer. Your buttons, hotkeys and other settings are kept either way.
+
+### From 1.14.0 or newer {#update-in-obs}
+
+The plugin updates itself on Windows and macOS. On Linux it gives you a command to run. It never checks for updates on its own.
 
 1. Click the gear button at the bottom of the dock and open the **Updates** page.
 2. Click **Check for updates**.
-3. If there is a new version, read what changed and click its **Update** button.
+3. If there is a new version, read what changed and click its **Update** button. On Linux, copy the command and run it in a terminal.
 4. Restart OBS when it suits you. You keep the current version until then.
 
-Your buttons, hotkeys and other settings are kept. If an update can't be installed, the current version stays in place and the page links to the download.
+If an update can't be installed, the current version stays in place and the page links to the download.
 
-- **Linux** shows a command to copy instead. Paste it into a terminal, then restart OBS.
 - **A plugin installed another way**, such as inside OBS's own program folder, gets a download link.
 - **A release that needs a newer OBS** isn't installed. The page says which OBS version it needs.
-- **Version 1.13.0 and older** can't update themselves. [Install the new release by hand](https://replaybufferpro.joshuapotter.net/#install) once.
+
+### From 1.13.0 or older {#update-by-hand}
+
+These versions can't update themselves, so install the new release by hand once.
+
+1. Download the file for your platform from the [latest release](https://github.com/JoshuaPotter/replay-buffer-pro/releases/latest).
+2. Quit OBS completely.
+3. Install the file over the old version, as shown for your platform below.
+4. Restart OBS.
+
+- **Windows.** Extract the `.zip` and replace the old `replay-buffer-pro` folder in `%ALLUSERSPROFILE%\obs-studio\plugins\`. From 1.4.0 or older, also delete `replay-buffer-pro.dll` from `C:\Program Files\obs-studio\obs-plugins\64bit\`.
+- **macOS.** Open the `.pkg` and follow the installer.
+- **Linux, with OBS from Flathub.** In the folder you downloaded the `.flatpak` to, run `flatpak install --user ./replay-buffer-pro-*-x86_64.flatpak`.
+- **Ubuntu, with OBS from its PPA.** Download the `.deb` for your Ubuntu version. In its folder, run `sudo apt install ./replay-buffer-pro-*-x86_64-ubuntu24.04-linux-gnu.deb` (or `-ubuntu26.04-linux-gnu.deb`).
 
 ## Get help {#help}
 

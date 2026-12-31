@@ -7,6 +7,7 @@ import FeatureRow from '../components/FeatureRow.astro';
 import HeroField from '../components/HeroField.astro';
 import CodeSample from '../components/CodeSample.astro';
 import InstallSteps from '../components/InstallSteps.astro';
+import UpdateSteps from '../components/UpdateSteps.astro';
 import PluginDemo from '../components/PluginDemo.astro';
 import ReleasePill from '../components/ReleasePill.astro';
 import ButtonLink from '../components/ui/ButtonLink.astro';
@@ -298,8 +299,32 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
       <li><span>Click a save button to write the clip. To save from inside a game, set <a href="usage/#hotkeys">hotkeys</a> with the gear button at the bottom of the dock.</span></li>
     </Steps>
 
-    <h3 class="subhead">To update</h3>
-    <p class="install-note">On Windows and macOS, open the plugin's <strong>Updates</strong> page and click <strong>Check for updates</strong>, then <strong>Update</strong>. On Linux, the same page gives you a command to run. To update by hand, or from 1.13.0 or older, quit OBS Studio, then install the new release the same way. On Windows, replace the old <code>replay-buffer-pro</code> folder. Your buttons and hotkeys are kept. If you are updating from 1.4.0 or older on Windows, also delete the old <code>replay-buffer-pro.dll</code> from <CopyCode>C:\Program Files\obs-studio\obs-plugins\64bit\</CopyCode>.</p>
+    <h3 class="subhead" id="update">To update</h3>
+    <p class="install-note">Pick your platform, then the version you have now. Your buttons, hotkeys and other settings are kept. <a href="usage/#update">More about updating</a>.</p>
+    <div class="os-tabs" data-os-tabs>
+      <div class="os-tablist" role="tablist" aria-label="Choose your operating system for updating">
+        <button type="button" class="os-tab" role="tab" id="tab-update-windows" aria-controls="panel-update-windows" data-os-tab="windows">Windows</button>
+        <button type="button" class="os-tab" role="tab" id="tab-update-macos" aria-controls="panel-update-macos" data-os-tab="macos">macOS</button>
+        <button type="button" class="os-tab" role="tab" id="tab-update-linux" aria-controls="panel-update-linux" data-os-tab="linux">Flatpak</button>
+        <button type="button" class="os-tab" role="tab" id="tab-update-ubuntu" aria-controls="panel-update-ubuntu" data-os-tab="ubuntu">Ubuntu</button>
+      </div>
+
+      <div role="tabpanel" id="panel-update-windows" aria-labelledby="tab-update-windows" data-os-panel="windows">
+        <UpdateSteps platform="windows" />
+      </div>
+
+      <div role="tabpanel" id="panel-update-macos" aria-labelledby="tab-update-macos" data-os-panel="macos">
+        <UpdateSteps platform="macos" />
+      </div>
+
+      <div role="tabpanel" id="panel-update-linux" aria-labelledby="tab-update-linux" data-os-panel="linux">
+        <UpdateSteps platform="linux" />
+      </div>
+
+      <div role="tabpanel" id="panel-update-ubuntu" aria-labelledby="tab-update-ubuntu" data-os-panel="ubuntu">
+        <UpdateSteps platform="ubuntu" />
+      </div>
+    </div>
 
     <h3 class="subhead">To uninstall</h3>
     <div class="os-tabs" data-os-tabs>
@@ -396,7 +421,9 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
     display: flex;
     justify-content: center;
   }
-  .install-note { max-width: 44rem; color: var(--text-muted); text-wrap: pretty; }
+  .install-note { max-width: 44rem; margin-bottom: 1.25rem; color: var(--text-muted); text-wrap: pretty; }
+  .install-note a { color: var(--blue-light); text-decoration: underline; text-underline-offset: 2px; }
+  .install-note a:hover { color: var(--text); }
   .subhead {
     margin: clamp(2.5rem, 5vw, 3.5rem) 0 1.25rem;
     font-size: 1.125rem;
@@ -604,7 +631,7 @@ const hotkeys = clipButtons.slice(0, 5).map(({ label }, i) => ({ label: `Save ${
 <script>
   import { detectOS } from '../scripts/os';
 
-  // Windows/macOS/Flatpak/Ubuntu tabs for the install and uninstall steps, each group defaulting to the
+  // Windows/macOS/Flatpak/Ubuntu tabs for the install, update and uninstall steps, each group defaulting to the
   // visitor's OS. Linux visitors start on Flatpak, which works on any distribution.
   document.querySelectorAll<HTMLElement>('[data-os-tabs]').forEach((group) => {
     const tabs = [...group.querySelectorAll<HTMLElement>('[data-os-tab]')];

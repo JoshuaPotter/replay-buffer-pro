@@ -1,0 +1,58 @@
+---
+// How to update on one platform, split by the version installed now: 1.14.0 added the Updates
+// page, so older versions need the new release installed by hand once.
+import CopyCode from './ui/CopyCode.astro';
+import ExternalLink from './ui/ExternalLink.astro';
+import Steps from './ui/Steps.astro';
+import { LATEST_RELEASE_URL } from '../data/site';
+
+interface Props {
+  platform: 'windows' | 'macos' | 'linux' | 'ubuntu';
+}
+
+const { platform } = Astro.props;
+const inPlace = platform === 'windows' || platform === 'macos';
+---
+<div class="update-paths">
+  <div>
+    <h4>From 1.14.0 or newer</h4>
+    <p>{inPlace ? 'The plugin updates itself from its Updates page.' : 'The Updates page gives you a command to run.'}</p>
+    <Steps>
+      <li><span>Click the gear button at the bottom of the dock and open the <strong>Updates</strong> page.</span></li>
+      <li><span>Click <strong>Check for updates</strong>.</span></li>
+      {inPlace
+        ? <li><span>If there is a new version, click its <strong>Update</strong> button.</span></li>
+        : <li><span>If there is a new version, copy its command and run it in a terminal.</span></li>}
+      <li><span>Restart OBS Studio when it suits you.</span></li>
+    </Steps>
+  </div>
+  <div>
+    <h4>From 1.13.0 or older</h4>
+    <p>These versions have no Updates page. Install the new release by hand once.</p>
+    <Steps>
+      <li><span>Download the {platform === 'windows' && <code>.zip</code>}{platform === 'macos' && <code>.pkg</code>}{platform === 'linux' && <code>.flatpak</code>}{platform === 'ubuntu' && <><code>.deb</code> for your Ubuntu version (24.04 or 26.04)</>} from the <ExternalLink href={LATEST_RELEASE_URL}>latest release</ExternalLink>.</span></li>
+      <li><span>Quit OBS Studio completely.</span></li>
+      {platform === 'windows' && (
+        <>
+          <li><span>Extract the <code>.zip</code> and replace the old <code>replay-buffer-pro</code> folder in <CopyCode>%ALLUSERSPROFILE%\obs-studio\plugins\</CopyCode>.</span></li>
+          <li><span>Only from 1.4.0 or older: also delete <code>replay-buffer-pro.dll</code> from <CopyCode>C:\Program Files\obs-studio\obs-plugins\64bit\</CopyCode>.</span></li>
+        </>
+      )}
+      {platform === 'macos' && <li><span>Open the <code>.pkg</code> and follow the installer. It replaces the old version.</span></li>}
+      {platform === 'linux' && <li><span>In the folder you downloaded it to, run <CopyCode>flatpak install --user ./replay-buffer-pro-*-x86_64.flatpak</CopyCode>.</span></li>}
+      {platform === 'ubuntu' && <li><span>In the folder you downloaded it to, run <CopyCode>sudo apt install ./replay-buffer-pro-*-x86_64-ubuntu24.04-linux-gnu.deb</CopyCode> (or <code>-ubuntu26.04-linux-gnu.deb</code>).</span></li>}
+      <li><span>Restart OBS Studio.</span></li>
+    </Steps>
+  </div>
+</div>
+
+<style>
+  .update-paths { display: grid; gap: 2rem 1.5rem; }
+  .update-paths > div { min-width: 0; }
+  h4 { font-size: .9375rem; font-weight: 500; letter-spacing: -0.01em; }
+  p { margin: .25rem 0 1rem; font-size: .875rem; color: var(--text-muted); text-wrap: pretty; }
+
+  @media (min-width: 60rem) {
+    .update-paths { grid-template-columns: 1fr 1fr; align-items: start; }
+  }
+</style>
