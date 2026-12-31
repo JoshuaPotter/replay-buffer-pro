@@ -1,0 +1,82 @@
+name: Save trial
+on:
+  push:
+    branches: [chore/save-trial]
+permissions:
+  contents: read
+env:
+  OLD: 949dd01
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - run: git checkout $env:OLD -- src
+      - uses: ./.github/actions/build-plugin
+        with:
+          target: x64
+      - run: |
+          Move-Item release/RelWithDebInfo plugin-old
+          Copy-Item (Get-ChildItem build_x64 -Recurse -Filter savetest.exe)[0].FullName savetest-old.exe
+          git checkout HEAD -- src
+          git diff HEAD --stat -- src
+      - uses: ./.github/actions/build-plugin
+        with:
+          target: x64
+      - name: Install OBS and FFmpeg
+        run: |
+          Move-Item release/RelWithDebInfo plugin-new
+          Copy-Item (Get-ChildItem build_x64 -Recurse -Filter savetest.exe)[0].FullName savetest-new.exe
+          Get-FileHash plugin-*/replay-buffer-pro/bin/64bit/*.dll, savetest-*.exe | Format-Table -AutoSize | Out-String -Width 200
+          curl.exe -fsSLo obs.exe https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe
+          Start-Process .\obs.exe -ArgumentList '/S' -Wait
+          choco install ffmpeg -y --no-progress | Select-Object -Last 3
+          pip install -q websocket-client
+          exit 0
+      - run: python .github/scripts/savetrial.py
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - run: sudo xcode-select --switch /Applications/Xcode_26.5.app/Contents/Developer
+      - run: mkdir -p "$HOME/cas" && echo "XCODE_CAS_PATH=$HOME/cas" >> "$GITHUB_ENV"
+      - run: git checkout $OLD -- src
+      - uses: ./.github/actions/build-plugin
+        with:
+          target: macos-universal
+      - run: |
+          cmake --build build_macos --config RelWithDebInfo --target savetest > st.log 2>&1 || { tail -60 st.log; exit 1; }
+          mv release/RelWithDebInfo plugin-old
+          cp "$(find build_macos -name savetest -type f -perm -u+x | grep RelWithDebInfo/savetest | head -1)" savetest-old
+          git checkout HEAD -- src
+          git diff HEAD --stat -- src
+      - uses: ./.github/actions/build-plugin
+        with:
+          target: macos-universal
+      - run: |
+          cmake --build build_macos --config RelWithDebInfo --target savetest > st.log 2>&1 || { tail -60 st.log; exit 1; }
+          mv release/RelWithDebInfo plugin-new
+          cp "$(find build_macos -name savetest -type f -perm -u+x | grep RelWithDebInfo/savetest | head -1)" savetest-new
+          shasum plugin-*/replay-buffer-pro.plugin/Contents/MacOS/* savetest-*
+      - name: Install OBS and FFmpeg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 33.0.3 -R obsproject/obs-studio -p '*acOS-Apple.dmg' -O obs.dmg
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/obsdmg obs.dmg
+          cp -R /tmp/obsdmg/OBS.app /Applications/
+          otool -L savetest-new
+          brew install -q ffmpeg > /dev/null
+          pip3 install -q --break-system-packages websocket-client
+      - run: python3 .github/scripts/savetrial.py

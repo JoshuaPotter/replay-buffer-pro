@@ -222,3 +222,11 @@ if(OS_WINDOWS)
     COMMENT "Creating release package..."
   )
 endif()
+
+# Temporary, for the save trial
+add_executable(savetest .github/scripts/savetest.cpp src/utils/video-trimmer.cpp src/utils/clip-writer.cpp)
+target_include_directories(savetest PRIVATE src ${AVFORMAT_INCLUDE_DIR})
+target_link_libraries(savetest PRIVATE OBS::libobs ${AVFORMAT_LIBRARY} ${AVCODEC_LIBRARY} ${AVUTIL_LIBRARY})
+target_compile_options(savetest PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W0> $<$<CXX_COMPILER_ID:MSVC>:/WX-> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-w>)
+set_target_properties(savetest PROPERTIES XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-" XCODE_ATTRIBUTE_GCC_TREAT_WARNINGS_AS_ERRORS NO
+  XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME NO BUILD_RPATH "/Applications/OBS.app/Contents/Frameworks")
