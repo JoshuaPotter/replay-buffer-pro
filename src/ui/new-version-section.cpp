@@ -29,12 +29,13 @@ namespace ReplayBufferPro
     constexpr const char *kChangelogUrl = "https://replaybufferpro.joshuapotter.net/changelog/";
     constexpr int kListIndent = 16;
     constexpr int kChangeSpacing = 10;
+    constexpr int kVersionWidth = 112;
     constexpr size_t kMaxEntries = 5; // The full changelog is a link away
 
     QString displayDate(const std::string &isoDate)
     {
       const QDate date = QDate::fromString(QString::fromStdString(isoDate), Qt::ISODate);
-      return date.isValid() ? QLocale().toString(date, "d MMMM yyyy") : QString();
+      return date.isValid() ? QLocale().toString(date, "d MMM yyyy") : QString();
     }
 
     /**
@@ -84,6 +85,12 @@ namespace ReplayBufferPro
       QTextDocument document;
       document.setDefaultFont(font);
       document.setMarkdown(markdown);
+      if (document.begin().next().textList())
+      {
+        QTextCursor summary(document.begin()); // Says the same as the changes below it
+        summary.movePosition(QTextCursor::NextBlock, QTextCursor::KeepAnchor);
+        summary.removeSelectedText();
+      }
       for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
       {
         QTextList *list = block.textList();
@@ -94,16 +101,16 @@ namespace ReplayBufferPro
         QTextListFormat listFormat = list->format();
         listFormat.setIndent(0);
         list->setFormat(listFormat);
-        QTextBlockFormat blockFormat = block.blockFormat();
+        QTextBlockFormat blockFormat;
+        blockFormat.setTopMargin(block == document.begin() ? 0 : kChangeSpacing);
         if (const int length = nameLength(block))
         {
           list->remove(block);
           splitName(block, length, nameColor);
-          blockFormat = QTextBlockFormat();
-          blockFormat.setTopMargin(kChangeSpacing);
         }
         else
         {
+          blockFormat.setObjectIndex(block.blockFormat().objectIndex()); // Stays in the list
           blockFormat.setLeftMargin(kListIndent);
         }
         QTextCursor(block).setBlockFormat(blockFormat);
@@ -184,7 +191,7 @@ namespace ReplayBufferPro
     layout->addWidget(createDivider(content));
     layout->addLayout(top);
     changesList = new QVBoxLayout();
-    changesList->setSpacing(6);
+    changesList->setSpacing(12);
     layout->addLayout(changesList);
     content->hide();
     return content;
@@ -207,26 +214,31 @@ namespace ReplayBufferPro
     const QColor headingColor = window()->palette().color(QPalette::WindowText);
     for (size_t i = 0; i < entries.size() && i < kMaxEntries; i++)
     {
-      if (entries.size() > 1) // A single one is already named above
+      auto *entry = new QWidget(changes);
+      auto *columns = new QHBoxLayout(entry);
+      columns->setContentsMargins(0, 0, 0, 0);
+      columns->setSpacing(0);
+      if (i > 0)
       {
-        const QString date = displayDate(entries[i].date);
-        const QString version = QString::fromStdString(entries[i].version).toHtmlEscaped();
-        QLabel *heading = createMutedLabel(
-          QString("<b style=\"color: %1\">%2</b>&nbsp;&nbsp;%3").arg(headingColor.name(), version, date), changes);
-        heading->setTextFormat(Qt::RichText);
-        if (i > 0)
-        {
-          changesList->addSpacing(16);
-        }
-        changesList->addWidget(heading);
+        changesList->addWidget(createDivider(changes));
       }
-      QLabel *body = createMutedLabel({}, changes);
+      auto *version = new QLabel(QString::fromStdString(entries[i].version), entry);
+      version->setProperty("class", "text-bold"); // OBS theme class
+      version->setFixedWidth(kVersionWidth);
+      auto *side = new QVBoxLayout();
+      side->setSpacing(2);
+      side->addWidget(version);
+      side->addWidget(createMutedLabel(displayDate(entries[i].date), entry));
+      side->addStretch();
+      columns->addLayout(side);
+      QLabel *body = createMutedLabel({}, entry);
       body->setTextFormat(Qt::RichText);
       body->setOpenExternalLinks(true);
       body->setTextInteractionFlags(Qt::TextBrowserInteraction);
       body->ensurePolished(); // For the theme's font
       body->setText(toRichText(QString::fromStdString(entries[i].body), body->font(), headingColor));
-      changesList->addWidget(body);
+      columns->addWidget(body, 1, Qt::AlignTop);
+      changesList->addWidget(entry);
     }
     changes->setVisible(!entries.empty());
   }
