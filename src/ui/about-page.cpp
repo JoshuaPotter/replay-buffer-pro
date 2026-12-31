@@ -8,7 +8,6 @@
 
 // Qt includes
 #include <QDesktopServices>
-#include <QLabel>
 #include <QPushButton>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -22,7 +21,6 @@ namespace ReplayBufferPro
   {
     constexpr const char *kWebsiteUrl = "https://replaybufferpro.joshuapotter.net/";
     constexpr const char *kUsageUrl = "https://replaybufferpro.joshuapotter.net/usage/";
-    constexpr const char *kChangelogUrl = "https://replaybufferpro.joshuapotter.net/changelog/";
     constexpr const char *kRepoUrl = "https://github.com/JoshuaPotter/replay-buffer-pro";
     constexpr const char *kIssuesUrl = "https://github.com/JoshuaPotter/replay-buffer-pro/issues";
 
@@ -38,45 +36,34 @@ namespace ReplayBufferPro
 
   AboutPage::AboutPage(QWidget *parent) : QWidget(parent)
   {
-    auto *title = new QLabel(moduleText("ReplayBufferPro"), this);
-    title->setProperty("class", "text-large"); // OBS theme class
-    auto *version = createMutedLabel(moduleText("PropertiesAboutVersion").arg(PLUGIN_VERSION), this);
-
-    auto *links = new QLabel(QStringList{link(kUsageUrl, "PropertiesAboutUsage"),
-                                         link(kChangelogUrl, "PropertiesAboutChangelog"),
-                                         link(kWebsiteUrl, "PropertiesAboutWebsite")}
-                               .join("&nbsp;&nbsp;&nbsp;&nbsp;"),
-                             this);
-    links->setTextFormat(Qt::RichText);
-    links->setOpenExternalLinks(true);
-
+    auto *websiteButton = createLinkButton("PropertiesAboutWebsite", kWebsiteUrl, this);
+    auto *usageButton = createLinkButton("PropertiesAboutUsage", kUsageUrl, this);
     auto *issueButton = createLinkButton("PropertiesAboutIssues", kIssuesUrl, this);
     auto *starButton = createLinkButton("PropertiesAboutStar", kRepoUrl, this);
-    auto *issueRow = createSettingRow("PropertiesAboutProblem", "PropertiesAboutLogTip", issueButton, this);
-    auto *starRow = createSettingRow("PropertiesAboutEnjoying", "PropertiesAboutStarNote", starButton, this);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setSpacing(12);
+    layout->addLayout(createSettingRow(moduleText("ReplayBufferPro"),
+                                       moduleText("PropertiesAboutVersion").arg(PLUGIN_VERSION), websiteButton, this));
+    layout->addWidget(createDivider(this));
+    layout->addLayout(createSettingRow("PropertiesAboutHelp", "PropertiesAboutHelpNote", usageButton, this));
+    layout->addWidget(createDivider(this));
+    layout->addLayout(createSettingRow("PropertiesAboutProblem", "PropertiesAboutLogTip", issueButton, this));
+    layout->addWidget(createDivider(this));
+    layout->addLayout(createSettingRow("PropertiesAboutEnjoying", "PropertiesAboutStarNote", starButton, this));
+    layout->addStretch();
 
     // Alike in width, so their edges line up; a screen reader should say what they show
-    const int width = std::max(issueButton->sizeHint().width(), starButton->sizeHint().width());
-    for (QPushButton *button : {issueButton, starButton})
+    const auto buttons = {websiteButton, usageButton, issueButton, starButton};
+    int width = 0;
+    for (const QPushButton *button : buttons)
+    {
+      width = std::max(width, button->sizeHint().width());
+    }
+    for (QPushButton *button : buttons)
     {
       button->setMinimumWidth(width);
       button->setAccessibleName(button->text());
     }
-
-    auto *layout = new QVBoxLayout(this);
-    layout->setSpacing(6);
-    layout->addWidget(title);
-    layout->addWidget(version);
-    layout->addSpacing(4);
-    layout->addWidget(links);
-    layout->addSpacing(8);
-    layout->addWidget(createDivider(this));
-    layout->addSpacing(8);
-    layout->addLayout(issueRow);
-    layout->addSpacing(8);
-    layout->addWidget(createDivider(this));
-    layout->addSpacing(8);
-    layout->addLayout(starRow);
-    layout->addStretch();
   }
 } // namespace ReplayBufferPro
