@@ -69,7 +69,6 @@ namespace ReplayBufferPro
     status->setWordWrap(true);
     status->setOpenExternalLinks(true);
     updateButton = new QPushButton(this);
-    updateButton->setProperty("class", "button-primary");
     updateButton->setAutoDefault(false);
     connect(updateButton, &QPushButton::clicked, this, &NewVersionSection::updateClicked);
     progress = new QProgressBar(this);
