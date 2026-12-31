@@ -40,6 +40,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       - run: sudo xcode-select --switch /Applications/Xcode_26.5.app/Contents/Developer
+      - run: mkdir -p "$HOME/cas" && echo "XCODE_CAS_PATH=$HOME/cas" >> "$GITHUB_ENV"
       - uses: ./.github/actions/build-plugin
         with:
           target: macos-universal
