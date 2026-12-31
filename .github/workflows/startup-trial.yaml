@@ -1,0 +1,59 @@
+name: Startup trial
+on:
+  push:
+    branches: [chore/startup-trial]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: ./.github/actions/build-plugin
+        with:
+          target: x64
+          config: RelWithDebInfo
+      - name: Install OBS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.14.0 -p '*windows-x64.zip' -O n.zip; Expand-Archive n.zip 1.14.0
+          curl.exe -fsSLo obs.exe https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe
+          Start-Process .\obs.exe -ArgumentList '/S' -Wait
+          pip install -q pywinauto pillow
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
+          exit 0
+      - run: python .github/scripts/startup.py
+        env:
+          RBP_TRIAL_TOKEN: ${{ github.token }}
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - run: sudo xcode-select --switch /Applications/Xcode_26.5.app/Contents/Developer
+      - run: mkdir -p "$HOME/cas" && echo "XCODE_CAS_PATH=$HOME/cas" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/build-plugin
+        with:
+          target: macos-universal
+          config: RelWithDebInfo
+      - name: Install OBS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 33.0.3 -R obsproject/obs-studio -p '*acOS-Apple.dmg' -O obs.dmg
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/obsdmg obs.dmg
+          cp -R /tmp/obsdmg/OBS.app /Applications/
+      - run: python3 .github/scripts/startup.py
+        env:
+          RBP_TRIAL_TOKEN: ${{ github.token }}

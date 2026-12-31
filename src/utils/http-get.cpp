@@ -77,10 +77,20 @@ namespace ReplayBufferPro
     curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, abortIfCancelled);
     curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &transfer);
 
+    // Trial only: GitHub's machines share an address, which runs out of anonymous API requests
+    curl_slist *headers = nullptr;
+    const QByteArray token = qgetenv("RBP_TRIAL_TOKEN");
+    if (!token.isEmpty() && url.startsWith("https://api.github.com/"))
+    {
+      headers = curl_slist_append(nullptr, ("Authorization: Bearer " + token).constData());
+      curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    }
+
     CURLcode code = curl_easy_perform(curl);
     long httpStatus = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpStatus);
     curl_easy_cleanup(curl);
+    curl_slist_free_all(headers);
 
     if (cancelled)
     {
