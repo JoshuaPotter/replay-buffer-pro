@@ -23,8 +23,9 @@ namespace ReplayBufferPro
   {
     constexpr const char *kLatestReleaseApi =
       "https://api.github.com/repos/JoshuaPotter/replay-buffer-pro/releases/latest";
-    constexpr const char *kBuildspecTemplate =
-      "https://raw.githubusercontent.com/JoshuaPotter/replay-buffer-pro/%1/buildspec.json";
+    // A file of the repository at a release's tag
+    constexpr const char *kFileTemplate = "https://raw.githubusercontent.com/JoshuaPotter/replay-buffer-pro/%1/%2";
+    constexpr const char *kChangelogFile = "site/src/content/changelog.md";
     constexpr long kTimeoutSeconds = 20;
     constexpr size_t kMaxResponseBytes = 1024 * 1024;
 
@@ -112,6 +113,10 @@ namespace ReplayBufferPro
     if (result.status == Result::Status::UpdateAvailable)
     {
       findPackage(result, release, tag);
+      // Only for reading, so the update is offered without it too
+      const HttpResult changelog =
+        httpGet(QString(kFileTemplate).arg(tag, kChangelogFile), kMaxResponseBytes, kTimeoutSeconds, cancelled);
+      result.changes = changelogBetween(changelog.body.toStdString(), PLUGIN_VERSION, tag.toStdString());
     }
     return result;
   }
@@ -127,7 +132,7 @@ namespace ReplayBufferPro
 
     // The OBS version a release is built against is in its buildspec.json
     const HttpResult response =
-      httpGet(QString(kBuildspecTemplate).arg(tag), kMaxResponseBytes, kTimeoutSeconds, cancelled);
+      httpGet(QString(kFileTemplate).arg(tag, "buildspec.json"), kMaxResponseBytes, kTimeoutSeconds, cancelled);
     const QString required = QJsonDocument::fromJson(response.body)
                                .object().value("dependencies")
                                .toObject().value("obs-studio")
