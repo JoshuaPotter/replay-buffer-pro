@@ -7,6 +7,7 @@
 
 // Qt includes
 #include <QFrame>
+#include <QLabel>
 #include <QString>
 
 // STL includes
@@ -14,7 +15,6 @@
 
 class QAbstractButton;
 class QHBoxLayout;
-class QLabel;
 class QPushButton;
 class QRadioButton;
 class QVBoxLayout;
@@ -30,6 +30,28 @@ namespace ReplayBufferPro
    * @brief A link to a web page, as rich text
    */
   QString link(const char *url, const char *textKey);
+
+  /**
+   * @brief Wrapping text in the color of an OBS theme class, on the window's background
+   *
+   * Some OBS themes' colors are too faint to read there. Such a color is moved
+   * toward the theme's text color until it reaches WCAG AA's contrast.
+   */
+  class ThemedLabel : public QLabel
+  {
+    Q_OBJECT
+
+  public:
+    ThemedLabel(const QString &text, const char *themeClass, QWidget *parent);
+
+    void setThemeClass(const char *themeClass);
+
+  protected:
+    bool event(QEvent *event) override;
+
+  private:
+    void ensureReadable();
+  };
 
   /**
    * @brief Wrapping text in the theme's secondary color

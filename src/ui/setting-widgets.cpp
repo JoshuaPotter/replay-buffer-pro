@@ -9,12 +9,18 @@
 #include <obs-module.h>
 
 // Qt includes
+#include <QColor>
+#include <QEvent>
 #include <QHBoxLayout>
-#include <QLabel>
+#include <QPalette>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QStyle>
 #include <QVBoxLayout>
+
+// STL includes
+#include <algorithm>
+#include <cmath>
 
 namespace ReplayBufferPro
 {
@@ -30,6 +36,31 @@ namespace ReplayBufferPro
       "QRadioButton::indicator:checked { width: 6px; height: 6px; border: 5px solid palette(highlight);"
       " background: palette(text); }"
       "QRadioButton::indicator:checked:focus { border-color: palette(link); }";
+
+    constexpr double kMinContrast = 4.5; // WCAG AA, for text of this size
+
+    // WCAG's relative luminance
+    double luminance(const QColor &color)
+    {
+      const auto linear = [](double channel) {
+        return channel <= 0.04045 ? channel / 12.92 : std::pow((channel + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+    }
+
+    double contrast(const QColor &a, const QColor &b)
+    {
+      const auto [darker, lighter] = std::minmax({luminance(a), luminance(b)});
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    QColor mix(const QColor &from, const QColor &to, int percent)
+    {
+      const auto channel = [percent](int a, int b) {
+        return a + (b - a) * percent / 100;
+      };
+      return QColor(channel(from.red(), to.red()), channel(from.green(), to.green()), channel(from.blue(), to.blue()));
+    }
   } // namespace
 
   QString moduleText(const char *key)
@@ -42,12 +73,56 @@ namespace ReplayBufferPro
     return QString("<a href=\"%1\">%2</a>").arg(QString::fromUtf8(url), moduleText(textKey).toHtmlEscaped());
   }
 
+  ThemedLabel::ThemedLabel(const QString &text, const char *themeClass, QWidget *parent) : QLabel(text, parent)
+  {
+    setWordWrap(true);
+    setProperty("class", themeClass);
+  }
+
+  void ThemedLabel::setThemeClass(const char *themeClass)
+  {
+    if (property("class").toString() == themeClass)
+    {
+      return;
+    }
+    setProperty("class", themeClass);
+    setStyleSheet({}); // Back to the theme's own color
+    style()->unpolish(this); // The theme matches the class only when a widget is polished
+    style()->polish(this);
+    ensureReadable();
+  }
+
+  bool ThemedLabel::event(QEvent *event)
+  {
+    const bool handled = QLabel::event(event);
+    if (event->type() == QEvent::Polish) // The theme has just set the color
+    {
+      ensureReadable();
+    }
+    return handled;
+  }
+
+  void ThemedLabel::ensureReadable()
+  {
+    const QPalette colors = window()->palette();
+    const QColor background = colors.color(QPalette::Window);
+    const QColor text = colors.color(QPalette::WindowText);
+    const QColor themed = palette().color(foregroundRole());
+
+    int percent = 0;
+    while (percent < 100 && contrast(mix(themed, text, percent), background) < kMinContrast)
+    {
+      percent += 5;
+    }
+    if (percent > 0)
+    {
+      setStyleSheet(QString("color: %1;").arg(mix(themed, text, percent).name()));
+    }
+  }
+
   QLabel *createMutedLabel(const QString &text, QWidget *parent)
   {
-    auto *label = new QLabel(text, parent);
-    label->setWordWrap(true);
-    label->setProperty("class", "text-muted"); // OBS theme class
-    return label;
+    return new ThemedLabel(text, "text-muted", parent);
   }
 
   QLabel *createSettingName(const char *nameKey, QWidget *input, QWidget *parent)
