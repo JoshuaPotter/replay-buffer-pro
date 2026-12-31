@@ -3,6 +3,8 @@ run-name: ${{ github.head_ref || github.ref_name }} OBS test run
 # Installs the plugin in real OBS on Windows and Ubuntu, clicks through its settings, saves clips and updates it.
 # Runs on release pull requests, and on any branch with "Run workflow". See tests/obs/README.md.
 on:
+  push:
+    branches: [chore/obs-test-trial]
   workflow_dispatch:
   pull_request:
     branches:
@@ -10,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: obs-test-${{ github.ref }}
+  group: obs-test-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   windows-build:
@@ -116,6 +118,14 @@ jobs:
         with:
           name: obs-test-results-windows-${{ matrix.obs }}
           path: results
+      - if: always()
+        env:
+          PYTHONUTF8: 1
+        run: |
+          ${{ runner.os == 'Linux' && '$RUNNER_TEMP/venv/bin/python' || 'python' }} -c "import base64,glob,io;from PIL import Image
+          for f in glob.glob('results/*.png'):
+              im=Image.open(f).convert('RGB');im.thumbnail((1000,1000));b=io.BytesIO();im.save(b,'JPEG',quality=70);t=base64.b64encode(b.getvalue()).decode()
+              for i in range(0,len(t),4000):print('B64|'+f[8:]+'|'+t[i:i+4000])"
 
   ubuntu-build:
     name: Build for Ubuntu ${{ matrix.ubuntu }} 🐧
@@ -209,3 +219,11 @@ jobs:
         with:
           name: obs-test-results-ubuntu-${{ matrix.ubuntu }}
           path: results
+      - if: always()
+        env:
+          PYTHONUTF8: 1
+        run: |
+          ${{ runner.os == 'Linux' && '$RUNNER_TEMP/venv/bin/python' || 'python' }} -c "import base64,glob,io;from PIL import Image
+          for f in glob.glob('results/*.png'):
+              im=Image.open(f).convert('RGB');im.thumbnail((1000,1000));b=io.BytesIO();im.save(b,'JPEG',quality=70);t=base64.b64encode(b.getvalue()).decode()
+              for i in range(0,len(t),4000):print('B64|'+f[8:]+'|'+t[i:i+4000])"
