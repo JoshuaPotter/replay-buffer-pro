@@ -120,6 +120,12 @@ def _():
         find("Check for updates", "Button").click_input(); o.wait("update=yes"); time.sleep(2); print("STATUS", status()); shot("available")
         find("Update to 1.13.0", "Button").click_input(); ok = o.wait("UPDATE: installed"); time.sleep(1); print("STATUS", status()); shot("installed")
         check("clicking Update installs it", ok and any("Restart OBS" in s for s in status()))
+        find("Cancel", "Button").click_input(); time.sleep(1)
+        ui(main).set_focus(); find("Tools", "MenuItem").click_input(); time.sleep(.7); find(title, "MenuItem").click_input(); time.sleep(1.5)
+        d = [h for h in windows() if win32gui.GetWindowText(h) == title][0]
+        find("About", "ListItem").click_input(); time.sleep(.5); print("STATUS", status())
+        check("reopened window still says to restart", any("Restart OBS" in s for s in status()) and not find("Check for updates", "Button").is_enabled())
+        find("Cancel", "Button").click_input(); time.sleep(1)
     else:
         o = Obs("ok"); check("update installs", o.wait("TRIAL done") and 'error="" pending=1.13.0' in o.text())
     check("OBS keeps running", o.p.poll() is None); time.sleep(2)
@@ -131,6 +137,19 @@ def _():
         print(subprocess.run(["xattr", "-lr", PLUG], capture_output=True, text=True).stdout[:500])
         v = subprocess.run(["defaults", "read", PLUG + "/Contents/Info", "CFBundleShortVersionString"], capture_output=True, text=True).stdout.strip(); check("bundle says 1.13.0", v == "1.13.0", v)
     check("exits cleanly after the swap", o.quit() == 0)
+
+@step("control: exit with the window left open, no update")
+def _():
+    if not WIN: return
+    from pywinauto import Application
+    import win32gui, win32process
+    keep = PLUG + "-keep"; os.rename(PLUG, keep); install(); o = Obs()
+    try:
+        w = Application(backend="uia").connect(process=o.p.pid); m = w.window(title_re="^OBS ")
+        m.set_focus(); m.child_window(title="Tools", control_type="MenuItem").click_input(); time.sleep(.7)
+        m.child_window(title="Replay Buffer Pro Properties", control_type="MenuItem").click_input(); time.sleep(1.5)
+        print("INFO exit with the window open, no update involved:", o.quit())
+    finally: shutil.rmtree(PLUG); os.rename(keep, PLUG)
 
 @step("restart")
 def _():
