@@ -3,6 +3,8 @@ run-name: ${{ github.head_ref || github.ref_name }} OBS test run
 # Installs the plugin in real OBS on Windows and Ubuntu, clicks through its settings, saves clips and updates it.
 # Runs on release pull requests, and on any branch with "Run workflow". See tests/obs/README.md.
 on:
+  push:
+    branches: [chore/obs-crash-hunt]
   workflow_dispatch:
   pull_request:
     branches:
@@ -61,12 +63,14 @@ jobs:
           path: release/*-windows-x64.zip
 
   windows-test:
-    name: Test on Windows, OBS ${{ matrix.obs }} 🪟
+    name: Hunt ${{ matrix.mode }} ${{ matrix.copy }} 🪟
     needs: windows-build
     strategy:
       fail-fast: false
       matrix:
-        obs: ${{ fromJSON(needs.windows-build.outputs.obsVersions) }}
+        obs: ['33.0.1']
+        mode: [memory, obs, none]
+        copy: [1, 2, 3, 4, 5]
     runs-on: windows-2022
     timeout-minutes: 30
     defaults:
@@ -108,104 +112,11 @@ jobs:
           # Test 🎬
           $env:NEW_PACKAGE = (Get-Item packages/new/*.zip).FullName
           $env:RELEASED_PACKAGE = (Get-Item packages/released/*.zip).FullName
-          python -m pytest tests/obs --verbose --durations=0 -p no:cacheprovider
+          python -u tests/obs/hunt.py ${{ matrix.mode }} 9
 
       - name: Upload Screenshots and Logs 📡
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: obs-test-results-windows-${{ matrix.obs }}
-          path: results
-
-  ubuntu-build:
-    name: Build for Ubuntu ${{ matrix.ubuntu }} 🐧
-    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/')
-    strategy:
-      fail-fast: false
-      matrix:
-        ubuntu: ['24.04', '26.04']
-    runs-on: ubuntu-${{ matrix.ubuntu }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-
-      - name: Build Plugin 🧱
-        uses: ./.github/actions/build-plugin
-        with:
-          target: x86_64
-          config: Release
-
-      - name: Package Plugin 📀
-        uses: ./.github/actions/package-plugin
-        with:
-          target: x86_64
-          config: Release
-          package: true
-
-      - name: Upload Package 📡
-        uses: actions/upload-artifact@v4
-        with:
-          name: obs-test-package-ubuntu-${{ matrix.ubuntu }}
-          path: release/*-linux-gnu.deb
-
-  # A machine of its own, without the build's packages, so a dependency the .deb doesn't name is noticed
-  ubuntu-test:
-    name: Test on Ubuntu ${{ matrix.ubuntu }} 🐧
-    needs: ubuntu-build
-    strategy:
-      fail-fast: false
-      matrix:
-        ubuntu: ['24.04', '26.04']
-    runs-on: ubuntu-${{ matrix.ubuntu }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download Package 🗜️
-        uses: actions/download-artifact@v4
-        with:
-          name: obs-test-package-ubuntu-${{ matrix.ubuntu }}
-          path: packages/new
-
-      - name: Install OBS and Test Tools 🔧
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          : Install OBS and Test Tools 🔧
-          gh release download --pattern '*-ubuntu${{ matrix.ubuntu }}-linux-gnu.deb' --dir packages/released
-          sudo add-apt-repository --yes ppa:obsproject/obs-studio
-          # The runner's amd64v3 packages hide the PPA's OBS; see .github/scripts/utils.zsh/setup_ubuntu
-          sudo sed -i '/^URIs:.*obsproject/a Architectures: amd64' /etc/apt/sources.list.d/*obsproject*.sources
-          sudo apt-get update -qq
-          sudo apt-get install -y obs-studio
-          sudo apt-get install -y --no-install-recommends \
-            xvfb openbox xterm xfonts-base xdotool wmctrl dbus-x11 at-spi2-core python3-pyatspi python3-venv
-          # pyatspi comes from Ubuntu and works only with Ubuntu's own Python
-          /usr/bin/python3 -m venv --system-site-packages "${RUNNER_TEMP}/venv"
-          "${RUNNER_TEMP}/venv/bin/pip" install --quiet --requirement tests/obs/requirements.txt
-
-      - name: Test 🎬
-        env:
-          TEST_NAME: Ubuntu ${{ matrix.ubuntu }}
-          LIBGL_ALWAYS_SOFTWARE: 1
-          QT_LINUX_ACCESSIBILITY_ALWAYS_ON: 1
-          QT_QPA_PLATFORM: xcb
-        run: |
-          : Test 🎬
-          export NEW_PACKAGE="$(realpath packages/new/*.deb)" RELEASED_PACKAGE="$(realpath packages/released/*.deb)"
-          xvfb-run --server-args='-screen 0 1920x1080x24' dbus-run-session -- bash -c '
-            /usr/libexec/at-spi-bus-launcher --launch-immediately &
-            openbox &
-            "${RUNNER_TEMP}/venv/bin/python" -m pytest tests/obs --verbose --durations=0 -p no:cacheprovider'
-
-      - name: Upload Screenshots and Logs 📡
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: obs-test-results-ubuntu-${{ matrix.ubuntu }}
+          name: r-${{ matrix.mode }}-${{ matrix.copy }}
           path: results
