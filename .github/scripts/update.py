@@ -116,14 +116,14 @@ def _():
         main = [h for h in windows() if win32gui.GetWindowText(h).startswith("OBS ")][0]
         ui(main).set_focus(); find("Tools", "MenuItem").click_input(); time.sleep(.7); find(title, "MenuItem").click_input(); time.sleep(1.5)
         d = [h for h in windows() if win32gui.GetWindowText(h) == title][0]
-        find("About", "ListItem").click_input(); time.sleep(.5)
+        find("Updates", "ListItem").click_input(); time.sleep(.5)
         find("Check for updates", "Button").click_input(); o.wait("update=yes"); time.sleep(2); print("STATUS", status()); shot("available")
         find("Update to 1.13.0", "Button").click_input(); ok = o.wait("UPDATE: installed"); time.sleep(1); print("STATUS", status()); shot("installed")
         check("clicking Update installs it", ok and any("Restart OBS" in s for s in status()))
         find("Cancel", "Button").click_input(); time.sleep(1)
         ui(main).set_focus(); find("Tools", "MenuItem").click_input(); time.sleep(.7); find(title, "MenuItem").click_input(); time.sleep(1.5)
         d = [h for h in windows() if win32gui.GetWindowText(h) == title][0]
-        find("About", "ListItem").click_input(); time.sleep(.5); print("STATUS", status())
+        find("Updates", "ListItem").click_input(); time.sleep(.5); print("STATUS", status())
         check("reopened window still says to restart", any("Restart OBS" in s for s in status()) and not find("Check for updates", "Button").is_enabled())
         find("Cancel", "Button").click_input(); time.sleep(1)
     else:
