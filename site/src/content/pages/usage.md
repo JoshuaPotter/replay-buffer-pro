@@ -233,7 +233,7 @@ If an update can't be installed, the current version stays in place and the page
 
 ### Check when OBS starts {#update-check-at-startup}
 
-The plugin checks for updates only when you click, unless you turn on the startup check. It needs 1.15.0 or newer and is off by default.
+The plugin checks for updates only when you click **Check for updates**, unless you turn on the startup check. It needs 1.15.0 or newer and is off by default.
 
 1. On the **Updates** page, turn on **Check for updates when OBS starts**.
 2. Click **OK**.
