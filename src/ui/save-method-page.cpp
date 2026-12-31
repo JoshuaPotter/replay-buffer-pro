@@ -19,18 +19,22 @@ namespace ReplayBufferPro
     fromMemoryOption = createRadioButton("InMemoryClips", this);
     (inMemoryClips ? fromMemoryOption : throughObsOption)->setChecked(true);
 
-    supportNotice = new Notice(this);
+    supportStatus = createMutedLabel({}, this);
 
-    memoryDetails = createDetailList("SaveMethodGoodToKnow",
-                                     {"SaveMethodNoFallback", "SaveMethodNoEvent", "SaveMethodFullBuffer"}, this);
+    memoryDetails = new QWidget(this);
+    auto *detailsLayout = new QVBoxLayout(memoryDetails);
+    detailsLayout->setContentsMargins(0, 0, 0, 0);
+    detailsLayout->setSpacing(12);
+    detailsLayout->addWidget(createDivider(memoryDetails));
+    detailsLayout->addWidget(createDetailList("SaveMethodGoodToKnow",
+                                              {"SaveMethodNoFallback", "SaveMethodNoEvent", "SaveMethodFullBuffer"},
+                                              memoryDetails));
 
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(createOption(throughObsOption, "SaveMethodObsNote", this));
     layout->addSpacing(8);
-    layout->addLayout(createOption(fromMemoryOption, "InMemoryClipsNote", this));
-    layout->addSpacing(8);
-    layout->addWidget(supportNotice);
-    layout->addSpacing(8);
+    layout->addLayout(createOption(fromMemoryOption, "InMemoryClipsNote", this, supportStatus));
+    layout->addSpacing(4);
     layout->addWidget(memoryDetails);
     layout->addStretch();
 
@@ -46,22 +50,22 @@ namespace ReplayBufferPro
   void SaveMethodPage::refresh()
   {
     memoryDetails->setVisible(inMemoryClips());
+    supportStatus->setVisible(inMemoryClips());
     if (!inMemoryClips())
     {
-      supportNotice->setMessage(Notice::Tone::Info, QString());
       return;
     }
 
     switch (ReplayBufferManager::memorySupport())
     {
     case ReplayBufferManager::MemorySupport::Supported:
-      supportNotice->setMessage(Notice::Tone::Success, moduleText("SaveMethodSupported"));
+      supportStatus->setMessage(moduleText("SaveMethodSupported"), "text-success");
       break;
     case ReplayBufferManager::MemorySupport::Unsupported:
-      supportNotice->setMessage(Notice::Tone::Warning, moduleText("SaveMethodUnsupported"));
+      supportStatus->setMessage(moduleText("SaveMethodUnsupported"), "text-warning");
       break;
     case ReplayBufferManager::MemorySupport::Unknown:
-      supportNotice->setMessage(Notice::Tone::Info, moduleText("SaveMethodUnknown"));
+      supportStatus->setMessage(moduleText("SaveMethodUnknown"));
       break;
     }
   }

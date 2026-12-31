@@ -18,18 +18,16 @@ namespace ReplayBufferPro
   {
     checkButton = new QPushButton(moduleText("UpdatesCheck"), this);
     checkButton->setAutoDefault(false);
+    checkStatus = createMutedLabel(moduleText("UpdatesNote"), this);
     auto *header = createSettingRow(moduleText("PropertiesAboutVersion").arg(PLUGIN_VERSION),
-                                    moduleText("UpdatesNote"), checkButton, this);
+                                    checkStatus, checkButton, this);
     checkButton->setAccessibleName(checkButton->text()); // Not the version, which names the row
-    checkNotice = new Notice(this);
-    checkNotice->hide();
     newVersion = new NewVersionSection(this);
     newVersion->hide();
 
     auto *layout = new QVBoxLayout(this);
     layout->setSpacing(12);
     layout->addLayout(header);
-    layout->addWidget(checkNotice);
     layout->addWidget(newVersion);
     layout->addStretch();
 
@@ -53,7 +51,7 @@ namespace ReplayBufferPro
   {
     checkButton->setEnabled(false);
     checkButton->setText(moduleText("UpdatesChecking"));
-    checkNotice->hide();
+    checkStatus->setMessage(moduleText("UpdatesNote"));
     newVersion->hide();
     checker->check();
   }
@@ -65,14 +63,14 @@ namespace ReplayBufferPro
     switch (result.status)
     {
     case UpdateChecker::Result::Status::UpToDate:
-      checkNotice->setMessage(Notice::Tone::Success, moduleText("UpdatesUpToDate"));
+      checkStatus->setMessage(moduleText("UpdatesUpToDate"), "text-success");
       break;
     case UpdateChecker::Result::Status::UpdateAvailable:
       available = result;
       newVersion->showAvailable(result);
       break;
     case UpdateChecker::Result::Status::Failed:
-      checkNotice->setMessage(Notice::Tone::Warning, moduleText("UpdatesCheckFailed").arg(result.error));
+      checkStatus->setMessage(moduleText("UpdatesCheckFailed").arg(result.error), "text-warning");
       break;
     }
   }

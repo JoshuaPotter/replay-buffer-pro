@@ -18,7 +18,7 @@ class QComboBox;
 
 namespace ReplayBufferPro
 {
-  class Notice;
+  class ThemedLabel;
 
   /**
    * @brief Chooses the media source finished clips load into
@@ -50,7 +50,7 @@ namespace ReplayBufferPro
     QComboBox *targetInput;
     std::vector<ClipTarget> targets; ///< One per item of targetInput; the first is empty
     int missingIndex = -1;           ///< Item of a source that isn't in this scene collection
-    Notice *missingNotice;
+    ThemedLabel *targetNote; ///< What the setting does, or that its source is missing
     QWidget *setupSteps;
     QWidget *details;
 

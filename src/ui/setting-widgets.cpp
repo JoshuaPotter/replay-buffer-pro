@@ -13,7 +13,6 @@
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QPalette>
-#include <QPushButton>
 #include <QRadioButton>
 #include <QStyle>
 #include <QVBoxLayout>
@@ -76,7 +75,14 @@ namespace ReplayBufferPro
   ThemedLabel::ThemedLabel(const QString &text, const char *themeClass, QWidget *parent) : QLabel(text, parent)
   {
     setWordWrap(true);
+    setTextFormat(Qt::PlainText); // Source names are the user's text
     setProperty("class", themeClass);
+  }
+
+  void ThemedLabel::setMessage(const QString &text, const char *themeClass)
+  {
+    setThemeClass(themeClass);
+    setText(text);
   }
 
   void ThemedLabel::setThemeClass(const char *themeClass)
@@ -120,7 +126,7 @@ namespace ReplayBufferPro
     }
   }
 
-  QLabel *createMutedLabel(const QString &text, QWidget *parent)
+  ThemedLabel *createMutedLabel(const QString &text, QWidget *parent)
   {
     return new ThemedLabel(text, "text-muted", parent);
   }
@@ -145,11 +151,16 @@ namespace ReplayBufferPro
 
   QHBoxLayout *createSettingRow(const QString &name, const QString &description, QWidget *input, QWidget *parent)
   {
+    return createSettingRow(name, createMutedLabel(description, parent), input, parent);
+  }
+
+  QHBoxLayout *createSettingRow(const QString &name, QLabel *description, QWidget *input, QWidget *parent)
+  {
     auto *text = new QVBoxLayout();
     text->setSpacing(2);
     text->addWidget(createSettingName(name, input, parent));
-    text->addWidget(createMutedLabel(description, parent));
-    input->setAccessibleDescription(description);
+    text->addWidget(description);
+    input->setAccessibleDescription(description->text());
 
     auto *row = new QHBoxLayout();
     row->addLayout(text, 1);
@@ -165,16 +176,24 @@ namespace ReplayBufferPro
     return button;
   }
 
-  QVBoxLayout *createOption(QAbstractButton *option, const char *descriptionKey, QWidget *parent)
+  QVBoxLayout *createOption(QAbstractButton *option, const char *descriptionKey, QWidget *parent, QLabel *status)
   {
     QLabel *description = createMutedLabel(moduleText(descriptionKey), parent);
     option->setAccessibleDescription(description->text());
+
+    auto *text = new QVBoxLayout();
+    text->setSpacing(2);
+    text->addWidget(description);
+    if (status)
+    {
+      text->addWidget(status);
+    }
 
     // A spacer, because the theme resets a label's own margins when it is polished
     auto *indented = new QHBoxLayout();
     indented->setSpacing(0);
     indented->addSpacing(kOptionIndent);
-    indented->addWidget(description, 1);
+    indented->addLayout(text, 1);
 
     auto *layout = new QVBoxLayout();
     layout->setSpacing(2);
@@ -192,7 +211,7 @@ namespace ReplayBufferPro
     layout->addWidget(new QLabel(moduleText(titleKey), content));
     for (const char *key : itemKeys)
     {
-      layout->addWidget(createMutedLabel(QString::fromUtf8("•  ") + moduleText(key), content));
+      layout->addWidget(createMutedLabel(moduleText(key), content));
     }
     return content;
   }
@@ -203,44 +222,5 @@ namespace ReplayBufferPro
     divider->setFrameShape(QFrame::HLine);
     divider->setFrameShadow(QFrame::Sunken);
     return divider;
-  }
-
-  Notice::Notice(QWidget *parent) : QFrame(parent)
-  {
-    setProperty("class", "frame-notice"); // OBS theme class
-
-    label = new QLabel(this);
-    label->setWordWrap(true);
-    label->setTextFormat(Qt::PlainText); // Source names are the user's text
-
-    button = new QPushButton(this);
-    button->setAutoDefault(false);
-    button->hide();
-    connect(button, &QPushButton::clicked, this, &Notice::actionClicked);
-
-    auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(4, 0, 4, 0);
-    layout->addWidget(label, 1);
-    layout->addSpacing(8);
-    layout->addWidget(button, 0, Qt::AlignVCenter);
-  }
-
-  void Notice::setMessage(Tone tone, const QString &text)
-  {
-    const char *themeClass = tone == Tone::Warning ? "text-warning" : tone == Tone::Success ? "text-success" : "";
-    if (label->property("class").toString() != themeClass)
-    {
-      label->setProperty("class", themeClass);
-      label->style()->unpolish(label); // The theme matches the class only when a widget is polished
-      label->style()->polish(label);
-    }
-    label->setText(text);
-    setVisible(!text.isEmpty());
-  }
-
-  void Notice::setAction(const char *textKey)
-  {
-    button->setText(moduleText(textKey));
-    button->show();
   }
 } // namespace ReplayBufferPro
