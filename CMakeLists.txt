@@ -72,7 +72,7 @@ endif()
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${AVFORMAT_INCLUDE_DIR})
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ${AVFORMAT_LIBRARY} ${AVCODEC_LIBRARY} ${AVUTIL_LIBRARY})
 
-# libcurl for the About page's updates (OBS links and ships it too)
+# libcurl for the Updates page (OBS links and ships it too)
 find_package(CURL REQUIRED)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE CURL::libcurl)
 
@@ -120,6 +120,8 @@ target_sources(
     src/ui/hotkey-edit.hpp
     src/ui/about-page.cpp
     src/ui/about-page.hpp
+    src/ui/updates-page.cpp
+    src/ui/updates-page.hpp
     src/ui/setting-widgets.cpp
     src/ui/setting-widgets.hpp
     src/ui/save-method-page.cpp

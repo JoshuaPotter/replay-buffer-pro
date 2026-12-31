@@ -10,6 +10,7 @@
 #include "ui/instant-replay-page.hpp"
 #include "ui/save-method-page.hpp"
 #include "ui/setting-widgets.hpp"
+#include "ui/updates-page.hpp"
 #include "config/config.hpp"
 #include "utils/duration-format.hpp"
 
@@ -89,6 +90,7 @@ namespace ReplayBufferPro
     addPage("PropertiesPageInstantReplay", [&](QWidget *parent) {
       return instantReplayPage = new InstantReplayPage(properties.getClipTarget(), parent);
     });
+    addPage("PropertiesPageUpdates", [&](QWidget *parent) { return new UpdatesPage(parent); });
     addPage("PropertiesPageAbout", [&](QWidget *parent) { return new AboutPage(parent); });
     appliedClipTarget = instantReplayPage->clipTarget();
 

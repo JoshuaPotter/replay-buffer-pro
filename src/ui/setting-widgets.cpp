@@ -52,7 +52,12 @@ namespace ReplayBufferPro
 
   QLabel *createSettingName(const char *nameKey, QWidget *input, QWidget *parent)
   {
-    auto *label = new QLabel(moduleText(nameKey), parent);
+    return createSettingName(moduleText(nameKey), input, parent);
+  }
+
+  QLabel *createSettingName(const QString &name, QWidget *input, QWidget *parent)
+  {
+    auto *label = new QLabel(name, parent);
     label->setBuddy(input);
     input->setAccessibleName(label->text());
     return label;
@@ -60,11 +65,16 @@ namespace ReplayBufferPro
 
   QHBoxLayout *createSettingRow(const char *nameKey, const char *descriptionKey, QWidget *input, QWidget *parent)
   {
+    return createSettingRow(moduleText(nameKey), moduleText(descriptionKey), input, parent);
+  }
+
+  QHBoxLayout *createSettingRow(const QString &name, const QString &description, QWidget *input, QWidget *parent)
+  {
     auto *text = new QVBoxLayout();
     text->setSpacing(2);
-    text->addWidget(createSettingName(nameKey, input, parent));
-    text->addWidget(createMutedLabel(moduleText(descriptionKey), parent));
-    input->setAccessibleDescription(moduleText(descriptionKey));
+    text->addWidget(createSettingName(name, input, parent));
+    text->addWidget(createMutedLabel(description, parent));
+    input->setAccessibleDescription(description);
 
     auto *row = new QHBoxLayout();
     row->addLayout(text, 1);
