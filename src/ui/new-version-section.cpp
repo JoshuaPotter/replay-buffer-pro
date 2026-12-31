@@ -1,9 +1,9 @@
 /**
- * @file update-card.cpp
- * @brief Implementation of the box for a new version
+ * @file new-version-section.cpp
+ * @brief Implementation of the new version section
  */
 
-#include "ui/update-card.hpp"
+#include "ui/new-version-section.hpp"
 #include "ui/setting-widgets.hpp"
 
 // Qt includes
@@ -61,13 +61,10 @@ namespace ReplayBufferPro
     }
   } // namespace
 
-  UpdateCard::UpdateCard(QWidget *parent) : QFrame(parent)
+  NewVersionSection::NewVersionSection(QWidget *parent) : QWidget(parent)
   {
-    setProperty("class", "frame-notice"); // OBS theme class
-    setStyleSheet("QLabel { padding: 0; }"); // That class spaces labels for a single line of text
-
     title = new QLabel(this);
-    title->setProperty("class", "text-title");
+    title->setProperty("class", "text-title"); // OBS theme class
     title->setWordWrap(true);
     status = new QLabel(this);
     status->setWordWrap(true);
@@ -75,7 +72,7 @@ namespace ReplayBufferPro
     updateButton = new QPushButton(this);
     updateButton->setProperty("class", "button-primary");
     updateButton->setAutoDefault(false);
-    connect(updateButton, &QPushButton::clicked, this, &UpdateCard::updateClicked);
+    connect(updateButton, &QPushButton::clicked, this, &NewVersionSection::updateClicked);
     progress = new QProgressBar(this);
     progress->setTextVisible(false);
     progress->setFixedHeight(6);
@@ -90,18 +87,19 @@ namespace ReplayBufferPro
     auto *header = new QHBoxLayout();
     header->addLayout(text, 1);
     header->addSpacing(16);
-    header->addWidget(updateButton, 0, Qt::AlignTop);
+    header->addWidget(updateButton, 0, Qt::AlignVCenter);
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 4, 8, 4);
-    layout->setSpacing(10);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(12);
+    layout->addWidget(createDivider(this));
     layout->addLayout(header);
     layout->addWidget(progress);
     layout->addWidget(commandRow);
     layout->addWidget(changes);
   }
 
-  QWidget *UpdateCard::createCommandRow()
+  QWidget *NewVersionSection::createCommandRow()
   {
     auto *row = new QWidget(this);
     commandInput = new QLineEdit(row);
@@ -122,7 +120,7 @@ namespace ReplayBufferPro
     return row;
   }
 
-  QWidget *UpdateCard::createChanges()
+  QWidget *NewVersionSection::createChanges()
   {
     auto *content = new QWidget(this);
     auto *heading = new QLabel(moduleText("UpdatesWhatsNew"), content);
@@ -149,7 +147,7 @@ namespace ReplayBufferPro
     return content;
   }
 
-  void UpdateCard::setStatus(const QString &text, const char *themeClass, const QString &link)
+  void NewVersionSection::setStatus(const QString &text, const char *themeClass, const QString &link)
   {
     if (status->property("class").toString() != themeClass)
     {
@@ -161,7 +159,7 @@ namespace ReplayBufferPro
     status->setText(link.isEmpty() ? text : text.toHtmlEscaped() + " " + link);
   }
 
-  void UpdateCard::setChanges(const std::vector<ChangelogEntry> &entries)
+  void NewVersionSection::setChanges(const std::vector<ChangelogEntry> &entries)
   {
     QStringList sections;
     for (size_t i = 0; i < entries.size() && i < kMaxEntries; i++)
@@ -181,7 +179,7 @@ namespace ReplayBufferPro
     changes->setVisible(!sections.isEmpty());
   }
 
-  void UpdateCard::showAvailable(const UpdateChecker::Result &result)
+  void NewVersionSection::showAvailable(const UpdateChecker::Result &result)
   {
     version = result.latestVersion;
     title->setText(moduleText("UpdatesAvailable").arg(version));
@@ -216,7 +214,7 @@ namespace ReplayBufferPro
     show();
   }
 
-  void UpdateCard::showProgress(int percent)
+  void NewVersionSection::showProgress(int percent)
   {
     updateButton->setEnabled(false);
     progress->setValue(percent);
@@ -224,7 +222,7 @@ namespace ReplayBufferPro
     setStatus(percent < 100 ? moduleText("UpdatesDownloading").arg(percent) : moduleText("UpdatesInstalling"));
   }
 
-  void UpdateCard::showFailed(const QString &error)
+  void NewVersionSection::showFailed(const QString &error)
   {
     updateButton->setEnabled(true); // To try again
     progress->hide();
@@ -232,7 +230,7 @@ namespace ReplayBufferPro
               link(kLatestReleaseUrl, "UpdatesDownload"));
   }
 
-  void UpdateCard::showInstalled(const QString &installed)
+  void NewVersionSection::showInstalled(const QString &installed)
   {
     title->setText(moduleText("UpdatesInstalled").arg(installed));
     updateButton->hide();

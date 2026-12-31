@@ -13,7 +13,7 @@ This file is a concise handoff for agents working in the Replay Buffer Pro OBS p
 - obs-websocket `SaveClip` vendor request: `src/plugin/websocket-command.hpp`, `src/plugin/websocket-command.cpp`
 - UI components: `src/ui/ui-components.hpp`, `src/ui/ui-components.cpp`
 - Properties window: `src/ui/properties-dialog.hpp`, `src/ui/properties-dialog.cpp`, hotkey field `src/ui/hotkey-edit.hpp`, `src/ui/hotkey-edit.cpp`
-- Properties pages (Save Method, Filenames, Instant Replay, Updates, About) and their shared widgets: `src/ui/save-method-page.*`, `src/ui/filenames-page.*`, `src/ui/instant-replay-page.*`, `src/ui/updates-page.*` (its new-version box is `src/ui/update-card.*`), `src/ui/about-page.*`, `src/ui/setting-widgets.*`
+- Properties pages (Save Method, Filenames, Instant Replay, Updates, About) and their shared widgets: `src/ui/save-method-page.*`, `src/ui/filenames-page.*`, `src/ui/instant-replay-page.*`, `src/ui/updates-page.*` (its new version section is `src/ui/new-version-section.*`), `src/ui/about-page.*`, `src/ui/setting-widgets.*`
 - Replay buffer manager: `src/managers/replay-buffer-manager.hpp`, `src/managers/replay-buffer-manager.cpp`
 - Packet ring (in-memory clips): `src/managers/packet-ring.hpp`, `src/managers/packet-ring.cpp`
 - Settings manager: `src/managers/settings-manager.hpp`, `src/managers/settings-manager.cpp`

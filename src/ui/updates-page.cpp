@@ -5,7 +5,7 @@
 
 #include "ui/updates-page.hpp"
 #include "ui/setting-widgets.hpp"
-#include "ui/update-card.hpp"
+#include "ui/new-version-section.hpp"
 
 // Qt includes
 #include <QHBoxLayout>
@@ -23,29 +23,29 @@ namespace ReplayBufferPro
     checkButton->setAccessibleName(checkButton->text()); // Not the version, which names the row
     checkNotice = new Notice(this);
     checkNotice->hide();
-    card = new UpdateCard(this);
-    card->hide();
+    newVersion = new NewVersionSection(this);
+    newVersion->hide();
 
     auto *layout = new QVBoxLayout(this);
     layout->setSpacing(12);
     layout->addLayout(header);
     layout->addWidget(checkNotice);
-    layout->addWidget(card);
+    layout->addWidget(newVersion);
     layout->addStretch();
 
     checker = new UpdateChecker(this);
     installer = new UpdateInstaller(this);
     connect(checkButton, &QPushButton::clicked, this, &UpdatesPage::check);
     connect(checker, &UpdateChecker::finished, this, &UpdatesPage::showCheckResult);
-    connect(card, &UpdateCard::updateClicked, this, &UpdatesPage::install);
-    connect(installer, &UpdateInstaller::progressChanged, card, &UpdateCard::showProgress);
+    connect(newVersion, &NewVersionSection::updateClicked, this, &UpdatesPage::install);
+    connect(installer, &UpdateInstaller::progressChanged, newVersion, &NewVersionSection::showProgress);
     connect(installer, &UpdateInstaller::finished, this, &UpdatesPage::showInstallResult);
 
     const QString pending = UpdateInstaller::pendingVersion();
     if (!pending.isEmpty())
     {
       checkButton->setEnabled(false);
-      card->showInstalled(pending);
+      newVersion->showInstalled(pending);
     }
   }
 
@@ -54,7 +54,7 @@ namespace ReplayBufferPro
     checkButton->setEnabled(false);
     checkButton->setText(moduleText("UpdatesChecking"));
     checkNotice->hide();
-    card->hide();
+    newVersion->hide();
     checker->check();
   }
 
@@ -69,7 +69,7 @@ namespace ReplayBufferPro
       break;
     case UpdateChecker::Result::Status::UpdateAvailable:
       available = result;
-      card->showAvailable(result);
+      newVersion->showAvailable(result);
       break;
     case UpdateChecker::Result::Status::Failed:
       checkNotice->setMessage(Notice::Tone::Warning, moduleText("UpdatesCheckFailed").arg(result.error));
@@ -80,7 +80,7 @@ namespace ReplayBufferPro
   void UpdatesPage::install()
   {
     checkButton->setEnabled(false);
-    card->showProgress(0);
+    newVersion->showProgress(0);
     installer->install(available.latestVersion, available.package, available.installation);
   }
 
@@ -88,10 +88,10 @@ namespace ReplayBufferPro
   {
     if (error.isEmpty())
     {
-      card->showInstalled(available.latestVersion); // Checking stays off until OBS restarts
+      newVersion->showInstalled(available.latestVersion); // Checking stays off until OBS restarts
       return;
     }
     checkButton->setEnabled(true);
-    card->showFailed(error);
+    newVersion->showFailed(error);
   }
 } // namespace ReplayBufferPro
