@@ -78,7 +78,7 @@ namespace ReplayBufferPro
     {
       return {};
     }
-    for (const QJsonValue &value : assets)
+    for (const QJsonValue value : assets)
     {
       const QJsonObject asset = value.toObject();
       UpdatePackage package;
