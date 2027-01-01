@@ -171,9 +171,6 @@ npm run build       # Static output in site/dist/
 - No custom OBS sources, filters, or outputs are registered. The only external API the plugin registers is the optional obs-websocket vendor request above; without obs-websocket it logs a warning and the dock still works. The plugin uses OBS frontend replay buffer APIs to save, and connects directly to the replay buffer output's `saved` signal and `get_last_replay` proc to learn when and where each file was written. In-memory clips also register a packet callback on that output (`obs_output_add_packet_callback`, OBS 31+).
 - No network access unless the user asks for it. The plugin's only requests are the update check, when the user clicks its button or, once they turn on "Check for updates when OBS starts", each time OBS starts, and the update download, only on a click. `site/src/content/pages/privacy.md` and the option's own description say so; keep them in step.
 
-## Commits and pull requests
-- Don't credit an AI agent in git: no agent `Co-Authored-By` or session-link lines in commit messages, and no "Generated with" line or session link in pull request descriptions. `.claude/settings.json` turns these off for Claude Code (`attribution`), but project cloud threads may not read that file, so follow this rule there too.
-
 ## Documentation upkeep
 - Developer documentation is in `docs/`. `README.md` is a short front page that links to the website and `docs/`; don't add install, usage, version or build details to it. Its demo video is a GitHub upload, because GitHub only plays videos uploaded through its website.
 - Project website source lives in `site/` and should be updated when relevant. Follow `.agents/rules/website-style.md` when adding or changing anything under it.
